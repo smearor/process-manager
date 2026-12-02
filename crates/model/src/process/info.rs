@@ -2,6 +2,8 @@ use crate::config::Label;
 use crate::config::ProcessConfig;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
+use serde::Deserialize;
+use serde::Serialize;
 use std::sync::Arc;
 
 /// A lightweight snapshot of a managed process.
@@ -9,7 +11,7 @@ use std::sync::Arc;
 /// Contains metadata only - no `Child` handle. Returned by inspection methods
 /// like `get_by_label()`. Cannot be used for `is_running()`, `wait()`, or
 /// signal operations; use `stop()` / `stop_label()` for process control.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[must_use]
 pub struct ProcessInfo {
     /// Unique identifier assigned by the `ProcessManager`.

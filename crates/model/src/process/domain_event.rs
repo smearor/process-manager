@@ -1,0 +1,103 @@
+use crate::process::EventKind;
+use crate::process::ProcessEventData;
+use crate::process::ProcessExitEvent;
+use crate::process::ProcessState;
+use serde::Deserialize;
+use serde::Serialize;
+use std::os::unix::process::ExitStatusExt;
+
+/// Lifecycle event published on the runtime's broadcast channel.
+///
+/// The variant identifies the transition; every variant carries a
+/// [`ProcessEventData`] payload describing the affected process.
+/// Interfaces subscribe to the whole stream and filter by
+/// [`DomainEvent::kind`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[must_use]
+pub enum DomainEvent {
+    /// A process was spawned (appears in the snapshot for the first time).
+    Spawned(ProcessEventData),
+
+    /// A process reached the `Running` state - after spawn or restart.
+    Running(ProcessEventData),
+
+    /// A process exited cleanly (exit code `0`, no restart).
+    Stopped(ProcessEventData),
+
+    /// A process exited with a non-zero exit code or was killed by a signal.
+    Crashed(ProcessEventData),
+
+    /// A process entered `Restarting` - scheduled for automatic restart
+    /// by the restart policy. A manual `Restart` command removes the old
+    /// `ProcessId` and spawns a new one, which surfaces as
+    /// `Stopped`/`Crashed` + `Spawned` instead.
+    Restarted(ProcessEventData),
+
+    /// A process reached the terminal `Failed` state.
+    Failed(ProcessEventData),
+
+    /// A signal was delivered to a process via a `SendSignal` command.
+    SignalSent(ProcessEventData),
+
+    /// A health check reported a running process as failed.
+    ///
+    /// Reserved for the health check feature - not emitted yet.
+    HealthCheckFailed(ProcessEventData),
+}
+
+impl DomainEvent {
+    /// The [`EventKind`] of this event.
+    pub fn kind(&self) -> EventKind {
+        match self {
+            Self::Spawned(_) => EventKind::Spawned,
+            Self::Running(_) => EventKind::Running,
+            Self::Stopped(_) => EventKind::Stopped,
+            Self::Crashed(_) => EventKind::Crashed,
+            Self::Restarted(_) => EventKind::Restarted,
+            Self::Failed(_) => EventKind::Failed,
+            Self::SignalSent(_) => EventKind::SignalSent,
+            Self::HealthCheckFailed(_) => EventKind::HealthCheckFailed,
+        }
+    }
+
+    /// The process context carried by this event.
+    pub fn data(&self) -> &ProcessEventData {
+        match self {
+            Self::Spawned(data)
+            | Self::Running(data)
+            | Self::Stopped(data)
+            | Self::Crashed(data)
+            | Self::Restarted(data)
+            | Self::Failed(data)
+            | Self::SignalSent(data)
+            | Self::HealthCheckFailed(data) => data,
+        }
+    }
+}
+
+impl From<&ProcessExitEvent> for DomainEvent {
+    /// Translates a reaper [`ProcessExitEvent`] into the matching
+    /// terminal domain event.
+    ///
+    /// `Stopped` maps to [`DomainEvent::Stopped`], `Failed` to
+    /// [`DomainEvent::Failed`]; every other terminal state is reported as
+    /// [`DomainEvent::Crashed`] since a process that exited did not stop
+    /// cleanly unless the engine says so.
+    fn from(event: &ProcessExitEvent) -> Self {
+        let data = ProcessEventData {
+            id: event.id,
+            pid: event.pid,
+            label: event.label.clone(),
+            program_name: event.program_name.clone(),
+            state: event.state,
+            exit_code: event.exit_status.and_then(|status| status.code()),
+            exit_signal: event.exit_status.and_then(|status| status.signal()),
+            signal: None,
+        };
+        match event.state {
+            ProcessState::Stopped => Self::Stopped(data),
+            ProcessState::Failed => Self::Failed(data),
+            _ => Self::Crashed(data),
+        }
+    }
+}

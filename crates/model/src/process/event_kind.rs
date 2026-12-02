@@ -1,0 +1,27 @@
+use serde::Deserialize;
+use serde::Serialize;
+
+/// The kind of a [`crate::process::DomainEvent`].
+///
+/// Unit enum mirroring the `DomainEvent` variants - lets interface
+/// consumers filter the broadcast stream by event kind without matching
+/// on the payload.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum EventKind {
+    /// A process was spawned.
+    Spawned,
+    /// A process reached the `Running` state.
+    Running,
+    /// A process exited cleanly.
+    Stopped,
+    /// A process exited with a non-zero exit code or by signal.
+    Crashed,
+    /// A process was restarted.
+    Restarted,
+    /// A process reached the terminal `Failed` state.
+    Failed,
+    /// A signal was delivered to a process.
+    SignalSent,
+    /// A health check reported a process as failed.
+    HealthCheckFailed,
+}

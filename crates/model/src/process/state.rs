@@ -1,3 +1,6 @@
+use serde::Deserialize;
+use serde::Serialize;
+
 /// The lifecycle state of a managed process.
 ///
 /// Replaces the binary `is_running() -> bool` with an explicit state machine,
@@ -30,7 +33,7 @@
 /// (rate limit exceeded) ──► Failed
 /// (spawn failure during automatic restart) ──► Failed
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[must_use]
 pub enum ProcessState {
     /// The process is being spawned and has not yet been confirmed running.

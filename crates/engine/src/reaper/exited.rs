@@ -18,6 +18,9 @@ pub(crate) struct ExitedProcess {
     /// The label of the process that exited.
     pub label: Label,
 
+    /// The program name of the process that exited.
+    pub program_name: String,
+
     /// The PID of the process that exited.
     pub pid: u32,
 

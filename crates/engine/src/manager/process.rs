@@ -454,6 +454,7 @@ impl ProcessManager {
             if process.state == ProcessState::Waiting {
                 debug!("Process {} is in Waiting state, removing without signal, emitting Stopped event", id);
                 let label = process.label.clone();
+                let program_name = process.program_name.clone();
                 let pid = process.pid;
                 let restart_on_exit = process.config.restart_on_exit;
                 let cascade_stop = process.config.cascade_stop;
@@ -467,6 +468,7 @@ impl ProcessManager {
                     let event = ProcessExitEvent {
                         id,
                         label,
+                        program_name,
                         pid,
                         restart_on_exit,
                         exit_status: None,

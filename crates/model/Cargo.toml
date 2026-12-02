@@ -19,7 +19,7 @@ zbus = []
 [dependencies]
 nix = { workspace = true }
 process-manager-socket = { workspace = true }
-serde = { workspace = true }
+serde = { workspace = true, features = ["rc"] }
 thiserror = { workspace = true }
 typed-builder = { workspace = true }
 

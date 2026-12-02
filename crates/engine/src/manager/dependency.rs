@@ -1,3 +1,4 @@
+use crate::Process;
 use crate::manager::ProcessManagerError;
 use dashmap::DashMap;
 use process_manager_model::DependencyRef;
@@ -6,7 +7,6 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessState;
 use std::collections::HashMap;
 use std::collections::HashSet;
-use crate::Process;
 
 /// Snapshot of the dependency graph for cycle detection.
 ///
@@ -23,11 +23,7 @@ type DepGraph = HashMap<Label, Vec<DependencyRef>>;
 ///
 /// This snapshot approach prevents deadlocks that could occur if we
 /// traversed the `DashMap` while holding read locks on shards.
-pub(crate) fn build_dependency_snapshot(
-    processes: &DashMap<ProcessId, Process>,
-    new_label: &Label,
-    new_depends_on: &[DependencyRef],
-) -> DepGraph {
+pub(crate) fn build_dependency_snapshot(processes: &DashMap<ProcessId, Process>, new_label: &Label, new_depends_on: &[DependencyRef]) -> DepGraph {
     let mut graph: DepGraph = HashMap::new();
     for entry in processes.iter() {
         let process = entry.value();

@@ -16,6 +16,7 @@ rust-version = "1.92.0"
 [workspace.dependencies]
 process-manager-engine = { path = "crates/engine" }
 process-manager-model = { path = "crates/model" }
+process-manager-runtime = { path = "crates/runtime" }
 process-manager-socket = { path = "crates/socket" }
 dashmap = "6"
 libc = "0.2"
@@ -23,6 +24,7 @@ nix = { version = "0.32", features = ["fs", "poll", "process", "signal", "term"]
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
+tokio = { version = "1", features = ["sync"] }
 tracing = "0.1"
 typed-builder = "0.23"
 which = "8.0"

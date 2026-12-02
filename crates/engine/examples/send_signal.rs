@@ -1,9 +1,9 @@
-use std::time::Duration;
 use process_manager_engine::ProcessConfig;
 use process_manager_engine::ProcessManager;
 use process_manager_engine::ProcessState;
 use process_manager_engine::Signal;
 use process_manager_engine::StdioConfig;
+use std::time::Duration;
 
 fn main() {
     let manager = ProcessManager::new();

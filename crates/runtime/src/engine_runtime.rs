@@ -1,0 +1,415 @@
+use crate::ControlCommand;
+use crate::EngineHandle;
+use crate::EngineSnapshot;
+use crate::SnapshotRevision;
+use process_manager_engine::ProcessManager;
+use process_manager_engine::ProcessManagerError;
+use process_manager_model::DomainEvent;
+use process_manager_model::ProcessEventData;
+use process_manager_model::ProcessExitEvent;
+use process_manager_model::ProcessId;
+use process_manager_model::ProcessInfo;
+use process_manager_model::ProcessState;
+use process_manager_model::Signal;
+use std::collections::HashMap;
+use std::sync::mpsc::Receiver;
+use std::thread;
+use std::time::Duration;
+use tokio::sync::broadcast;
+use tokio::sync::mpsc;
+use tokio::sync::watch;
+use tracing::debug;
+
+/// Default capacity of the broadcast domain-event channel.
+///
+/// Lagging receivers drop the oldest events (`RecvError::Lagged`); a full
+/// channel never blocks the engine loop.
+pub const EVENT_CHANNEL_CAPACITY: usize = 256;
+
+/// Capacity of the control command channel back to the engine loop.
+pub const COMMAND_CHANNEL_CAPACITY: usize = 32;
+
+/// Daemon-side runtime: owns the [`ProcessManager`], translates engine
+/// activity into domain events and serves the control channel.
+///
+/// Created once per session; the cloneable [`EngineHandle`] is handed to
+/// interface servers. [`EngineRuntime::run`] drives the loop - in the
+/// daemon on a dedicated thread, embedded consumers may drive
+/// [`EngineRuntime::pump`] from their own event loop.
+///
+/// # Event sources
+///
+/// - `Spawned`, `Running`, `Restarted` are derived by diffing consecutive
+///   snapshots, so manual and restart-policy-driven transitions emit the
+///   same events.
+/// - `Stopped`, `Crashed`, `Failed` come from the reaper's
+///   [`ProcessExitEvent`]s, which carry the exit status.
+/// - `SignalSent` is emitted on command success since a signal produces
+///   no state transition.
+pub struct EngineRuntime {
+    /// The managed engine - commands and snapshot queries are applied to it.
+    manager: ProcessManager,
+    /// Receiving half of the reaper's exit channel - exit events become
+    /// domain events.
+    exit_events: Receiver<ProcessExitEvent>,
+    /// Broadcast channel for `DomainEvent`s; lagging receivers lose the
+    /// oldest events.
+    events: broadcast::Sender<DomainEvent>,
+    /// Watch channel carrying the latest snapshot for query-style
+    /// interface requests.
+    snapshot: watch::Sender<EngineSnapshot>,
+    /// Receiving half of the control channel - drained once per loop
+    /// iteration.
+    commands: mpsc::Receiver<ControlCommand>,
+    /// Process states of the last published snapshot - diffed against the
+    /// next poll to derive transition events.
+    last_states: HashMap<ProcessId, ProcessState>,
+    /// Snapshot revision counter - bumped on every published change.
+    revision: SnapshotRevision,
+    /// Shutdown flag set by [`ControlCommand::Shutdown`].
+    shutdown: bool,
+}
+
+impl EngineRuntime {
+    /// Creates the runtime around an existing [`ProcessManager`] and its
+    /// reaper channel, returning the runtime and its consumer handle.
+    ///
+    /// `exit_events` is the receiving half of the channel passed to
+    /// [`ProcessManager::with_reaper`]; events emitted there are
+    /// translated into broadcast [`DomainEvent`]s.
+    pub fn new(manager: ProcessManager, exit_events: Receiver<ProcessExitEvent>) -> (Self, EngineHandle) {
+        let (events, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
+        let (snapshot, snapshot_receiver) = watch::channel(EngineSnapshot::default());
+        let (commands, command_receiver) = mpsc::channel(COMMAND_CHANNEL_CAPACITY);
+
+        let runtime = Self {
+            manager,
+            exit_events,
+            events: events.clone(),
+            snapshot,
+            commands: command_receiver,
+            last_states: HashMap::new(),
+            revision: SnapshotRevision::ZERO,
+            shutdown: false,
+        };
+        let handle = EngineHandle::new(events, snapshot_receiver, commands);
+        (runtime, handle)
+    }
+
+    /// Creates the runtime with a [`ProcessManager::with_reaper`] engine,
+    /// wiring the reaper's channel internally.
+    ///
+    /// Convenience for the daemon and embedded consumers that do not need
+    /// a preconfigured manager.
+    pub fn with_reaper(reaper_interval: Duration) -> Result<(Self, EngineHandle), ProcessManagerError> {
+        let (exit_sender, exit_events) = std::sync::mpsc::channel();
+        let manager = ProcessManager::with_reaper(reaper_interval, exit_sender)?;
+        Ok(Self::new(manager, exit_events))
+    }
+
+    /// Runs the engine loop until [`ControlCommand::Shutdown`] is
+    /// received.
+    ///
+    /// Each iteration drains pending commands and reaper events, then
+    /// publishes a snapshot if the process set changed; `poll_interval`
+    /// is the sleep between iterations and bounds the latency of
+    /// `Running`/`Restarted` transition events.
+    pub fn run(&mut self, poll_interval: Duration) {
+        loop {
+            self.pump();
+            if self.shutdown {
+                debug!("Runtime: shutdown command received, exiting engine loop");
+                break;
+            }
+            thread::sleep(poll_interval);
+        }
+    }
+
+    /// Processes one loop iteration: drains the control channel and the
+    /// reaper event channel, then publishes the snapshot if it changed.
+    ///
+    /// Non-blocking - embedded consumers interleave `pump` calls in their
+    /// own event loop instead of running [`EngineRuntime::run`].
+    pub fn pump(&mut self) {
+        self.drain_commands();
+        self.drain_exit_events();
+        self.publish_snapshot();
+    }
+
+    /// The underlying [`ProcessManager`] - e.g. for daemon startup
+    /// registration before the loop starts.
+    pub fn manager(&self) -> &ProcessManager {
+        &self.manager
+    }
+
+    /// Whether a [`ControlCommand::Shutdown`] has been processed.
+    pub fn is_shutdown(&self) -> bool {
+        self.shutdown
+    }
+
+    /// Applies all pending control commands to the engine.
+    fn drain_commands(&mut self) {
+        while let Ok(command) = self.commands.try_recv() {
+            self.handle_command(command);
+        }
+    }
+
+    /// Applies a single control command to the engine and answers its
+    /// reply channel.
+    fn handle_command(&mut self, command: ControlCommand) {
+        match command {
+            ControlCommand::Start { label, config, reply } => {
+                let _ = reply.send(self.manager.start(label, &config));
+            }
+            ControlCommand::Stop { id, reply } => {
+                let _ = reply.send(self.manager.stop(id));
+            }
+            ControlCommand::StopLabel { label, reply } => {
+                let _ = reply.send(self.manager.stop_label(label));
+            }
+            ControlCommand::Restart { id, reply } => {
+                let _ = reply.send(self.manager.restart(id));
+            }
+            ControlCommand::RestartLabel { label, reply } => {
+                let _ = reply.send(self.manager.restart_label(label));
+            }
+            ControlCommand::SendSignal { id, signal, reply } => {
+                let result = self.manager.send_signal(id, signal);
+                if result.is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.emit_signal_sent(&info, signal);
+                }
+                let _ = reply.send(result);
+            }
+            ControlCommand::SendSignalLabel { label, signal, reply } => {
+                let result = self.manager.send_signal_label(label.clone(), signal);
+                if result.is_ok() {
+                    for (_, info) in self.manager.get_by_label(label) {
+                        self.emit_signal_sent(&info, signal);
+                    }
+                }
+                let _ = reply.send(result);
+            }
+            ControlCommand::Shutdown => {
+                self.shutdown = true;
+            }
+        }
+    }
+
+    /// Translates pending reaper exit events into domain events and
+    /// broadcasts them.
+    fn drain_exit_events(&mut self) {
+        while let Ok(event) = self.exit_events.try_recv() {
+            let domain_event = DomainEvent::from(&event);
+            debug!("Runtime: emitting {} event for process {} ({})", event_kind_name(&domain_event), event.id, event.program_name);
+            let _ = self.events.send(domain_event);
+        }
+    }
+
+    /// Rebuilds the snapshot from the engine, broadcasts transition
+    /// events for new processes and state changes, then publishes the
+    /// snapshot if the process set changed.
+    fn publish_snapshot(&mut self) {
+        let processes: Vec<ProcessInfo> = self.manager.ids().iter().filter_map(|id| self.manager.get_info(*id)).collect();
+        let states: HashMap<ProcessId, ProcessState> = processes.iter().map(|info| (info.id, info.state)).collect();
+        if states == self.last_states {
+            return;
+        }
+        self.emit_transitions(&processes);
+        self.last_states = states;
+        self.revision = self.revision.next();
+        let _ = self.snapshot.send(EngineSnapshot {
+            processes,
+            revision: self.revision,
+        });
+    }
+
+    /// Derives lifecycle transition events by diffing `processes` against
+    /// the last published state map.
+    ///
+    /// Terminal transitions (`Stopped`, `Crashed`, `Failed`) are not
+    /// derived here - the reaper's exit events cover them with exit
+    /// status data.
+    fn emit_transitions(&mut self, processes: &[ProcessInfo]) {
+        for info in processes {
+            match self.last_states.get(&info.id) {
+                None => {
+                    debug!("Runtime: emitting spawned for process {}", info.id);
+                    let _ = self.events.send(DomainEvent::Spawned(ProcessEventData::from(info)));
+                    if info.state == ProcessState::Running {
+                        let _ = self.events.send(DomainEvent::Running(ProcessEventData::from(info)));
+                    }
+                }
+                Some(&previous) if previous != info.state => {
+                    let event = match info.state {
+                        ProcessState::Running => Some(DomainEvent::Running(ProcessEventData::from(info))),
+                        ProcessState::Restarting => Some(DomainEvent::Restarted(ProcessEventData::from(info))),
+                        _ => None,
+                    };
+                    if let Some(event) = event {
+                        debug!("Runtime: emitting transition for process {}", info.id);
+                        let _ = self.events.send(event);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Broadcasts a `SignalSent` event built from `info` - signals are
+    /// emitted on command success since they produce no state transition.
+    fn emit_signal_sent(&mut self, info: &ProcessInfo, signal: Signal) {
+        let mut data = ProcessEventData::from(info);
+        data.signal = Some(signal);
+        let _ = self.events.send(DomainEvent::SignalSent(data));
+    }
+}
+
+/// Human-readable name of a domain event's kind, for log messages.
+fn event_kind_name(event: &DomainEvent) -> &'static str {
+    match event {
+        DomainEvent::Spawned(_) => "spawned",
+        DomainEvent::Running(_) => "running",
+        DomainEvent::Stopped(_) => "stopped",
+        DomainEvent::Crashed(_) => "crashed",
+        DomainEvent::Restarted(_) => "restarted",
+        DomainEvent::Failed(_) => "failed",
+        DomainEvent::SignalSent(_) => "signal-sent",
+        DomainEvent::HealthCheckFailed(_) => "health-check-failed",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use process_manager_engine::ProcessConfig;
+    use process_manager_engine::StdioConfig;
+    use process_manager_model::EventKind;
+    use std::time::Instant;
+
+    fn sleep_config() -> ProcessConfig {
+        ProcessConfig::builder()
+            .command("sleep".to_string())
+            .args(vec!["0.5".to_string()])
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .terminate_on_exit(true)
+            .build()
+    }
+
+    fn failing_config() -> ProcessConfig {
+        ProcessConfig::builder()
+            .command("false".to_string())
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .terminate_on_exit(true)
+            .build()
+    }
+
+    /// Pumps the runtime until `condition` matches an event on the
+    /// receiver or `timeout` elapses - returns the matched event.
+    fn wait_for_event(runtime: &mut EngineRuntime, receiver: &mut broadcast::Receiver<DomainEvent>, kind: EventKind, timeout: Duration) -> DomainEvent {
+        let deadline = Instant::now() + timeout;
+        while Instant::now() < deadline {
+            runtime.pump();
+            while let Ok(event) = receiver.try_recv() {
+                if event.kind() == kind {
+                    return event;
+                }
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("timed out waiting for {:?} event", kind);
+    }
+
+    #[test]
+    fn new_runtime_exposes_empty_snapshot() {
+        let (_runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        assert!(handle.snapshot().processes.is_empty());
+        assert_eq!(handle.snapshot().revision, SnapshotRevision::ZERO);
+    }
+
+    #[test]
+    fn start_command_replies_with_id_and_emits_spawned() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let mut receiver = handle.subscribe();
+
+        let (command, reply) = ControlCommand::start("test", sleep_config());
+        handle.try_send_command(command).unwrap();
+        runtime.pump();
+
+        let id = reply.blocking_recv().unwrap().unwrap();
+        assert!(handle.snapshot().processes.iter().any(|info| info.id == id));
+
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Spawned, Duration::from_secs(1));
+        assert_eq!(event.data().id, id);
+        assert_eq!(event.data().label, "test");
+        assert_eq!(event.data().program_name, "sleep");
+    }
+
+    #[test]
+    fn running_event_follows_spawned() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let mut receiver = handle.subscribe();
+
+        let (command, reply) = ControlCommand::start("test", sleep_config());
+        handle.try_send_command(command).unwrap();
+        runtime.pump();
+        let _ = reply.blocking_recv().unwrap().unwrap();
+
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Running, Duration::from_secs(2));
+        assert_eq!(event.data().state, ProcessState::Running);
+    }
+
+    #[test]
+    fn crashed_exit_event_becomes_domain_event() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let mut receiver = handle.subscribe();
+
+        let _ = runtime.manager().start("test", &failing_config()).unwrap();
+
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Crashed, Duration::from_secs(3));
+        assert_eq!(event.data().program_name, "false");
+        assert_ne!(event.data().exit_code, Some(0));
+    }
+
+    #[test]
+    fn stopped_exit_event_becomes_domain_event() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let mut receiver = handle.subscribe();
+
+        let _ = runtime.manager().start("test", &sleep_config()).unwrap();
+        let _ = wait_for_event(&mut runtime, &mut receiver, EventKind::Running, Duration::from_secs(2));
+
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Stopped, Duration::from_secs(3));
+        assert_eq!(event.data().exit_code, Some(0));
+    }
+
+    #[test]
+    fn send_signal_emits_signal_sent() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let mut receiver = handle.subscribe();
+
+        let id = runtime.manager().start("test", &sleep_config()).unwrap();
+        let _ = wait_for_event(&mut runtime, &mut receiver, EventKind::Running, Duration::from_secs(2));
+
+        let (command, reply) = ControlCommand::send_signal(id, Signal::Sigusr1);
+        handle.try_send_command(command).unwrap();
+        runtime.pump();
+        reply.blocking_recv().unwrap().unwrap();
+
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::SignalSent, Duration::from_secs(1));
+        assert_eq!(event.data().id, id);
+        assert_eq!(event.data().signal, Some(Signal::Sigusr1));
+    }
+
+    #[test]
+    fn shutdown_command_stops_run_loop() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        handle.try_send_command(ControlCommand::Shutdown).unwrap();
+
+        runtime.run(Duration::from_millis(10));
+        assert!(runtime.is_shutdown());
+    }
+}

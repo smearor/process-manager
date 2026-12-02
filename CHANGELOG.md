@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProcessManager::labels()` returns `Vec<Label>` instead of `Vec<String>`
 - `ProcessManagerError::DependencyTimeout.dependency` changed to `Option<DependencyRef>` (was `DependencyRef`)
 - Book page: `process/label.md`
+- **Runtime hub (Phase 2 of the refactoring concept)**: new crate `process-manager-runtime` with `EngineRuntime`/`EngineHandle` - `broadcast<DomainEvent>` for lifecycle events, `watch<EngineSnapshot>` for the current process list (with `SnapshotRevision` newtype counter), `mpsc<ControlCommand>` with `oneshot` replies for `Start`/`Stop`/`Restart`/`SendSignal`/`Shutdown` (+ label variants). `DomainEvent`, `EventKind` and `ProcessEventData` are serializable model types; `ProcessExitEvent` now carries `program_name`. `ProcessState` and `ProcessInfo` are serializable.
 - `SupervisorStrategy` enum (`OneForOne`, `OneForAll`, `RestForOne`) - controls which processes are restarted when one process in a group crashes, following the Erlang OTP supervisor model
 - `DependencyRef` enum (`Label(String)`, `Id(ProcessId)`) - declares start-order dependencies by label or process ID
 - `ProcessState::Waiting` variant - processes queued but waiting for dependencies to become `Running`; `is_alive()` returns `true`

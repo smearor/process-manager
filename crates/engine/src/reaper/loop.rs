@@ -81,6 +81,7 @@ pub(crate) fn reaper_loop(
                     exited.push(ExitedProcess {
                         id: process.id,
                         label: process.label.clone(),
+                        program_name: process.program_name.clone(),
                         pid: process.pid,
                         restart_on_exit: process.config.restart_on_exit,
                         exit_status: Some(exit_status),
@@ -140,6 +141,7 @@ pub(crate) fn reaper_loop(
                 exited.push(ExitedProcess {
                     id: process.id,
                     label: process.label.clone(),
+                    program_name: process.program_name.clone(),
                     pid: process.pid,
                     restart_on_exit: process.config.restart_on_exit,
                     exit_status: Some(exit_status),
@@ -227,6 +229,7 @@ pub(crate) fn reaper_loop(
             let event = ProcessExitEvent {
                 id: exited_process.id,
                 label: exited_process.label.clone(),
+                program_name: exited_process.program_name.clone(),
                 pid: exited_process.pid,
                 restart_on_exit: exited_process.restart_on_exit,
                 exit_status: exited_process.exit_status,
@@ -461,6 +464,7 @@ pub(crate) fn reaper_loop(
                 let event = ProcessExitEvent {
                     id,
                     label: process.label.clone(),
+                    program_name: process.program_name.clone(),
                     pid: process.pid,
                     restart_on_exit: process.config.restart_on_exit,
                     exit_status: None,
@@ -510,6 +514,7 @@ pub(crate) fn reaper_loop(
 
             if terminal_dep.is_some() {
                 let label = process.label.clone();
+                let program_name = process.program_name.clone();
                 let pid = process.pid;
                 let restart_on_exit = process.config.restart_on_exit;
                 drop(entry);
@@ -528,6 +533,7 @@ pub(crate) fn reaper_loop(
                 let event = ProcessExitEvent {
                     id,
                     label,
+                    program_name,
                     pid,
                     restart_on_exit,
                     exit_status: None,
@@ -629,6 +635,7 @@ fn perform_restart(processes: &DashMap<ProcessId, Process>, id: ProcessId, exit_
             let event = ProcessExitEvent {
                 id,
                 label: process.label.clone(),
+                program_name: process.program_name.clone(),
                 pid: process.pid,
                 restart_on_exit: process.config.restart_on_exit,
                 exit_status: None,
@@ -683,6 +690,7 @@ fn spawn_waiting_process(processes: &DashMap<ProcessId, Process>, id: ProcessId,
             let event = ProcessExitEvent {
                 id,
                 label: process.label.clone(),
+                program_name: process.program_name.clone(),
                 pid: process.pid,
                 restart_on_exit: process.config.restart_on_exit,
                 exit_status: None,

@@ -7,6 +7,8 @@
 //!   [`RestartTrigger`], [`SupervisorStrategy`], [`DependencyRef`], [`Label`]
 //! - **Lifecycle** - [`ProcessState`], [`ProcessId`], [`ProcessInfo`],
 //!   [`ProcessExitEvent`]
+//! - **Events** - [`DomainEvent`], [`EventKind`], [`ProcessEventData`] -
+//!   the wire format published on the runtime's broadcast channel
 //! - **Signals** - [`KillSignal`], [`Signal`]
 //!
 //! The types are free of runtime behavior - process management lives in
@@ -26,6 +28,9 @@ pub use config::RestartPolicy;
 pub use config::RestartTrigger;
 pub use config::StdioConfig;
 pub use config::SupervisorStrategy;
+pub use process::DomainEvent;
+pub use process::EventKind;
+pub use process::ProcessEventData;
 pub use process::ProcessExitEvent;
 pub use process::ProcessId;
 pub use process::ProcessInfo;

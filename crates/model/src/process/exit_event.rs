@@ -16,6 +16,9 @@ pub struct ProcessExitEvent {
     /// The label of the process that exited.
     pub label: Label,
 
+    /// The program name of the process that exited.
+    pub program_name: String,
+
     /// The PID of the process that exited.
     pub pid: u32,
 
@@ -43,6 +46,7 @@ mod tests {
         let event = ProcessExitEvent {
             id: ProcessId::new(42),
             label: Label::new("test"),
+            program_name: "test-program".to_string(),
             pid: 12345,
             restart_on_exit: true,
             exit_status: None,
@@ -60,6 +64,7 @@ mod tests {
         let event = ProcessExitEvent {
             id: ProcessId::new(1),
             label: Label::new("app"),
+            program_name: "test-program".to_string(),
             pid: 999,
             restart_on_exit: false,
             exit_status: None,
@@ -80,6 +85,7 @@ mod tests {
         let event = ProcessExitEvent {
             id: ProcessId::new(7),
             label: Label::new("worker"),
+            program_name: "test-program".to_string(),
             pid: 4321,
             restart_on_exit: false,
             exit_status: Some(status),
@@ -96,6 +102,7 @@ mod tests {
         let event = ProcessExitEvent {
             id: ProcessId::new(8),
             label: Label::new("failing"),
+            program_name: "test-program".to_string(),
             pid: 1111,
             restart_on_exit: false,
             exit_status: Some(status),
