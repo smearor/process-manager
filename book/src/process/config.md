@@ -72,7 +72,7 @@ graph TD
 ### Minimal
 
 ```rust
-use process_manager::ProcessConfig;
+use process_manager_engine::ProcessConfig;
 
 let config = ProcessConfig::builder()
     .command("echo".to_string())
@@ -82,7 +82,7 @@ let config = ProcessConfig::builder()
 ### Full
 
 ```rust
-use process_manager::{ProcessConfig, StdioConfig, KillSignal, RestartPolicy, RestartTrigger, BackoffConfig};
+use process_manager_engine::{ProcessConfig, StdioConfig, KillSignal, RestartPolicy, RestartTrigger, BackoffConfig};
 use process_manager_socket::Socket;
 use std::path::PathBuf;
 use std::collections::HashMap;

@@ -7,7 +7,7 @@ This example demonstrates dependency ordering and timeout.
 Process B depends on process A by label. B starts in `Waiting` state and transitions to `Running` once A is `Running`.
 
 ```rust
-use process_manager::{
+use process_manager_engine::{
     DependencyRef, ProcessConfig, ProcessManager, StdioConfig,
 };
 use std::time::Duration;

@@ -54,7 +54,7 @@ At `start()` time, the manager performs a DFS-based cycle check. If a dependency
 ## Example
 
 ```rust
-use process_manager::{DependencyRef, Label, ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{DependencyRef, Label, ProcessConfig, ProcessManager, StdioConfig};
 use std::time::Duration;
 
 let manager = ProcessManager::new();

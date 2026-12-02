@@ -4,24 +4,32 @@ use std::path::PathBuf;
 
 /// Builds Wayland socket paths within `XDG_RUNTIME_DIR`.
 ///
-/// Either validates a user-provided socket name or generates a unique one
-/// by incrementing a counter until a free name is found.
+/// Either validates a user-provided socket name ([`build_named`]) or
+/// generates a unique one by incrementing a counter until a free name
+/// is found ([`build_unique`]).
+///
+/// [`build_named`]: SocketBuilder::build_named
+/// [`build_unique`]: SocketBuilder::build_unique
 #[must_use]
 pub struct SocketBuilder;
 
 impl SocketBuilder {
-    /// Build a `Socket` from an optional socket name.
+    /// Build a `Socket` from an explicit socket name.
     ///
-    /// If a name is provided, validates that no socket with that name
-    /// already exists. If no name is provided, generates a unique name
-    /// based on the `smearor-wrot` prefix.
-    pub fn build(socket_name: &Option<String>) -> Result<Socket, SocketBuilderError> {
-        let socket_name = if let Some(socket) = socket_name {
-            Self::check_socket_exists(socket)?;
-            socket.clone()
-        } else {
-            Self::generate_unique_socket_name("smearor-wrot")?
-        };
+    /// Validates that no socket with that name already exists in
+    /// `XDG_RUNTIME_DIR`.
+    pub fn build_named(socket_name: &str) -> Result<Socket, SocketBuilderError> {
+        Self::check_socket_exists(socket_name)?;
+        Self::build_socket_path(socket_name)
+    }
+
+    /// Build a `Socket` with a generated unique name.
+    ///
+    /// Generates a name from the given base name by incrementing a
+    /// counter (`<base_name>-0`, `<base_name>-1`, ...) until a free
+    /// name is found.
+    pub fn build_unique(base_name: &str) -> Result<Socket, SocketBuilderError> {
+        let socket_name = Self::generate_unique_socket_name(base_name)?;
         Self::build_socket_path(&socket_name)
     }
 
