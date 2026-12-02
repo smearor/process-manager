@@ -17,6 +17,7 @@ use process_manager_model::ProcessExitEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
+use process_manager_model::SpawnSequence;
 use process_manager_model::StdioConfig;
 use std::path::PathBuf;
 use std::process::Command;
@@ -145,7 +146,7 @@ impl ProcessManager {
                 stderr_reader: spawn.stderr_reader,
                 state: ProcessState::Starting,
                 restart_state: if config.restart_on_exit { Some(RestartState::new()) } else { None },
-                spawn_sequence: self.next_spawn_sequence.fetch_add(1, Ordering::Relaxed),
+                spawn_sequence: SpawnSequence::new(self.next_spawn_sequence.fetch_add(1, Ordering::Relaxed)),
                 cascade_flag: false,
                 resolved_deps,
                 waiting_since: None,
@@ -175,7 +176,7 @@ impl ProcessManager {
                 stderr_reader: None,
                 state: ProcessState::Waiting,
                 restart_state: if config.restart_on_exit { Some(RestartState::new()) } else { None },
-                spawn_sequence: self.next_spawn_sequence.fetch_add(1, Ordering::Relaxed),
+                spawn_sequence: SpawnSequence::new(self.next_spawn_sequence.fetch_add(1, Ordering::Relaxed)),
                 cascade_flag: false,
                 resolved_deps,
                 waiting_since: Some(Instant::now()),
@@ -780,7 +781,7 @@ impl ProcessManager {
             stderr_reader: spawn.stderr_reader,
             state: ProcessState::Starting,
             restart_state: if config.restart_on_exit { Some(RestartState::new()) } else { None },
-            spawn_sequence: self.next_spawn_sequence.fetch_add(1, Ordering::Relaxed),
+            spawn_sequence: SpawnSequence::new(self.next_spawn_sequence.fetch_add(1, Ordering::Relaxed)),
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,

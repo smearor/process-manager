@@ -12,6 +12,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessState;
 use process_manager_model::RestartPolicy;
 use process_manager_model::RestartTrigger;
+use process_manager_model::SpawnSequence;
 use process_manager_model::SupervisorStrategy;
 use std::path::PathBuf;
 use std::process::Command;
@@ -47,7 +48,7 @@ pub(crate) fn reaper_loop(
         let mut to_remove: Vec<ProcessId> = Vec::new();
         let mut exited: Vec<ExitedProcess> = Vec::new();
         // Collect (crashed_id, label, spawn_sequence, strategy) for cascade processing
-        let mut cascade_origins: Vec<(ProcessId, Label, u64, SupervisorStrategy)> = Vec::new();
+        let mut cascade_origins: Vec<(ProcessId, Label, SpawnSequence, SupervisorStrategy)> = Vec::new();
 
         for mut entry in processes.iter_mut() {
             let process = entry.value_mut();

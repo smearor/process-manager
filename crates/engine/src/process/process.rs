@@ -7,6 +7,7 @@ use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
+use process_manager_model::SpawnSequence;
 use std::process::Child;
 use std::process::ExitStatus;
 use std::sync::Arc;
@@ -72,7 +73,7 @@ pub struct Process {
     /// The sequence is global across all processes (not per-group), so
     /// `RestForOne` compares sequence numbers within the same label group.
     /// Assigned from `ProcessManager::next_spawn_sequence` atomic counter.
-    pub spawn_sequence: u64,
+    pub spawn_sequence: SpawnSequence,
 
     /// Whether this process is being stopped as part of a supervisor cascade.
     ///
@@ -272,7 +273,7 @@ mod tests {
             stderr_reader: None,
             state: ProcessState::Starting,
             restart_state: None,
-            spawn_sequence: 0,
+            spawn_sequence: SpawnSequence::new(0),
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
@@ -302,7 +303,7 @@ mod tests {
             stderr_reader: None,
             state: ProcessState::Starting,
             restart_state: None,
-            spawn_sequence: 0,
+            spawn_sequence: SpawnSequence::new(0),
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
@@ -328,7 +329,7 @@ mod tests {
             stderr_reader: None,
             state: ProcessState::Starting,
             restart_state: None,
-            spawn_sequence: 0,
+            spawn_sequence: SpawnSequence::new(0),
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
@@ -354,7 +355,7 @@ mod tests {
             stderr_reader: None,
             state: ProcessState::Starting,
             restart_state: None,
-            spawn_sequence: 0,
+            spawn_sequence: SpawnSequence::new(0),
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
@@ -380,7 +381,7 @@ mod tests {
             stderr_reader: None,
             state: ProcessState::Starting,
             restart_state: None,
-            spawn_sequence: 0,
+            spawn_sequence: SpawnSequence::new(0),
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,

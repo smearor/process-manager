@@ -2,6 +2,7 @@ use crate::config::Label;
 use crate::config::ProcessConfig;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
+use crate::process::SpawnSequence;
 use serde::Deserialize;
 use serde::Serialize;
 use std::sync::Arc;
@@ -41,5 +42,5 @@ pub struct ProcessInfo {
     /// The spawn sequence number of this process.
     ///
     /// Used by `RestForOne` strategy to determine start order.
-    pub spawn_sequence: u64,
+    pub spawn_sequence: SpawnSequence,
 }
