@@ -22,3 +22,7 @@ target
 
 # Generated book
 book/book
+
+logs
+
+concepts
