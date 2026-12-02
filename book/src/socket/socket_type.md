@@ -50,7 +50,7 @@ assert_eq!(socket_str, "/run/user/1000/wayland-0");
 When a `Socket` is passed to `ProcessConfig::socket(Some(socket))`, the `ProcessManager::start()` method extracts the socket name (the last path component) and sets it as the `WAYLAND_DISPLAY` environment variable in the child process. This allows the child to connect to the correct Wayland display.
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 use process_manager_socket::Socket;
 use std::path::PathBuf;
 

@@ -46,7 +46,7 @@ When `StdioConfig::Piped` is used, the OS creates a pipe with a fixed buffer siz
 ## Usage
 
 ```rust
-use process_manager::{ProcessConfig, StdioConfig};
+use process_manager_engine::{ProcessConfig, StdioConfig};
 
 // Background process - discard all output
 let config = ProcessConfig::builder()

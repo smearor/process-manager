@@ -28,7 +28,7 @@ sequenceDiagram
 ## Example
 
 ```rust
-use process_manager::{KillSignal, ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{KillSignal, ProcessConfig, ProcessManager, StdioConfig};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manager = ProcessManager::new();

@@ -11,11 +11,11 @@ When spawning a Wayland client (e.g. a GTK4 app, a panel, a wallpaper daemon), t
 ## Example
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 use process_manager_socket::{SocketBuilder, SocketManager};
 
 // Create and register a socket
-let socket = SocketBuilder::build(&None)?;
+let socket = SocketBuilder::build_unique("wayland")?;
 let socket_manager = SocketManager::new();
 socket_manager.register("default", socket)?;
 let socket = socket_manager.get("default").unwrap().clone();
@@ -38,13 +38,13 @@ In a multi-output compositor, each output may have its own socket. Clients spawn
 
 ```rust
 use process_manager_socket::{SocketBuilder, SocketManager};
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 
 let socket_manager = SocketManager::new();
 
 // Register sockets for each output
-socket_manager.register("eDP-1", SocketBuilder::build(&Some("wayland-0".to_string()))?)?;
-socket_manager.register("HDMI-1", SocketBuilder::build(&Some("wayland-1".to_string()))?)?;
+socket_manager.register("eDP-1", SocketBuilder::build_named("wayland-0")?)?;
+socket_manager.register("HDMI-1", SocketBuilder::build_named("wayland-1")?)?;
 
 let manager = ProcessManager::new();
 

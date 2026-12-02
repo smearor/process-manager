@@ -29,7 +29,7 @@ When a process is cascade-killed (stopped because another process in its group c
 ## Example
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, SupervisorStrategy, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, SupervisorStrategy, StdioConfig};
 
 let manager = ProcessManager::new();
 

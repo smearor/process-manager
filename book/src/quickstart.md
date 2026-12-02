@@ -18,7 +18,7 @@ process-manager-socket = { git = "https://github.com/smearor/smearor-wrot-proces
 Spawn a child process, let it run, and stop it:
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manager = ProcessManager::new();
@@ -51,7 +51,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Spawn a process that auto-restarts on exit:
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 use std::time::Duration;
 
 fn main() -> Result<(), Box<dyn std::Error::Error>> {
@@ -83,12 +83,12 @@ fn main() -> Result<(), Box<dyn std::Error::Error>> {
 Spawn a Wayland client bound to a specific socket:
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 use process_manager_socket::SocketBuilder;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manager = ProcessManager::new();
-    let socket = SocketBuilder::build(&None)?;
+    let socket = SocketBuilder::build_unique("wayland")?;
 
     let config = ProcessConfig::builder()
         .command("gtk4-demo".to_string())

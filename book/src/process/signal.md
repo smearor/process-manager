@@ -54,7 +54,7 @@ graph TD
 ### Usage in Config
 
 ```rust
-use process_manager::{KillSignal, ProcessConfig};
+use process_manager_engine::{KillSignal, ProcessConfig};
 
 // Graceful termination with 3 second timeout
 let config = ProcessConfig::builder()
@@ -104,7 +104,7 @@ let config = ProcessConfig::builder()
 `Signal` implements `From<KillSignal>`, so a `KillSignal` can be converted to a `Signal` when needed:
 
 ```rust
-use process_manager::{KillSignal, Signal};
+use process_manager_engine::{KillSignal, Signal};
 
 let signal: Signal = KillSignal::Sigterm.into();
 assert_eq!(signal, Signal::Sigterm);
@@ -113,7 +113,7 @@ assert_eq!(signal, Signal::Sigterm);
 ### Usage with send_signal
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, Signal, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, Signal, StdioConfig};
 
 let manager = ProcessManager::new();
 let config = ProcessConfig::builder()

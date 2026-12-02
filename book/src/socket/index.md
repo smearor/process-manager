@@ -54,7 +54,7 @@ use process_manager_socket::{SocketBuilder, SocketManager};
 use std::sync::Arc;
 
 // Build a socket (auto-generates unique name if None)
-let socket = SocketBuilder::build(&None)?;
+let socket = SocketBuilder::build_unique("wayland")?;
 
 // Register in manager
 let manager = Arc::new(SocketManager::new());

@@ -2,7 +2,7 @@
 
 ## SocketBuilderError
 
-Errors that can occur when building a socket path via `SocketBuilder::build()`.
+Errors that can occur when building a socket path via `SocketBuilder::build_named()` or `SocketBuilder::build_unique()`.
 
 | Variant | When | Description |
 |---------|------|-------------|
@@ -22,7 +22,7 @@ Errors that can occur when managing sockets in `SocketManager`.
 ```rust
 use process_manager_socket::{SocketBuilder, SocketBuilderError};
 
-match SocketBuilder::build(&Some("wayland-0".to_string())) {
+match SocketBuilder::build_named("wayland-0") {
     Ok(socket) => println!("Socket: {}", socket),
     Err(SocketBuilderError::XdgRuntimeDirNotSet) => {
         eprintln!("XDG_RUNTIME_DIR is not set");

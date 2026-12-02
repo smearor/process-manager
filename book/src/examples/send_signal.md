@@ -29,7 +29,7 @@ sequenceDiagram
 ## Example
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, ProcessState, Signal, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, ProcessState, Signal, StdioConfig};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manager = ProcessManager::new();
@@ -71,7 +71,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Send a signal to all processes sharing a label:
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, Signal, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, Signal, StdioConfig};
 
 let manager = ProcessManager::new();
 let config = ProcessConfig::builder()

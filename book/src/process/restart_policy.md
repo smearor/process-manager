@@ -86,7 +86,7 @@ During the `Restarting` state (backoff wait), manual operations behave as follow
 ### Immediate restart on crash
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, RestartPolicy, RestartTrigger, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, RestartPolicy, RestartTrigger, StdioConfig};
 use std::time::Duration;
 
 let (sender, receiver) = std::sync::mpsc::channel();
@@ -107,7 +107,7 @@ let id = manager.start("service", &config)?;
 ### Backoff with rate limiting
 
 ```rust
-use process_manager::{BackoffConfig, ProcessConfig, ProcessManager, RestartPolicy, RestartTrigger, StdioConfig};
+use process_manager_engine::{BackoffConfig, ProcessConfig, ProcessManager, RestartPolicy, RestartTrigger, StdioConfig};
 use std::time::Duration;
 
 let (sender, receiver) = std::sync::mpsc::channel();

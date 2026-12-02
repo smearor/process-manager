@@ -11,7 +11,7 @@ Labels are **not** unique identifiers — multiple processes can share the same 
 ## Construction
 
 ```rust
-use process_manager::Label;
+use process_manager_engine::Label;
 
 let label = Label::new("compositor");
 let label2: Label = "panel".into();
@@ -29,7 +29,7 @@ let label2: Label = "panel".into();
 ## Usage
 
 ```rust
-use process_manager::{Label, ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{Label, ProcessConfig, ProcessManager, StdioConfig};
 
 let manager = ProcessManager::new();
 let config = ProcessConfig::builder()
@@ -53,7 +53,7 @@ manager.start(label, &config)?;
 `Label` is used in `DependencyRef::Label` for declaring dependencies by name:
 
 ```rust
-use process_manager::{DependencyRef, Label};
+use process_manager_engine::{DependencyRef, Label};
 
 let dep = DependencyRef::label("compositor");
 // or equivalently:

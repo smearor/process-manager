@@ -17,7 +17,7 @@
 ### `new()` - Without reaper
 
 ```rust
-use process_manager::ProcessManager;
+use process_manager_engine::ProcessManager;
 
 let manager = ProcessManager::new();
 ```
@@ -27,7 +27,7 @@ Use this when you don't need exit notifications. Processes are still tracked and
 ### `with_reaper(poll_interval, sender)` - With reaper
 
 ```rust
-use process_manager::ProcessManager;
+use process_manager_engine::ProcessManager;
 use std::time::Duration;
 
 let (sender, receiver) = std::sync::mpsc::channel();
@@ -223,7 +223,7 @@ When `ProcessManager` is dropped:
 ### Without reaper
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 
 let manager = ProcessManager::new();
 let config = ProcessConfig::builder()
@@ -241,7 +241,7 @@ manager.stop(id)?;
 ### With reaper and restart
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 use std::time::Duration;
 
 let (sender, receiver) = std::sync::mpsc::channel();

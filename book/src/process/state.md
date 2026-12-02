@@ -64,7 +64,7 @@ graph TD
 ## Usage
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, ProcessState, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, ProcessState, StdioConfig};
 
 let manager = ProcessManager::new();
 let config = ProcessConfig::builder()

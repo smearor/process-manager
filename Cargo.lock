@@ -120,19 +120,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "process-manager"
+name = "process-manager-engine"
 version = "0.1.0"
 dependencies = [
  "dashmap",
  "libc",
  "nix",
+ "process-manager-model",
+ "process-manager-socket",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "which",
+]
+
+[[package]]
+name = "process-manager-model"
+version = "0.1.0"
+dependencies = [
+ "nix",
  "process-manager-socket",
  "serde",
  "serde_json",
  "thiserror",
- "tracing",
  "typed-builder",
- "which",
 ]
 
 [[package]]

@@ -9,12 +9,13 @@ Reusable Rust crates for managing Wayland sockets and child process lifecycles.
 
 ## Overview
 
-`process-manager` is a Rust workspace providing two framework-agnostic crates for managing Wayland sockets and child process lifecycles. Any application that needs to spawn, track, and gracefully terminate child processes - compositors, launchers, daemons, service managers - can use these crates. They have no dependency on GTK, Smithay, or any plugin API.
+`process-manager` is a Rust workspace providing framework-agnostic crates for managing Wayland sockets and child process lifecycles. Any application that needs to spawn, track, and gracefully terminate child processes - compositors, launchers, daemons, service managers - can use these crates. They have no dependency on GTK, Smithay, or any plugin API.
 
 ## Workspace Structure
 
-- **[`process-manager-socket`](process-manager-socket/)** - Wayland socket path management (`Socket`, `SocketBuilder`, `SocketManager`)
-- **[`process-manager`](process-manager/)** - Child process lifecycle management (`ProcessConfig`, `ProcessManager`, reaper thread)
+- **[`process-manager-model`](crates/model/)** - Domain types (`ProcessConfig`, `ProcessState`, `ProcessId`, `Label`, signal and restart enums)
+- **[`process-manager-engine`](crates/engine/)** - Child process lifecycle management (`ProcessManager`, reaper thread); re-exports the model
+- **[`process-manager-socket`](crates/socket/)** - Wayland socket path management (`Socket`, `SocketBuilder`, `SocketManager`)
 
 ## Features
 
@@ -25,7 +26,7 @@ Reusable Rust crates for managing Wayland sockets and child process lifecycles.
 - **`SocketManager`** - Multi-socket manager using `DashMap`, shareable via `Arc` across threads
 - **Error types** - `SocketBuilderError` and `SocketManagerError` via `thiserror`
 
-### process-manager
+### process-manager-engine
 
 - **`ProcessConfig`** - Unified configuration via `TypedBuilder` (command, args, env, working_dir, shell, forked, terminate_on_exit, kill_signal, restart_on_exit, stdio, socket)
 - **`ProcessManager`** - Concurrent process tracking via `DashMap`, label-based grouping, optional reaper thread
@@ -49,7 +50,7 @@ Reusable Rust crates for managing Wayland sockets and child process lifecycles.
 ### Spawn a child process
 
 ```rust
-use process_manager::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
 
 let manager = ProcessManager::new();
 let config = ProcessConfig::builder()
@@ -104,7 +105,7 @@ manager.stop_label("worker-pool")?; // Stops all three
 ```rust
 use process_manager_socket::{SocketBuilder, SocketManager};
 
-let socket = SocketBuilder::build(&None)?;
+let socket = SocketBuilder::build_unique("wayland")?;
 let config = ProcessConfig::builder()
     .command("gtk4-app".to_string())
     .socket(Some(socket))

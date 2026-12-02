@@ -60,7 +60,7 @@ graph TD
 use process_manager_socket::{SocketBuilder, SocketManager};
 
 let manager = SocketManager::new();
-let socket = SocketBuilder::build(&None)?;
+let socket = SocketBuilder::build_unique("wayland")?;
 manager.register("default", socket)?;
 
 let socket = manager.get("default");
@@ -76,8 +76,8 @@ use std::sync::Arc;
 let manager = Arc::new(SocketManager::new());
 
 // Register sockets for each output
-manager.register("default", SocketBuilder::build(&Some("wayland-0".to_string()))?)?;
-manager.register("hdmi-1", SocketBuilder::build(&Some("wayland-1".to_string()))?)?;
+manager.register("default", SocketBuilder::build_named("wayland-0")?)?;
+manager.register("hdmi-1", SocketBuilder::build_named("wayland-1")?)?;
 
 // Share across threads
 let manager_clone = Arc::clone(&manager);

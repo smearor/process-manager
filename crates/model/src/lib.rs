@@ -1,0 +1,34 @@
+//! Domain model for the process-manager workspace.
+//!
+//! `process-manager-model` contains the serializable domain types shared
+//! by the engine, the daemon interfaces and the client crates:
+//!
+//! - **Configuration** - [`ProcessConfig`], [`StdioConfig`], [`RestartPolicy`],
+//!   [`RestartTrigger`], [`SupervisorStrategy`], [`DependencyRef`], [`Label`]
+//! - **Lifecycle** - [`ProcessState`], [`ProcessId`], [`ProcessInfo`],
+//!   [`ProcessExitEvent`]
+//! - **Signals** - [`KillSignal`], [`Signal`]
+//!
+//! The types are free of runtime behavior - process management lives in
+//! `process-manager-engine`. Interface integrations for the daemon
+//! (`async-graphql`, `cynic`, `mcp`, `zbus`) are feature-gated.
+
+pub mod config;
+pub mod process;
+pub mod signal;
+
+pub use config::BackoffConfig;
+pub use config::DependencyRef;
+pub use config::Label;
+pub use config::ProcessConfig;
+pub use config::ProcessConfigError;
+pub use config::RestartPolicy;
+pub use config::RestartTrigger;
+pub use config::StdioConfig;
+pub use config::SupervisorStrategy;
+pub use process::ProcessExitEvent;
+pub use process::ProcessId;
+pub use process::ProcessInfo;
+pub use process::ProcessState;
+pub use signal::KillSignal;
+pub use signal::Signal;

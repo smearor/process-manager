@@ -7,7 +7,7 @@ This example demonstrates `OneForAll` and `RestForOne` supervisor strategies.
 When any process in the group crashes, all processes in the same label group are restarted.
 
 ```rust
-use process_manager::{
+use process_manager_engine::{
     BackoffConfig, ProcessConfig, ProcessManager, RestartPolicy,
     RestartTrigger, StdioConfig, SupervisorStrategy,
 };
