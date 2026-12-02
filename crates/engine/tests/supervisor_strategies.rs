@@ -179,7 +179,7 @@ fn start_with_unsatisfied_deps_enters_waiting() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("missing")])
-        .dependency_timeout_ms(5000)
+        .dependency_timeout(Duration::from_millis(5000))
         .build();
 
     let id = manager.start("dependent", &config).unwrap();
@@ -235,7 +235,7 @@ fn start_with_deps_blocks_until_dependency_running() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("dep")])
-        .dependency_timeout_ms(5000)
+        .dependency_timeout(Duration::from_millis(5000))
         .build();
 
     let id = manager.start_with_deps("dependent", &config).unwrap();
@@ -255,7 +255,7 @@ fn start_with_deps_times_out_when_dependency_never_starts() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("nonexistent")])
-        .dependency_timeout_ms(200)
+        .dependency_timeout(Duration::from_millis(200))
         .build();
 
     let result = manager.start_with_deps("dependent", &config);
@@ -534,7 +534,7 @@ fn stop_waiting_process_emits_stopped_event() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("nonexistent")])
-        .dependency_timeout_ms(60000)
+        .dependency_timeout(Duration::from_millis(60000))
         .build();
 
     let id = manager.start("waiting", &config).unwrap();
@@ -665,7 +665,7 @@ fn waiting_state_reported_correctly() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("nonexistent")])
-        .dependency_timeout_ms(60000)
+        .dependency_timeout(Duration::from_millis(60000))
         .build();
 
     let id = manager.start("waiting", &config).unwrap();
@@ -767,7 +767,7 @@ fn fail_fast_on_dependency_stopped_without_restart() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::Id(id_a)])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
     let id_b = manager.start("dependent", &config_b).unwrap();
 
@@ -827,7 +827,7 @@ fn fail_fast_on_dependency_failed() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::Id(id_a)])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
     let id_b = manager.start("dependent", &config_b).unwrap();
 
@@ -878,7 +878,7 @@ fn no_fail_fast_during_dependency_restarting() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::Id(id_a)])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
     let id_b = manager.start("dependent", &config_b).unwrap();
 
@@ -1097,7 +1097,7 @@ fn reaper_times_out_waiting_process_without_start_with_deps() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("nonexistent")])
-        .dependency_timeout_ms(500)
+        .dependency_timeout(Duration::from_millis(500))
         .build();
 
     let id = manager.start("waiting", &config).unwrap();
@@ -1159,7 +1159,7 @@ fn one_for_all_with_dependencies_restarts_in_order() {
         .restart_policy(RestartPolicy::Backoff(fast_one_restart_backoff()))
         .supervisor_strategy(SupervisorStrategy::OneForAll)
         .depends_on(vec![DependencyRef::Id(id_a)])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
 
     let id_b = manager.start("group", &config_b).unwrap();
@@ -1229,7 +1229,7 @@ fn label_based_dependency_resolution_transitions_to_running() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("compositor")])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
 
     let id_b = manager.start("panel", &config_b).unwrap();
@@ -1280,7 +1280,7 @@ fn label_binding_persists_across_dependency_restart() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("compositor")])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
 
     let id_b = manager.start("panel", &config_b).unwrap();
@@ -1339,7 +1339,7 @@ fn label_binding_does_not_switch_to_new_process() {
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .depends_on(vec![DependencyRef::label("session")])
-        .dependency_timeout_ms(30000)
+        .dependency_timeout(Duration::from_millis(30000))
         .build();
 
     let id_b = manager.start("worker", &config_b).unwrap();

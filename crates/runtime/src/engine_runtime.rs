@@ -286,6 +286,7 @@ mod tests {
     use process_manager_engine::ProcessConfig;
     use process_manager_engine::StdioConfig;
     use process_manager_model::EventKind;
+    use process_manager_model::ExitCode;
     use std::time::Instant;
 
     fn sleep_config() -> ProcessConfig {
@@ -371,7 +372,7 @@ mod tests {
 
         let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Crashed, Duration::from_secs(3));
         assert_eq!(event.data().program_name, "false");
-        assert_ne!(event.data().exit_code, Some(0));
+        assert_ne!(event.data().exit_code, Some(ExitCode::new(0)));
     }
 
     #[test]
@@ -383,7 +384,7 @@ mod tests {
         let _ = wait_for_event(&mut runtime, &mut receiver, EventKind::Running, Duration::from_secs(2));
 
         let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Stopped, Duration::from_secs(3));
-        assert_eq!(event.data().exit_code, Some(0));
+        assert_eq!(event.data().exit_code, Some(ExitCode::new(0)));
     }
 
     #[test]

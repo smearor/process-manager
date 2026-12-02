@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ProcessConfig.terminate_timeout_ms`/`dependency_timeout_ms` renamed to `terminate_timeout`/`dependency_timeout` and changed to `std::time::Duration` - serialized as integer milliseconds, so the wire format stays the same
+- `ProcessEventData.exit_code`/`exit_signal` are now the `ExitCode`/`ExitSignal` newtypes (wrap `i32`; `ExitSignal` stays raw since `Signal` only covers sendable signals)
 - `ProcessInfo.spawn_sequence` and `Process.spawn_sequence` are now the `SpawnSequence` newtype (wraps `u64`, `Ord`/`Display`/serde) instead of a bare `u64`
 - **Generic `SocketBuilder` API**: `SocketBuilder::build(&Option<String>)` split into `build_named(socket_name)` (validates an explicit name) and `build_unique(base_name)` (generates a unique name with the caller's prefix). The hardcoded `smearor-wrot` prefix was removed - consumers pass their own base name. `SocketManager::create` split accordingly into `create_named` and `create_unique`
 - **Workspace restructure (Phase 1 of the refactoring concept)**: workspace members moved to `crates/*`; the `process-manager` crate is split into `process-manager-model` (serializable domain types: `ProcessConfig`, `ProcessState`, `ProcessId`, `ProcessInfo`, `ProcessExitEvent`, `Label`, restart/supervisor/dependency/signal/stdio types) and `process-manager-engine` (`ProcessManager`, `Process`, `RestartState`, reaper loop). `process-manager-engine` re-exports all model types, keeping the previous import surface. `process-manager-socket` moved to `crates/socket` unchanged. `process-manager-model` declares empty `async-graphql`, `cynic`, `mcp`, `zbus` features for later interface derives.

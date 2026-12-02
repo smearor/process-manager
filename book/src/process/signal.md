@@ -35,7 +35,7 @@ graph TD
     A["stop(id)"] --> B{"kill_signal?"}
     B -->|Sigterm| C["Send SIGTERM"]
     B -->|Sigkill| D["Send SIGKILL"]
-    C --> E["Wait terminate_timeout_ms"]
+    C --> E["Wait terminate_timeout"]
     E --> F{"Process exited?"}
     F -->|Yes| G["Remove from DashMap"]
     F -->|No| H["Send SIGKILL<br/>(escalation)"]
@@ -60,7 +60,7 @@ use process_manager_engine::{KillSignal, ProcessConfig};
 let config = ProcessConfig::builder()
     .command("my-app".to_string())
     .kill_signal(KillSignal::Sigterm)
-    .terminate_timeout_ms(3000)
+    .terminate_timeout(Duration::from_secs(3))
     .build();
 
 // Immediate kill (no grace period)

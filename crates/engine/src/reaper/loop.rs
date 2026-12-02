@@ -331,7 +331,7 @@ pub(crate) fn reaper_loop(
             // Check dependency timeout
             if let Some(since) = process.waiting_since {
                 let elapsed = since.elapsed();
-                let timeout = Duration::from_millis(process.config.dependency_timeout_ms);
+                let timeout = process.config.dependency_timeout;
                 if elapsed >= timeout {
                     debug!("Reaper: Waiting process {} dependency timeout (elapsed={:?}, timeout={:?})", id, elapsed, timeout);
                     waiting_to_fail.push((id, ProcessState::Failed));

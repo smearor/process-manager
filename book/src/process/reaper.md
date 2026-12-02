@@ -12,7 +12,7 @@ When a child process exits, it becomes a zombie until someone calls `wait()` or 
 4. **Phase 2**: Cascade kill - send kill signals to cascade-flagged processes. Processes with `cascade_flag = true` skip supervisor strategy logic on their own exit.
 5. **Phase 3**: Set `Restarting` state for processes scheduled for restart.
 6. **Phase 4**: Check eligible restarts - for `Restarting` processes whose backoff has elapsed, spawn a new process in-place. If the process has unsatisfied dependencies, transition to `Waiting` instead of spawning.
-7. **Phase 5**: Check `Waiting` processes - resolve label dependencies, spawn when all deps are `Running`, fail-fast when a dependency is terminal, timeout if deps not ready within `dependency_timeout_ms`.
+7. **Phase 5**: Check `Waiting` processes - resolve label dependencies, spawn when all deps are `Running`, fail-fast when a dependency is terminal, timeout if deps not ready within `dependency_timeout`.
 8. **Phase 6**: Check `Running` processes for terminal dependencies - if a resolved dependency is removed or enters a terminal state, fail-fast the dependent process.
 9. Runs until `ProcessManager` is dropped (via a `stop_flag` `AtomicBool`)
 

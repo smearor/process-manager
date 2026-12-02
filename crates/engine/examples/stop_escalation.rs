@@ -2,6 +2,7 @@ use process_manager_engine::KillSignal;
 use process_manager_engine::ProcessConfig;
 use process_manager_engine::ProcessManager;
 use process_manager_engine::StdioConfig;
+use std::time::Duration;
 
 fn main() {
     let manager = ProcessManager::new();
@@ -10,7 +11,7 @@ fn main() {
         .command("sleep".to_string())
         .args(vec!["30".to_string()])
         .kill_signal(KillSignal::Sigterm)
-        .terminate_timeout_ms(100)
+        .terminate_timeout(Duration::from_millis(100))
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .build();

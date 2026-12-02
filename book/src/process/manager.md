@@ -60,7 +60,7 @@ The reaper thread polls all tracked processes every `poll_interval` and emits `P
 | `stop_label(label)` | `Result<(), ProcessManagerError>` | Stop all processes under a label |
 | `stop_all()` | `()` | Stop all tracked processes |
 
-`stop()` sends the configured `kill_signal`, waits up to `terminate_timeout_ms`, and escalates to `SIGKILL` if the process is still running. If the process has already exited (ESRCH), it joins readers and returns `Ok(())`.
+`stop()` sends the configured `kill_signal`, waits up to `terminate_timeout`, and escalates to `SIGKILL` if the process is still running. If the process has already exited (ESRCH), it joins readers and returns `Ok(())`.
 
 ### Stop Flow
 
@@ -79,7 +79,7 @@ sequenceDiagram
         Manager-->>Consumer: Ok
     else Signal sent
         Process->>OS: kill(pid, SIGTERM)
-        Manager->>Process: wait(terminate_timeout_ms)
+        Manager->>Process: wait(terminate_timeout)
         alt Process exited in time
             Process-->>Manager: exited
             Manager->>Process: join_readers

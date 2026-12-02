@@ -166,7 +166,7 @@ fn escalation_to_sigkill_on_short_timeout() {
         .command("sleep".to_string())
         .args(vec!["30".to_string()])
         .kill_signal(KillSignal::Sigterm)
-        .terminate_timeout_ms(100)
+        .terminate_timeout(Duration::from_millis(100))
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .build();
@@ -184,7 +184,7 @@ fn stop_label_escalates_sigkill_for_stubborn_group() {
         .command("sleep".to_string())
         .args(vec!["30".to_string()])
         .kill_signal(KillSignal::Sigterm)
-        .terminate_timeout_ms(100)
+        .terminate_timeout(Duration::from_millis(100))
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .build();
@@ -216,7 +216,7 @@ fn stop_all_escalates_sigkill_for_mixed_group() {
         .command("sleep".to_string())
         .args(vec!["30".to_string()])
         .kill_signal(KillSignal::Sigterm)
-        .terminate_timeout_ms(100)
+        .terminate_timeout(Duration::from_millis(100))
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .build();

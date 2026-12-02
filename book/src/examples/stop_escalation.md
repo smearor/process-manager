@@ -4,7 +4,7 @@ Observe the SIGTERM → SIGKILL escalation path with a short timeout.
 
 ## Overview
 
-When `stop()` is called, the manager sends the configured `kill_signal` (default `SIGTERM`), waits up to `terminate_timeout_ms`, and escalates to `SIGKILL` if the process is still running. This example uses a very short timeout (100ms) and a process that ignores `SIGTERM` to demonstrate the escalation.
+When `stop()` is called, the manager sends the configured `kill_signal` (default `SIGTERM`), waits up to `terminate_timeout`, and escalates to `SIGKILL` if the process is still running. This example uses a very short timeout (100ms) and a process that ignores `SIGTERM` to demonstrate the escalation.
 
 ```mermaid
 sequenceDiagram
@@ -16,7 +16,7 @@ sequenceDiagram
     Consumer->>Manager: stop(id)
     Manager->>OS: kill(pid, SIGTERM)
     Note over Process: Process ignores SIGTERM<br/>(trap '' TERM)
-    Manager->>Manager: wait 100ms<br/>(terminate_timeout_ms)
+    Manager->>Manager: wait 100ms<br/>(terminate_timeout)
     Note over Manager: Process still running
     Manager->>OS: kill(pid, SIGKILL)
     Note over Process: SIGKILL cannot be caught
@@ -38,7 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .command("sh".to_string())
         .args(vec!["-c".to_string(), "trap '' TERM; sleep 30".to_string()])
         .kill_signal(KillSignal::Sigterm)
-        .terminate_timeout_ms(100)
+        .terminate_timeout(Duration::from_millis(100))
         .stdout(StdioConfig::Null)
         .stderr(StdioConfig::Null)
         .build();

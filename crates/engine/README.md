@@ -129,7 +129,7 @@ let panel_config = ProcessConfig::builder()
     .restart_policy(RestartPolicy::Backoff(BackoffConfig::default()))
     .supervisor_strategy(SupervisorStrategy::OneForAll)
     .depends_on(vec![DependencyRef::label("session")])
-    .dependency_timeout_ms(10_000)
+    .dependency_timeout(Duration::from_millis(10_000))
     .stdout(StdioConfig::Null)
     .stderr(StdioConfig::Null)
     .build();
@@ -145,7 +145,7 @@ let panel_id = manager.start("session", &panel_config)?;
 
 ### `ProcessConfig`
 
-Configuration built via `TypedBuilder`. Required field: `command`. All other fields have defaults: `args`, `env`, `working_dir`, `shell`, `forked`, `terminate_on_exit`, `kill_signal`, `terminate_timeout_ms`, `restart_on_exit`, `restart_trigger`, `restart_policy`, `stdin`, `stdout`, `stderr`, `socket`.
+Configuration built via `TypedBuilder`. Required field: `command`. All other fields have defaults: `args`, `env`, `working_dir`, `shell`, `forked`, `terminate_on_exit`, `kill_signal`, `terminate_timeout`, `restart_on_exit`, `restart_trigger`, `restart_policy`, `stdin`, `stdout`, `stderr`, `socket`.
 
 ### `ProcessManager`
 

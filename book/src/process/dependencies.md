@@ -17,7 +17,7 @@ When `start()` is called with non-empty `depends_on`:
 2. A `ProcessId` is assigned immediately.
 3. The reaper loop checks `Waiting` processes on each poll cycle.
 4. Once all dependencies are `Running`, the process is spawned and transitions to `Starting`.
-5. If dependencies are not `Running` within `dependency_timeout_ms`, the process transitions to `Failed`.
+5. If dependencies are not `Running` within `dependency_timeout`, the process transitions to `Failed`.
 
 ## ProcessState::Waiting
 
@@ -69,7 +69,7 @@ let comp_id = manager.start("compositor", &compositor)?;
 let panel = ProcessConfig::builder()
     .command("smearor-swipe-launcher".to_string())
     .depends_on(vec![DependencyRef::label("compositor")])
-    .dependency_timeout_ms(10_000)
+    .dependency_timeout(Duration::from_millis(10_000))
     .stdout(StdioConfig::Null)
     .stderr(StdioConfig::Null)
     .build();

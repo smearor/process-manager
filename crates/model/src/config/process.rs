@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::Duration;
 use typed_builder::TypedBuilder;
 
 /// Configuration for a child process.
@@ -57,9 +58,12 @@ pub struct ProcessConfig {
     #[builder(default)]
     pub kill_signal: KillSignal,
 
-    /// Grace period in milliseconds before escalating to `SIGKILL`.
-    #[builder(default = 2000)]
-    pub terminate_timeout_ms: u64,
+    /// Grace period before escalating to `SIGKILL`.
+    ///
+    /// Serialized as integer milliseconds (`terminate_timeout = 2000`).
+    #[builder(default = Duration::from_millis(2_000))]
+    #[serde(with = "crate::config::duration_millis")]
+    pub terminate_timeout: Duration,
 
     /// Whether to restart the process if it exits unexpectedly.
     /// The `ProcessManager` emits an exit event; the consumer decides whether to restart.
@@ -104,7 +108,7 @@ pub struct ProcessConfig {
 
     /// Processes that must be `Running` before this process starts.
     ///
-    /// The `start()` call will wait (up to `dependency_timeout_ms`) for all
+    /// The `start()` call will wait (up to `dependency_timeout`) for all
     /// dependencies to reach `Running` state. If a dependency is not
     /// running within the timeout, `start()` returns an error.
     ///
@@ -113,13 +117,15 @@ pub struct ProcessConfig {
     #[builder(default)]
     pub depends_on: Vec<DependencyRef>,
 
-    /// Maximum time in milliseconds to wait for dependencies to become `Running`.
+    /// Maximum time to wait for dependencies to become `Running`.
     ///
     /// Defaults to 30 seconds. If a dependency does not reach `Running`
     /// within this timeout, `start()` fails with
-    /// `ProcessManagerError::DependencyTimeout`.
-    #[builder(default = 30_000)]
-    pub dependency_timeout_ms: u64,
+    /// `ProcessManagerError::DependencyTimeout`. Serialized as integer
+    /// milliseconds (`dependency_timeout = 30000`).
+    #[builder(default = Duration::from_millis(30_000))]
+    #[serde(with = "crate::config::duration_millis")]
+    pub dependency_timeout: Duration,
 
     /// Whether stopping this process should also stop processes that depend on it.
     ///
@@ -145,7 +151,7 @@ mod tests {
         assert!(!config.forked);
         assert!(!config.terminate_on_exit);
         assert_eq!(config.kill_signal, KillSignal::Sigterm);
-        assert_eq!(config.terminate_timeout_ms, 2000);
+        assert_eq!(config.terminate_timeout, Duration::from_millis(2_000));
         assert!(!config.restart_on_exit);
         assert_eq!(config.stdin, StdioConfig::Inherit);
         assert_eq!(config.stdout, StdioConfig::Piped);
@@ -161,7 +167,7 @@ mod tests {
             .forked(true)
             .terminate_on_exit(true)
             .kill_signal(KillSignal::Sigkill)
-            .terminate_timeout_ms(5000)
+            .terminate_timeout(Duration::from_millis(5_000))
             .restart_on_exit(true)
             .stdout(StdioConfig::Null)
             .stderr(StdioConfig::Null)
@@ -171,7 +177,7 @@ mod tests {
         assert!(config.forked);
         assert!(config.terminate_on_exit);
         assert_eq!(config.kill_signal, KillSignal::Sigkill);
-        assert_eq!(config.terminate_timeout_ms, 5000);
+        assert_eq!(config.terminate_timeout, Duration::from_millis(5_000));
         assert!(config.restart_on_exit);
         assert_eq!(config.stdout, StdioConfig::Null);
         assert_eq!(config.stderr, StdioConfig::Null);
@@ -200,7 +206,7 @@ mod tests {
             .forked(true)
             .terminate_on_exit(true)
             .kill_signal(KillSignal::Sigkill)
-            .terminate_timeout_ms(5000)
+            .terminate_timeout(Duration::from_millis(5_000))
             .restart_on_exit(true)
             .stdin(StdioConfig::Null)
             .stdout(StdioConfig::Null)
@@ -217,7 +223,7 @@ mod tests {
         assert_eq!(config.forked, deserialized.forked);
         assert_eq!(config.terminate_on_exit, deserialized.terminate_on_exit);
         assert_eq!(config.kill_signal, deserialized.kill_signal);
-        assert_eq!(config.terminate_timeout_ms, deserialized.terminate_timeout_ms);
+        assert_eq!(config.terminate_timeout, deserialized.terminate_timeout);
         assert_eq!(config.restart_on_exit, deserialized.restart_on_exit);
         assert_eq!(config.stdin, deserialized.stdin);
         assert_eq!(config.stdout, deserialized.stdout);

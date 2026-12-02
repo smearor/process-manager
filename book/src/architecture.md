@@ -137,7 +137,7 @@ sequenceDiagram
     Manager->>Process: send SIGTERM (or SIGKILL)
     
     alt KillSignal::Sigterm
-        Manager->>Manager: wait terminate_timeout_ms
+        Manager->>Manager: wait terminate_timeout
         alt Process exits within timeout
             Process-->>Manager: try_wait() returns exit status
             Manager->>Manager: remove from DashMap

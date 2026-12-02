@@ -1,4 +1,6 @@
 use crate::process::EventKind;
+use crate::process::ExitCode;
+use crate::process::ExitSignal;
 use crate::process::ProcessEventData;
 use crate::process::ProcessExitEvent;
 use crate::process::ProcessState;
@@ -90,8 +92,8 @@ impl From<&ProcessExitEvent> for DomainEvent {
             label: event.label.clone(),
             program_name: event.program_name.clone(),
             state: event.state,
-            exit_code: event.exit_status.and_then(|status| status.code()),
-            exit_signal: event.exit_status.and_then(|status| status.signal()),
+            exit_code: event.exit_status.and_then(|status| status.code()).map(ExitCode::new),
+            exit_signal: event.exit_status.and_then(|status| status.signal()).map(ExitSignal::new),
             signal: None,
         };
         match event.state {

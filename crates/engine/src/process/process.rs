@@ -110,7 +110,7 @@ pub struct Process {
     ///
     /// Set when a process is inserted in `Waiting` state because its
     /// dependencies are not yet `Running`. Used by the reaper to enforce
-    /// `dependency_timeout_ms` - if the process has been `Waiting` longer
+    /// `dependency_timeout` - if the process has been `Waiting` longer
     /// than the timeout, it transitions to `Failed`.
     ///
     /// `None` for processes that were never in `Waiting` state, or after

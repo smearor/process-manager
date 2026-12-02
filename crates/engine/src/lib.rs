@@ -62,6 +62,8 @@ pub use process_manager_model::BackoffConfig;
 pub use process_manager_model::DependencyRef;
 pub use process_manager_model::DomainEvent;
 pub use process_manager_model::EventKind;
+pub use process_manager_model::ExitCode;
+pub use process_manager_model::ExitSignal;
 pub use process_manager_model::KillSignal;
 pub use process_manager_model::Label;
 pub use process_manager_model::ProcessConfig;

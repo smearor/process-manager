@@ -1,4 +1,6 @@
 use crate::config::Label;
+use crate::process::ExitCode;
+use crate::process::ExitSignal;
 use crate::process::ProcessId;
 use crate::process::ProcessInfo;
 use crate::process::ProcessState;
@@ -30,11 +32,11 @@ pub struct ProcessEventData {
     pub state: ProcessState,
 
     /// The exit code for exit events (`Stopped`, `Crashed`), `None` otherwise.
-    pub exit_code: Option<i32>,
+    pub exit_code: Option<ExitCode>,
 
-    /// The raw signal number that terminated the process for exit events,
+    /// The signal number that terminated the process for exit events,
     /// `None` otherwise.
-    pub exit_signal: Option<i32>,
+    pub exit_signal: Option<ExitSignal>,
 
     /// The signal delivered by a `SendSignal` command (`SignalSent` events
     /// only), `None` otherwise.

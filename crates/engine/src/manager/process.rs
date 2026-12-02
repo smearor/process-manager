@@ -500,7 +500,7 @@ impl ProcessManager {
         let mut process = self.processes.remove(&id).ok_or(ProcessManagerError::NotFound(id))?.1;
 
         let kill_signal = process.config.kill_signal;
-        let timeout_ms = process.config.terminate_timeout_ms;
+        let timeout = process.config.terminate_timeout;
         let pid = process.pid;
         let cascade_stop = process.config.cascade_stop;
 
@@ -518,7 +518,7 @@ impl ProcessManager {
         }
 
         // 2. Grace period - poll is_running()
-        let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+        let deadline = Instant::now() + timeout;
         while Instant::now() < deadline {
             if !process.is_running() {
                 debug!("Process {} (pid={}) exited after signal", id, pid);
@@ -529,7 +529,7 @@ impl ProcessManager {
         }
 
         // 3. Escalate to SIGKILL
-        warn!("Process {} (pid={}) did not exit after {}ms, escalating to SIGKILL", id, pid, timeout_ms);
+        warn!("Process {} (pid={}) did not exit after {:?}, escalating to SIGKILL", id, pid, timeout);
         if let Err(e) = process.force_kill() {
             if e.raw_os_error() == Some(libc::ESRCH) {
                 debug!("Process {} (pid={}) already exited before SIGKILL", id, pid);
@@ -593,7 +593,7 @@ impl ProcessManager {
                 debug!("Process {} has pid=0 (Waiting/Failed), skipping signal in stop_many", process.id);
                 no_signal.push(process);
             } else {
-                let deadline = Instant::now() + Duration::from_millis(process.config.terminate_timeout_ms);
+                let deadline = Instant::now() + process.config.terminate_timeout;
                 entries.push((process, deadline));
             }
         }
@@ -645,8 +645,8 @@ impl ProcessManager {
         let mut to_reinsert: Vec<Process> = Vec::new();
         for mut process in to_escalate {
             warn!(
-                "Process {} (pid={}) did not exit after {}ms, escalating to SIGKILL",
-                process.id, process.pid, process.config.terminate_timeout_ms
+                "Process {} (pid={}) did not exit after {:?}, escalating to SIGKILL",
+                process.id, process.pid, process.config.terminate_timeout
             );
             match process.force_kill() {
                 Ok(()) => to_reap.push(process),
@@ -841,7 +841,7 @@ impl ProcessManager {
     /// Start a process and wait for all dependencies to be `Running`.
     ///
     /// If `depends_on` is non-empty, this blocks until all dependencies
-    /// are `Running` or `dependency_timeout_ms` elapses. Returns
+    /// are `Running` or `dependency_timeout` elapses. Returns
     /// `ProcessManagerError::DependencyTimeout` if a dependency is not
     /// ready in time.
     ///
@@ -861,7 +861,7 @@ impl ProcessManager {
         }
 
         // Block until deps are Running or timeout
-        let timeout = Duration::from_millis(config.dependency_timeout_ms);
+        let timeout = config.dependency_timeout;
         let deadline = Instant::now() + timeout;
         loop {
             if Instant::now() >= deadline {
@@ -1343,7 +1343,7 @@ mod tests {
             .command("trap '' TERM; sleep 100".to_string())
             .shell(true)
             .kill_signal(KillSignal::Sigterm)
-            .terminate_timeout_ms(200)
+            .terminate_timeout(Duration::from_millis(200))
             .stdout(StdioConfig::Null)
             .stderr(StdioConfig::Null)
             .build();

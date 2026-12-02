@@ -25,7 +25,7 @@ let comp_id = manager.start("compositor", &compositor)?;
 let panel = ProcessConfig::builder()
     .command("smearor-swipe-launcher".to_string())
     .depends_on(vec![DependencyRef::label("compositor")])
-    .dependency_timeout_ms(10_000)
+    .dependency_timeout(Duration::from_millis(10_000))
     .stdout(StdioConfig::Null)
     .stderr(StdioConfig::Null)
     .build();
@@ -44,7 +44,7 @@ let config_c = ProcessConfig::builder()
         DependencyRef::label("a"),
         DependencyRef::label("b"),
     ])
-    .dependency_timeout_ms(30_000)
+    .dependency_timeout(Duration::from_millis(30_000))
     .stdout(StdioConfig::Null)
     .stderr(StdioConfig::Null)
     .build();
@@ -53,13 +53,13 @@ let id_c = manager.start("c", &config_c)?;
 
 ## Dependency timeout
 
-If dependencies are not `Running` within `dependency_timeout_ms`, the process transitions to `Failed`.
+If dependencies are not `Running` within `dependency_timeout`, the process transitions to `Failed`.
 
 ```rust
 let config = ProcessConfig::builder()
     .command("my-service".to_string())
     .depends_on(vec![DependencyRef::label("missing")])
-    .dependency_timeout_ms(5_000) // Fail after 5 seconds
+    .dependency_timeout(Duration::from_secs(5)) // Fail after 5 seconds
     .stdout(StdioConfig::Null)
     .stderr(StdioConfig::Null)
     .build();
