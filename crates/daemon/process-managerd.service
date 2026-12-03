@@ -1,9 +1,9 @@
-# systemd user unit - install to ~/.config/systemd/user/
-#   systemctl --user daemon-reload
-#   systemctl --user enable --now process-managerd
-#
-# Adjust ExecStart to the installation path of the binary
-# (%h/.cargo/bin for `cargo install`, /usr/bin for a packaged install).
+# systemd user unit - reference for packaged installs.
+# Development/user installs go through the daemon itself:
+#   process-managerd service install [--now]
+# which writes an equivalent unit with ExecStart resolved to the
+# running binary, or copy this file to ~/.config/systemd/user/ and
+# adjust ExecStart manually.
 
 [Unit]
 Description=smearor process manager daemon

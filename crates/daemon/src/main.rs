@@ -9,7 +9,9 @@ mod cli;
 mod config;
 mod error;
 
-use crate::cli::Cli;
+use crate::cli::Args;
+use crate::cli::Commands;
+use crate::cli::ServiceAction;
 use crate::config::DaemonConfig;
 use clap::Parser;
 use miette::IntoDiagnostic;
@@ -18,9 +20,10 @@ use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineRuntime;
 use process_manager_runtime::RuntimeLoop;
 use smearor_commons_daemon::AuthToken;
+use smearor_commons_daemon::ServiceUnit;
 use smearor_commons_daemon::init_tracing;
 use smearor_commons_daemon::sd_notify;
-use smearor_commons_daemon::wait_for_shutdown_signal;
+use smearor_commons_daemon::wait_for_shutdown_and_stopping;
 use smearor_commons_xdg::AppDirs;
 use std::thread;
 use std::time::Duration;
@@ -39,8 +42,12 @@ const LOOP_INTERVAL: Duration = Duration::from_millis(100);
 
 #[tokio::main]
 async fn main() -> miette::Result<()> {
-    let cli = Cli::parse();
+    let cli = Args::parse();
     init_tracing(cli.log_level.as_deref()).into_diagnostic()?;
+
+    if let Some(Commands::Service { action }) = cli.command {
+        return run_service_action(action);
+    }
 
     let dirs = AppDirs::new(APP_NAME);
     let mut config = DaemonConfig::load(cli.config.as_deref(), dirs.config_file("daemon.toml")).into_diagnostic()?;
@@ -71,11 +78,10 @@ async fn main() -> miette::Result<()> {
         warn!(%error, "sd_notify READY=1 failed");
     }
 
-    wait_for_shutdown_signal().await.into_diagnostic()?;
-    info!("shutdown signal received");
-    if let Err(error) = sd_notify::stopping() {
-        warn!(%error, "sd_notify STOPPING=1 failed");
+    if let Err(error) = wait_for_shutdown_and_stopping().await {
+        warn!(%error, "shutdown wait failed - stopping anyway");
     }
+    info!("shutdown signal received");
 
     if handle.try_send_command(ControlCommand::Shutdown).is_err() {
         warn!("engine runtime already exited");
@@ -84,5 +90,22 @@ async fn main() -> miette::Result<()> {
     info!("stopping all managed processes");
     runtime.manager().stop_all();
     info!("process-managerd stopped");
+    Ok(())
+}
+
+/// Installs or removes the `process-managerd` systemd user service -
+/// the daemon does not start on this path.
+fn run_service_action(action: ServiceAction) -> miette::Result<()> {
+    let unit = ServiceUnit::new("process-managerd", "smearor process manager daemon");
+    match action {
+        ServiceAction::Install { now } => {
+            let path = unit.install(now).into_diagnostic()?;
+            info!("installed {}", path.display());
+        }
+        ServiceAction::Uninstall => {
+            unit.uninstall().into_diagnostic()?;
+            info!("uninstalled {}", unit.service_name());
+        }
+    }
     Ok(())
 }

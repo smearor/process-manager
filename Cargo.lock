@@ -523,6 +523,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 [[package]]
 name = "smearor-commons-daemon"
 version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-commons.git#3542dbeea9ab656e1fa512dc384a0a9e1b9e98a9"
 dependencies = [
  "serde",
  "smearor-commons-xdg",
@@ -535,6 +536,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-xdg"
 version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-commons.git#3542dbeea9ab656e1fa512dc384a0a9e1b9e98a9"
 dependencies = [
  "serde",
 ]

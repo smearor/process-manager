@@ -67,7 +67,7 @@ impl EngineRuntime {
     /// [`ProcessManager::with_reaper`]; events emitted there are
     /// translated into broadcast [`DomainEvent`]s.
     pub fn new(manager: ProcessManager, exit_events: Receiver<ProcessExitEvent>) -> (Self, EngineHandle) {
-        let (hub, handle) = RuntimeHub::with_capacities(EVENT_CHANNEL_CAPACITY, COMMAND_CHANNEL_CAPACITY, EngineSnapshot::default());
+        let (hub, handle) = RuntimeHub::with_state_capacities(EVENT_CHANNEL_CAPACITY, COMMAND_CHANNEL_CAPACITY, Vec::new());
         let runtime = Self {
             manager,
             exit_events,
@@ -247,6 +247,15 @@ mod tests {
     use std::thread;
     use std::time::Instant;
     use tokio::sync::broadcast;
+
+    /// Compile-time guard: `ControlCommand` carries `oneshot` replies
+    /// and cannot be `Clone`, yet interface servers each need their
+    /// own handle clone - the hub's manual `Clone` impl must not
+    /// regress to a `C: Clone` bound.
+    #[allow(dead_code)]
+    fn engine_handle_is_clone(handle: &EngineHandle) -> EngineHandle {
+        handle.clone()
+    }
 
     fn sleep_config() -> ProcessConfig {
         ProcessConfig::builder()
