@@ -1,10 +1,10 @@
+use super::Reply;
+use super::ReplyReceiver;
 use process_manager_engine::ProcessConfig;
-use process_manager_engine::ProcessManagerError;
 use process_manager_engine::StopManyError;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::Signal;
-use tokio::sync::oneshot;
 
 /// Control command sent by an interface to the runtime's engine loop.
 ///
@@ -23,35 +23,35 @@ pub enum ControlCommand {
         /// for the channel.
         config: Box<ProcessConfig>,
         /// Receives the new `ProcessId` on success.
-        reply: oneshot::Sender<Result<ProcessId, ProcessManagerError>>,
+        reply: Reply<ProcessId>,
     },
     /// Stop a single process - signals and waits for termination.
     Stop {
         /// The process to stop.
         id: ProcessId,
         /// Receives the stop result.
-        reply: oneshot::Sender<Result<(), ProcessManagerError>>,
+        reply: Reply<()>,
     },
     /// Stop all processes running under `label`.
     StopLabel {
         /// The label whose processes are stopped.
         label: Label,
         /// Receives the stop result.
-        reply: oneshot::Sender<Result<(), ProcessManagerError>>,
+        reply: Reply<()>,
     },
     /// Restart a single process - replies with the new `ProcessId`.
     Restart {
         /// The process to restart.
         id: ProcessId,
         /// Receives the new `ProcessId` on success.
-        reply: oneshot::Sender<Result<ProcessId, ProcessManagerError>>,
+        reply: Reply<ProcessId>,
     },
     /// Restart all processes under `label` - replies with the new IDs.
     RestartLabel {
         /// The label whose processes are restarted.
         label: Label,
         /// Receives the new `ProcessId`s on success.
-        reply: oneshot::Sender<Result<Vec<ProcessId>, ProcessManagerError>>,
+        reply: Reply<Vec<ProcessId>>,
     },
     /// Deliver `signal` to a process - emits a `SignalSent` domain event.
     SendSignal {
@@ -60,7 +60,7 @@ pub enum ControlCommand {
         /// The signal to deliver.
         signal: Signal,
         /// Receives the signal result.
-        reply: oneshot::Sender<Result<(), ProcessManagerError>>,
+        reply: Reply<()>,
     },
     /// Deliver `signal` to all processes under `label` - emits one
     /// `SignalSent` domain event per process.
@@ -70,7 +70,7 @@ pub enum ControlCommand {
         /// The signal to deliver.
         signal: Signal,
         /// Receives the signal result.
-        reply: oneshot::Sender<Result<(), StopManyError>>,
+        reply: Reply<(), StopManyError>,
     },
     /// Shut the runtime down - the loop exits and the engine drops,
     /// terminating processes marked `terminate_on_exit`.
@@ -80,8 +80,8 @@ pub enum ControlCommand {
 impl ControlCommand {
     /// Creates a [`ControlCommand::Start`] command and the receiving half
     /// of its reply channel.
-    pub fn start<L: Into<Label>>(label: L, config: ProcessConfig) -> (Self, oneshot::Receiver<Result<ProcessId, ProcessManagerError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn start<L: Into<Label>>(label: L, config: ProcessConfig) -> (Self, ReplyReceiver<ProcessId>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::Start {
                 label: label.into(),
@@ -94,43 +94,43 @@ impl ControlCommand {
 
     /// Creates a [`ControlCommand::Stop`] command and the receiving half
     /// of its reply channel.
-    pub fn stop(id: ProcessId) -> (Self, oneshot::Receiver<Result<(), ProcessManagerError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn stop(id: ProcessId) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (Self::Stop { id, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::StopLabel`] command and the receiving
     /// half of its reply channel.
-    pub fn stop_label<L: Into<Label>>(label: L) -> (Self, oneshot::Receiver<Result<(), ProcessManagerError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn stop_label<L: Into<Label>>(label: L) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (Self::StopLabel { label: label.into(), reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::Restart`] command and the receiving
     /// half of its reply channel.
-    pub fn restart(id: ProcessId) -> (Self, oneshot::Receiver<Result<ProcessId, ProcessManagerError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn restart(id: ProcessId) -> (Self, ReplyReceiver<ProcessId>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (Self::Restart { id, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::RestartLabel`] command and the
     /// receiving half of its reply channel.
-    pub fn restart_label<L: Into<Label>>(label: L) -> (Self, oneshot::Receiver<Result<Vec<ProcessId>, ProcessManagerError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn restart_label<L: Into<Label>>(label: L) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (Self::RestartLabel { label: label.into(), reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::SendSignal`] command and the receiving
     /// half of its reply channel.
-    pub fn send_signal(id: ProcessId, signal: Signal) -> (Self, oneshot::Receiver<Result<(), ProcessManagerError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn send_signal(id: ProcessId, signal: Signal) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (Self::SendSignal { id, signal, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::SendSignalLabel`] command and the
     /// receiving half of its reply channel.
-    pub fn send_signal_label<L: Into<Label>>(label: L, signal: Signal) -> (Self, oneshot::Receiver<Result<(), StopManyError>>) {
-        let (reply, receiver) = oneshot::channel();
+    pub fn send_signal_label<L: Into<Label>>(label: L, signal: Signal) -> (Self, ReplyReceiver<(), StopManyError>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SendSignalLabel {
                 label: label.into(),

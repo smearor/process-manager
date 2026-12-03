@@ -1,0 +1,30 @@
+[package]
+name = "process-managerd"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+miette = { workspace = true }
+process-manager-engine = { workspace = true }
+process-manager-runtime = { workspace = true }
+serde = { workspace = true }
+smearor-commons-daemon = { workspace = true, features = ["tokio", "tracing-subscriber"] }
+smearor-commons-xdg = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal"] }
+toml = { workspace = true }
+tracing = { workspace = true }
+
+[[bin]]
+name = "process-managerd"
+path = "src/main.rs"
+
+[lints]
+workspace = true

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `process-managerd` sends `sd_notify` `READY=1` after the runtime started and `STOPPING=1` on shutdown signal; the unit file is `Type=notify` with `WatchdogSec=30s` (fed by `RuntimeLoop::run` per iteration) and `TimeoutStopSec=15s` for the child-escalation budget
+- `process-managerd` now builds on `smearor-commons-xdg`/`smearor-commons-daemon` (path deps): `AppDirs` for XDG resolution, `AuthToken` (redacted `Debug`/`Display`, mode-0600 write enforced on existing files), `init_tracing` and `wait_for_shutdown_signal` - the local `paths.rs`/`auth.rs` modules were removed
+- `process-manager-runtime` uses `smearor-commons-daemon`'s generic `RuntimeHub`/`RuntimeHandle<E, S, C>` - `EngineHandle` is now a type alias over the domain types and gains `send_confirmed`/`send_confirmed_within` confirmation semantics (matching event + post-mutation snapshot, `Confirmed`/`DispatchError` re-exported)
+- `EngineSnapshot` is now a type alias over `smearor-commons-daemon::DaemonSnapshot<Vec<ProcessInfo>>` — `snapshot.processes` becomes `snapshot.state`; the revision counter is hub-owned (`RuntimeHub::publish_state` bumps it), `EngineRuntime` no longer tracks it; `SnapshotRevision` was removed in favour of `DaemonSnapshotRevision`
+- `EngineRuntime` implements `smearor-commons-daemon::RuntimeLoop` - the loop skeleton (`drain_commands`, `pump`, `run`) comes from the trait's default methods; `handle_command`, `drain_engine_events`, `publish_snapshot`, `hub` and `is_shutdown` stay domain-side
+- `ControlCommand` reply channels use the `Reply<T, E>`/`ReplyReceiver<T, E>` aliases (from `smearor-commons-daemon`, `E` defaulting to `ProcessManagerError`)
 - `ProcessConfig.terminate_timeout_ms`/`dependency_timeout_ms` renamed to `terminate_timeout`/`dependency_timeout` and changed to `std::time::Duration` - serialized as integer milliseconds, so the wire format stays the same
 - `ProcessEventData.exit_code`/`exit_signal` are now the `ExitCode`/`ExitSignal` newtypes (wrap `i32`; `ExitSignal` stays raw since `Signal` only covers sendable signals)
 - `ProcessInfo.spawn_sequence` and `Process.spawn_sequence` are now the `SpawnSequence` newtype (wraps `u64`, `Ord`/`Display`/serde) instead of a bare `u64`
@@ -26,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProcessManager::labels()` returns `Vec<Label>` instead of `Vec<String>`
 - `ProcessManagerError::DependencyTimeout.dependency` changed to `Option<DependencyRef>` (was `DependencyRef`)
 - Book page: `process/label.md`
+- **Daemon `process-managerd` (Phase 3 of the refactoring concept)**: new crate `crates/daemon` (package + binary `process-managerd`) - clap CLI (`--config`, `--graphql-port`, `--mcp-port`, `--log-level`), `DaemonConfig` from `$XDG_CONFIG_HOME/process-manager/daemon.toml` (`interfaces`/`limits`/`security` sections, `remote_mutation` policy = `RemoteMutationPolicy` in `process-manager-runtime`), ephemeral 256-bit auth token at `$XDG_RUNTIME_DIR/process-manager/auth.token` (mode 0600), `SIGTERM`/`SIGINT` graceful shutdown via `ControlCommand::Shutdown` + `stop_all()`, systemd user unit `process-managerd.service`
 - **Runtime hub (Phase 2 of the refactoring concept)**: new crate `process-manager-runtime` with `EngineRuntime`/`EngineHandle` - `broadcast<DomainEvent>` for lifecycle events, `watch<EngineSnapshot>` for the current process list (with `SnapshotRevision` newtype counter), `mpsc<ControlCommand>` with `oneshot` replies for `Start`/`Stop`/`Restart`/`SendSignal`/`Shutdown` (+ label variants). `DomainEvent`, `EventKind` and `ProcessEventData` are serializable model types; `ProcessExitEvent` now carries `program_name`. `ProcessState` and `ProcessInfo` are serializable.
 - `SupervisorStrategy` enum (`OneForOne`, `OneForAll`, `RestForOne`) - controls which processes are restarted when one process in a group crashes, following the Erlang OTP supervisor model
 - `DependencyRef` enum (`Label(String)`, `Id(ProcessId)`) - declares start-order dependencies by label or process ID

@@ -18,14 +18,20 @@ process-manager-engine = { path = "crates/engine" }
 process-manager-model = { path = "crates/model" }
 process-manager-runtime = { path = "crates/runtime" }
 process-manager-socket = { path = "crates/socket" }
+smearor-commons-daemon = { path = "/home/aschaeffer/git/smearor-commons/crates/daemon" }
+smearor-commons-xdg = { path = "/home/aschaeffer/git/smearor-commons/crates/xdg" }
+clap = { version = "4", features = ["derive"] }
 dashmap = "6"
 libc = "0.2"
+miette = "7.6"
 nix = { version = "0.32", features = ["fs", "poll", "process", "signal", "term"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
 tokio = { version = "1", features = ["sync"] }
+toml = "1"
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 typed-builder = "0.23"
 which = "8.0"
 

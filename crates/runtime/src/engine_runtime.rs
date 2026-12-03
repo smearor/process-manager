@@ -1,7 +1,6 @@
 use crate::ControlCommand;
 use crate::EngineHandle;
 use crate::EngineSnapshot;
-use crate::SnapshotRevision;
 use process_manager_engine::ProcessManager;
 use process_manager_engine::ProcessManagerError;
 use process_manager_model::DomainEvent;
@@ -11,13 +10,11 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::Signal;
+use smearor_commons_daemon::RuntimeHub;
+use smearor_commons_daemon::RuntimeLoop;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
-use std::thread;
 use std::time::Duration;
-use tokio::sync::broadcast;
-use tokio::sync::mpsc;
-use tokio::sync::watch;
 use tracing::debug;
 
 /// Default capacity of the broadcast domain-event channel.
@@ -52,20 +49,12 @@ pub struct EngineRuntime {
     /// Receiving half of the reaper's exit channel - exit events become
     /// domain events.
     exit_events: Receiver<ProcessExitEvent>,
-    /// Broadcast channel for `DomainEvent`s; lagging receivers lose the
-    /// oldest events.
-    events: broadcast::Sender<DomainEvent>,
-    /// Watch channel carrying the latest snapshot for query-style
-    /// interface requests.
-    snapshot: watch::Sender<EngineSnapshot>,
-    /// Receiving half of the control channel - drained once per loop
-    /// iteration.
-    commands: mpsc::Receiver<ControlCommand>,
+    /// The engine-side half of the hub channels - events, snapshots and
+    /// the control queue.
+    hub: RuntimeHub<DomainEvent, EngineSnapshot, ControlCommand>,
     /// Process states of the last published snapshot - diffed against the
     /// next poll to derive transition events.
     last_states: HashMap<ProcessId, ProcessState>,
-    /// Snapshot revision counter - bumped on every published change.
-    revision: SnapshotRevision,
     /// Shutdown flag set by [`ControlCommand::Shutdown`].
     shutdown: bool,
 }
@@ -78,21 +67,14 @@ impl EngineRuntime {
     /// [`ProcessManager::with_reaper`]; events emitted there are
     /// translated into broadcast [`DomainEvent`]s.
     pub fn new(manager: ProcessManager, exit_events: Receiver<ProcessExitEvent>) -> (Self, EngineHandle) {
-        let (events, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
-        let (snapshot, snapshot_receiver) = watch::channel(EngineSnapshot::default());
-        let (commands, command_receiver) = mpsc::channel(COMMAND_CHANNEL_CAPACITY);
-
+        let (hub, handle) = RuntimeHub::with_capacities(EVENT_CHANNEL_CAPACITY, COMMAND_CHANNEL_CAPACITY, EngineSnapshot::default());
         let runtime = Self {
             manager,
             exit_events,
-            events: events.clone(),
-            snapshot,
-            commands: command_receiver,
+            hub,
             last_states: HashMap::new(),
-            revision: SnapshotRevision::ZERO,
             shutdown: false,
         };
-        let handle = EngineHandle::new(events, snapshot_receiver, commands);
         (runtime, handle)
     }
 
@@ -107,51 +89,26 @@ impl EngineRuntime {
         Ok(Self::new(manager, exit_events))
     }
 
-    /// Runs the engine loop until [`ControlCommand::Shutdown`] is
-    /// received.
-    ///
-    /// Each iteration drains pending commands and reaper events, then
-    /// publishes a snapshot if the process set changed; `poll_interval`
-    /// is the sleep between iterations and bounds the latency of
-    /// `Running`/`Restarted` transition events.
-    pub fn run(&mut self, poll_interval: Duration) {
-        loop {
-            self.pump();
-            if self.shutdown {
-                debug!("Runtime: shutdown command received, exiting engine loop");
-                break;
-            }
-            thread::sleep(poll_interval);
-        }
-    }
-
-    /// Processes one loop iteration: drains the control channel and the
-    /// reaper event channel, then publishes the snapshot if it changed.
-    ///
-    /// Non-blocking - embedded consumers interleave `pump` calls in their
-    /// own event loop instead of running [`EngineRuntime::run`].
-    pub fn pump(&mut self) {
-        self.drain_commands();
-        self.drain_exit_events();
-        self.publish_snapshot();
-    }
-
     /// The underlying [`ProcessManager`] - e.g. for daemon startup
     /// registration before the loop starts.
     pub fn manager(&self) -> &ProcessManager {
         &self.manager
     }
+}
 
-    /// Whether a [`ControlCommand::Shutdown`] has been processed.
-    pub fn is_shutdown(&self) -> bool {
-        self.shutdown
+/// The [`RuntimeLoop`] steps for the process manager - `pump`/`run` and
+/// `drain_commands` come from the trait's default implementations.
+impl RuntimeLoop for EngineRuntime {
+    type Event = DomainEvent;
+    type Snapshot = EngineSnapshot;
+    type Command = ControlCommand;
+
+    fn hub(&mut self) -> &mut RuntimeHub<DomainEvent, EngineSnapshot, ControlCommand> {
+        &mut self.hub
     }
 
-    /// Applies all pending control commands to the engine.
-    fn drain_commands(&mut self) {
-        while let Ok(command) = self.commands.try_recv() {
-            self.handle_command(command);
-        }
+    fn is_shutdown(&self) -> bool {
+        self.shutdown
     }
 
     /// Applies a single control command to the engine and answers its
@@ -199,11 +156,11 @@ impl EngineRuntime {
 
     /// Translates pending reaper exit events into domain events and
     /// broadcasts them.
-    fn drain_exit_events(&mut self) {
+    fn drain_engine_events(&mut self) {
         while let Ok(event) = self.exit_events.try_recv() {
             let domain_event = DomainEvent::from(&event);
             debug!("Runtime: emitting {} event for process {} ({})", event_kind_name(&domain_event), event.id, event.program_name);
-            let _ = self.events.send(domain_event);
+            self.hub.publish_event(domain_event);
         }
     }
 
@@ -218,13 +175,11 @@ impl EngineRuntime {
         }
         self.emit_transitions(&processes);
         self.last_states = states;
-        self.revision = self.revision.next();
-        let _ = self.snapshot.send(EngineSnapshot {
-            processes,
-            revision: self.revision,
-        });
+        self.hub.publish_state(processes);
     }
+}
 
+impl EngineRuntime {
     /// Derives lifecycle transition events by diffing `processes` against
     /// the last published state map.
     ///
@@ -236,9 +191,9 @@ impl EngineRuntime {
             match self.last_states.get(&info.id) {
                 None => {
                     debug!("Runtime: emitting spawned for process {}", info.id);
-                    let _ = self.events.send(DomainEvent::Spawned(ProcessEventData::from(info)));
+                    self.hub.publish_event(DomainEvent::Spawned(ProcessEventData::from(info)));
                     if info.state == ProcessState::Running {
-                        let _ = self.events.send(DomainEvent::Running(ProcessEventData::from(info)));
+                        self.hub.publish_event(DomainEvent::Running(ProcessEventData::from(info)));
                     }
                 }
                 Some(&previous) if previous != info.state => {
@@ -249,7 +204,7 @@ impl EngineRuntime {
                     };
                     if let Some(event) = event {
                         debug!("Runtime: emitting transition for process {}", info.id);
-                        let _ = self.events.send(event);
+                        self.hub.publish_event(event);
                     }
                 }
                 _ => {}
@@ -262,7 +217,7 @@ impl EngineRuntime {
     fn emit_signal_sent(&mut self, info: &ProcessInfo, signal: Signal) {
         let mut data = ProcessEventData::from(info);
         data.signal = Some(signal);
-        let _ = self.events.send(DomainEvent::SignalSent(data));
+        self.hub.publish_event(DomainEvent::SignalSent(data));
     }
 }
 
@@ -287,7 +242,11 @@ mod tests {
     use process_manager_engine::StdioConfig;
     use process_manager_model::EventKind;
     use process_manager_model::ExitCode;
+    use smearor_commons_daemon::DaemonSnapshotRevision;
+    use smearor_commons_daemon::RuntimeLoop;
+    use std::thread;
     use std::time::Instant;
+    use tokio::sync::broadcast;
 
     fn sleep_config() -> ProcessConfig {
         ProcessConfig::builder()
@@ -327,8 +286,8 @@ mod tests {
     #[test]
     fn new_runtime_exposes_empty_snapshot() {
         let (_runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
-        assert!(handle.snapshot().processes.is_empty());
-        assert_eq!(handle.snapshot().revision, SnapshotRevision::ZERO);
+        assert!(handle.snapshot().state.is_empty());
+        assert_eq!(handle.snapshot().revision, DaemonSnapshotRevision::ZERO);
     }
 
     #[test]
@@ -341,7 +300,7 @@ mod tests {
         runtime.pump();
 
         let id = reply.blocking_recv().unwrap().unwrap();
-        assert!(handle.snapshot().processes.iter().any(|info| info.id == id));
+        assert!(handle.snapshot().state.iter().any(|info| info.id == id));
 
         let event = wait_for_event(&mut runtime, &mut receiver, EventKind::Spawned, Duration::from_secs(1));
         assert_eq!(event.data().id, id);

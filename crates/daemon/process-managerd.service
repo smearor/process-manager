@@ -1,0 +1,28 @@
+# systemd user unit - install to ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now process-managerd
+#
+# Adjust ExecStart to the installation path of the binary
+# (%h/.cargo/bin for `cargo install`, /usr/bin for a packaged install).
+
+[Unit]
+Description=smearor process manager daemon
+Documentation=https://github.com/smearor/process-manager
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# The daemon sends READY=1 (sd_notify) once the runtime is up.
+Type=notify
+NotifyAccess=main
+# Restart the daemon if its engine loop stalls - the loop feeds the
+# watchdog at half this interval.
+WatchdogSec=30s
+# Budget for the graceful SIGTERM path (child TERM->KILL escalation).
+TimeoutStopSec=15s
+ExecStart=%h/.cargo/bin/process-managerd
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=graphical-session.target

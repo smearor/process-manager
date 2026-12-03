@@ -1,0 +1,88 @@
+//! `process-managerd` - session-scoped process manager daemon.
+//!
+//! Owns the `ProcessManager` and the `EngineRuntime` loop; the interface
+//! servers (GraphQL, D-Bus, MCP) attach to the `EngineHandle` in later
+//! phases. `SIGTERM`/`SIGINT` shut the runtime down and stop all managed
+//! processes with the engine's escalation semantics.
+
+mod cli;
+mod config;
+mod error;
+
+use crate::cli::Cli;
+use crate::config::DaemonConfig;
+use clap::Parser;
+use miette::IntoDiagnostic;
+use miette::miette;
+use process_manager_runtime::ControlCommand;
+use process_manager_runtime::EngineRuntime;
+use process_manager_runtime::RuntimeLoop;
+use smearor_commons_daemon::AuthToken;
+use smearor_commons_daemon::init_tracing;
+use smearor_commons_daemon::sd_notify;
+use smearor_commons_daemon::wait_for_shutdown_signal;
+use smearor_commons_xdg::AppDirs;
+use std::thread;
+use std::time::Duration;
+use tracing::info;
+use tracing::warn;
+
+/// The app name used for XDG directory resolution.
+const APP_NAME: &str = "process-manager";
+
+/// Reaper poll interval - bounds exit-detection latency.
+const REAPER_INTERVAL: Duration = Duration::from_millis(100);
+
+/// Snapshot/command loop interval - bounds `Running`/`Restarted` event
+/// latency.
+const LOOP_INTERVAL: Duration = Duration::from_millis(100);
+
+#[tokio::main]
+async fn main() -> miette::Result<()> {
+    let cli = Cli::parse();
+    init_tracing(cli.log_level.as_deref()).into_diagnostic()?;
+
+    let dirs = AppDirs::new(APP_NAME);
+    let mut config = DaemonConfig::load(cli.config.as_deref(), dirs.config_file("daemon.toml")).into_diagnostic()?;
+    if let Some(port) = cli.graphql_port {
+        config.interfaces.graphql_port = port;
+    }
+    if let Some(port) = cli.mcp_port {
+        config.interfaces.mcp_port = port;
+    }
+    info!(
+        "process-managerd starting (graphql={}, mcp={}, remote_mutation={:?}, max_processes={:?})",
+        config.interfaces.graphql_port, config.interfaces.mcp_port, config.security.remote_mutation, config.limits.max_processes
+    );
+
+    match AuthToken::path(&dirs) {
+        Some(path) => AuthToken::generate().and_then(|token| token.write(&path)).into_diagnostic()?,
+        None => warn!("$XDG_RUNTIME_DIR is not set - no auth token written; token-authenticated interfaces will reject clients"),
+    }
+
+    let (mut runtime, handle) = EngineRuntime::with_reaper(REAPER_INTERVAL).into_diagnostic()?;
+    let runtime_thread = thread::spawn(move || {
+        runtime.run(LOOP_INTERVAL);
+        runtime
+    });
+    info!("engine runtime started");
+    // Notifications are best-effort - a broken socket must not kill the daemon.
+    if let Err(error) = sd_notify::ready() {
+        warn!(%error, "sd_notify READY=1 failed");
+    }
+
+    wait_for_shutdown_signal().await.into_diagnostic()?;
+    info!("shutdown signal received");
+    if let Err(error) = sd_notify::stopping() {
+        warn!(%error, "sd_notify STOPPING=1 failed");
+    }
+
+    if handle.try_send_command(ControlCommand::Shutdown).is_err() {
+        warn!("engine runtime already exited");
+    }
+    let runtime = runtime_thread.join().map_err(|_| miette!("runtime thread panicked"))?;
+    info!("stopping all managed processes");
+    runtime.manager().stop_all();
+    info!("process-managerd stopped");
+    Ok(())
+}
