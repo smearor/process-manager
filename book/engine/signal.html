@@ -1,9 +1,9 @@
 <!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
+<html lang="en" class="coal sidebar-visible" dir="ltr">
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>StdioConfig - smearor-wrot-process-manager Documentation</title>
+        <title>Signal - smearor-wrot-process-manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,17 +28,18 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../smearor-a666861c.css">
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
             const path_to_root = "../";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-188565ed.js";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex-047b64f1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-346eb062.js"></script>
+        <script src="../toc-4185a2ea.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -76,7 +77,7 @@
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (theme === null || theme === undefined) { theme = default_theme; }
             const html = document.documentElement;
-            html.classList.remove('light')
+            html.classList.remove('coal')
             html.classList.add(theme);
             html.classList.add("js");
         </script>
@@ -143,7 +144,7 @@
                         <a href="../print.html" title="Print this book" aria-label="Print this book">
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
-                        <a href="https://github.com/smearor/process-manager" title="Git repository" aria-label="Git repository">
+                        <a href="https://github.com/smearor/smearor-wrot-process-manager" title="Git repository" aria-label="Git repository">
                             <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
                         </a>
 
@@ -177,81 +178,177 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="stdioconfig"><a class="header" href="#stdioconfig">StdioConfig</a></h1>
-<p><code>StdioConfig</code> controls how standard streams (stdin, stdout, stderr) are configured for child processes.</p>
-<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
-<p>When spawning a child process, each standard stream can be configured independently:</p>
+                        <h1 id="signal"><a class="header" href="#signal">Signal</a></h1>
+<p>The <code>signal</code> module provides two signal enums for different use cases:</p>
 <ul>
-<li><strong><code>Inherit</code></strong> - The child inherits the parent’s stream. Output appears in the parent’s terminal. Useful for debugging.</li>
-<li><strong><code>Null</code></strong> - The child’s stream is connected to <code>/dev/null</code>. All output is discarded. Suitable for background processes.</li>
-<li><strong><code>Piped</code></strong> - The child’s stream is piped. <code>ProcessManager::start()</code> spawns reader threads that forward output to <code>tracing</code>. This prevents pipe buffer deadlocks when a child produces significant output.</li>
+<li><strong>[<code>KillSignal</code>]</strong> - Restricted to <code>SIGTERM</code>/<code>SIGKILL</code>, used for process termination via <code>stop()</code></li>
+<li><strong>[<code>Signal</code>]</strong> - Broader enum for general-purpose signaling via <code>send_signal()</code></li>
 </ul>
+<h2 id="killsignal"><a class="header" href="#killsignal">KillSignal</a></h2>
+<p><code>KillSignal</code> specifies which signal to send when terminating a process. It is intentionally limited to the two signals that make sense for the <code>stop()</code> path.</p>
+<h3 id="variants"><a class="header" href="#variants">Variants</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Variant</th><th>Signal</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Sigterm</code></td><td><code>SIGTERM</code> (15)</td><td>Graceful termination - the process can catch and handle it</td></tr>
+<tr><td><code>Sigkill</code></td><td><code>SIGKILL</code> (9)</td><td>Immediate termination - cannot be caught or handled</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="serde"><a class="header" href="#serde">Serde</a></h3>
+<p><code>KillSignal</code> implements <code>Serialize</code> and <code>Deserialize</code> with <code>#[serde(rename_all = "UPPERCASE")]</code>, so it serializes as <code>"SIGTERM"</code> and <code>"SIGKILL"</code>. This makes it suitable for JSON/TOML configuration files.</p>
+<h3 id="escalation-flow"><a class="header" href="#escalation-flow">Escalation Flow</a></h3>
+<p>When <code>ProcessManager::stop()</code> is called, the <code>kill_signal</code> determines the termination behavior:</p>
 <pre class="mermaid">graph TD
     classDef default fill: #1e1e1e, stroke: #333333, stroke-width: 1px, color: #ffffff
-    classDef inherit fill: #00a1e4, stroke: #ffffff, stroke-width: 2px, color: #ffffff
-    classDef null fill: #f5b700, stroke: #333333, stroke-width: 2px, color: #000000
-    classDef piped fill: #89fc00, stroke: #333333, stroke-width: 2px, color: #000000
-    classDef thread fill: #dc0073, stroke: #333333, stroke-width: 1px, color: #000000
+    classDef input fill: #00a1e4, stroke: #ffffff, stroke-width: 2px, color: #ffffff
+    classDef sigterm fill: #f5b700, stroke: #333333, stroke-width: 2px, color: #000000
+    classDef sigkill fill: #dc0073, stroke: #333333, stroke-width: 2px, color: #ffffff
+    classDef done fill: #89fc00, stroke: #333333, stroke-width: 1px, color: #000
 
-    Child["Child Process"]
-    Child --&gt;|"Inherit"| Parent["Parent's terminal&lt;br/&gt;&lt;small&gt;output visible&lt;/small&gt;"]
-    Child --&gt;|"Null"| DevNull[" /dev/null&lt;br/&gt;&lt;small&gt;output discarded&lt;/small&gt;"]
-    Child --&gt;|"Piped"| Pipe["OS Pipe&lt;br/&gt;&lt;small&gt;64KB buffer&lt;/small&gt;"]
-    Pipe --&gt; Reader["Reader Thread&lt;br/&gt;&lt;small&gt;tracing::debug! / error!&lt;/small&gt;"]
+    A["stop(id)"] --&gt; B{"kill_signal?"}
+    B --&gt;|Sigterm| C["Send SIGTERM"]
+    B --&gt;|Sigkill| D["Send SIGKILL"]
+    C --&gt; E["Wait terminate_timeout"]
+    E --&gt; F{"Process exited?"}
+    F --&gt;|Yes| G["Remove from DashMap"]
+    F --&gt;|No| H["Send SIGKILL&lt;br/&gt;(escalation)"]
+    H --&gt; G
+    D --&gt; G
 
-    class Child inherit
-    class Parent inherit
-    class DevNull null
-    class Pipe piped
-    class Reader thread
+    class A input
+    class C sigterm
+    class E sigterm
+    class F sigterm
+    class D sigkill
+    class H sigkill
+    class G done
 </pre>
 
-<h2 id="default"><a class="header" href="#default">Default</a></h2>
-<p><code>StdioConfig::Null</code> - all streams are null by default. This is the safest default for background processes and services that should not pollute the parent’s output.</p>
-<h2 id="serde"><a class="header" href="#serde">Serde</a></h2>
-<p><code>StdioConfig</code> implements <code>Serialize</code> and <code>Deserialize</code> with <code>#[serde(rename_all = "lowercase")]</code>, so it serializes as <code>"inherit"</code>, <code>"null"</code>, and <code>"piped"</code>.</p>
-<h2 id="why-reader-threads-for-piped"><a class="header" href="#why-reader-threads-for-piped">Why Reader Threads for Piped?</a></h2>
-<p>When <code>StdioConfig::Piped</code> is used, the OS creates a pipe with a fixed buffer size (typically 64KB). If the child writes more than the buffer can hold and nobody reads the pipe, the child blocks - causing a deadlock. <code>ProcessManager::start()</code> spawns dedicated reader threads that continuously read from the pipe and forward lines to <code>tracing::debug!</code> / <code>tracing::error!</code>, preventing this deadlock.</p>
-<h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
+<h3 id="usage-in-config"><a class="header" href="#usage-in-config">Usage in Config</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>use process_manager::{ProcessConfig, StdioConfig};
+</span>use process_manager_engine::{KillSignal, ProcessConfig};
 
-// Background process - discard all output
+// Graceful termination with 3 second timeout
 let config = ProcessConfig::builder()
-    .command("daemon".to_string())
-    .stdin(StdioConfig::Null)
+    .command("my-app".to_string())
+    .kill_signal(KillSignal::Sigterm)
+    .terminate_timeout(Duration::from_secs(3))
+    .build();
+
+// Immediate kill (no grace period)
+let config = ProcessConfig::builder()
+    .command("stubborn-app".to_string())
+    .kill_signal(KillSignal::Sigkill)
+    .build();
+<span class="boring">}</span></code></pre>
+<h3 id="when-to-use-which"><a class="header" href="#when-to-use-which">When to Use Which</a></h3>
+<ul>
+<li><strong><code>Sigterm</code></strong> (default) - Use for well-behaved processes that clean up on <code>SIGTERM</code> (save state, close connections, flush buffers). The configurable timeout gives them time to shut down gracefully.</li>
+<li><strong><code>Sigkill</code></strong> - Use for processes that don’t respond to <code>SIGTERM</code> or when you need immediate termination. <code>SIGKILL</code> cannot be caught, so the process is killed instantly by the kernel.</li>
+</ul>
+<h2 id="signal-1"><a class="header" href="#signal-1">Signal</a></h2>
+<p><code>Signal</code> is a broader enum covering common Unix signals for general process control. It is used with <code>ProcessManager::send_signal()</code> and <code>send_signal_label()</code>, which send a signal without removing the process from the manager.</p>
+<h3 id="variants-1"><a class="header" href="#variants-1">Variants</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Variant</th><th>Signal</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Sighup</code></td><td><code>SIGHUP</code> (1)</td><td>Hang up - often used to reload configuration</td></tr>
+<tr><td><code>Sigint</code></td><td><code>SIGINT</code> (2)</td><td>Interrupt (Ctrl+C)</td></tr>
+<tr><td><code>Sigquit</code></td><td><code>SIGQUIT</code> (3)</td><td>Quit with core dump</td></tr>
+<tr><td><code>Sigterm</code></td><td><code>SIGTERM</code> (15)</td><td>Graceful termination request</td></tr>
+<tr><td><code>Sigkill</code></td><td><code>SIGKILL</code> (9)</td><td>Immediate forced termination, cannot be caught</td></tr>
+<tr><td><code>Sigusr1</code></td><td><code>SIGUSR1</code> (10)</td><td>User-defined signal 1</td></tr>
+<tr><td><code>Sigusr2</code></td><td><code>SIGUSR2</code> (12)</td><td>User-defined signal 2</td></tr>
+<tr><td><code>Sigwinch</code></td><td><code>SIGWINCH</code> (28)</td><td>Window size change</td></tr>
+<tr><td><code>Sigstop</code></td><td><code>SIGSTOP</code> (19)</td><td>Pause execution, cannot be caught</td></tr>
+<tr><td><code>Sigcont</code></td><td><code>SIGCONT</code> (18)</td><td>Resume execution after <code>SIGSTOP</code></td></tr>
+<tr><td><code>Sigalrm</code></td><td><code>SIGALRM</code> (14)</td><td>Timer alarm</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="serde-1"><a class="header" href="#serde-1">Serde</a></h3>
+<p><code>Signal</code> implements <code>Serialize</code> and <code>Deserialize</code> with <code>#[serde(rename_all = "UPPERCASE")]</code>, so it serializes as e.g. <code>"SIGUSR1"</code>, <code>"SIGHUP"</code>, etc.</p>
+<h3 id="conversion-from-killsignal"><a class="header" href="#conversion-from-killsignal">Conversion from KillSignal</a></h3>
+<p><code>Signal</code> implements <code>From&lt;KillSignal&gt;</code>, so a <code>KillSignal</code> can be converted to a <code>Signal</code> when needed:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use process_manager_engine::{KillSignal, Signal};
+
+let signal: Signal = KillSignal::Sigterm.into();
+assert_eq!(signal, Signal::Sigterm);
+<span class="boring">}</span></code></pre>
+<h3 id="usage-with-send_signal"><a class="header" href="#usage-with-send_signal">Usage with send_signal</a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use process_manager_engine::{ProcessConfig, ProcessManager, Signal, StdioConfig};
+
+let manager = ProcessManager::new();
+let config = ProcessConfig::builder()
+    .command("my-app".to_string())
     .stdout(StdioConfig::Null)
     .stderr(StdioConfig::Null)
     .build();
 
-// Debug mode - inherit parent's streams
-let config = ProcessConfig::builder()
-    .command("my-app".to_string())
-    .stdin(StdioConfig::Inherit)
-    .stdout(StdioConfig::Inherit)
-    .stderr(StdioConfig::Inherit)
-    .build();
+let id = manager.start("worker", &amp;config)?;
 
-// Capture output via tracing
-let config = ProcessConfig::builder()
-    .command("my-app".to_string())
-    .stdout(StdioConfig::Piped)
-    .stderr(StdioConfig::Piped)
-    .build();
-// Reader threads will forward stdout to tracing::debug!
-// and stderr to tracing::error!
+// Send SIGHUP to trigger a config reload
+manager.send_signal(id, Signal::Sighup)?;
+
+// Send SIGUSR1 to all processes with label "worker"
+manager.send_signal_label("worker", Signal::Sigusr1)?;
+
+// Stop the process (uses configured kill_signal)
+manager.stop(id)?;
 <span class="boring">}</span></code></pre>
+<h3 id="killsignal-vs-signal"><a class="header" href="#killsignal-vs-signal">KillSignal vs Signal</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th><code>KillSignal</code></th><th><code>Signal</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Variants</td><td><code>Sigterm</code>, <code>Sigkill</code></td><td>11 common Unix signals</td></tr>
+<tr><td>Used by</td><td><code>ProcessConfig::kill_signal</code>, <code>stop()</code></td><td><code>send_signal()</code>, <code>send_signal_label()</code></td></tr>
+<tr><td>Purpose</td><td>Termination with escalation</td><td>General process control</td></tr>
+<tr><td>Removes process</td><td>Yes (via <code>stop()</code>)</td><td>No - process stays in manager</td></tr>
+</tbody>
+</table>
+</div>
+<pre class="mermaid">graph LR
+    classDef default fill: #1e1e1e, stroke: #333333, stroke-width: 1px, color: #ffffff
+    classDef kill fill: #dc0073, stroke: #333333, stroke-width: 2px, color: #ffffff
+    classDef signal fill: #00a1e4, stroke: #ffffff, stroke-width: 2px, color: #ffffff
+    classDef process fill: #89fc00, stroke: #333333, stroke-width: 1px, color: #000
+
+    KS["KillSignal&lt;br/&gt;&lt;small&gt;Sigterm / Sigkill&lt;/small&gt;"] --&gt;|"stop()&lt;br/&gt;removes process"| P["Process&lt;br/&gt;removed from&lt;br/&gt;DashMap"]
+    S["Signal&lt;br/&gt;&lt;small&gt;SIGHUP, SIGUSR1,&lt;br/&gt;SIGWINCH, SIGSTOP, ...&lt;/small&gt;"] --&gt;|"send_signal()&lt;br/&gt;process stays"| Q["Process&lt;br/&gt;stays in&lt;br/&gt;DashMap"]
+
+    class KS kill
+    class S signal
+    class P process
+    class Q process
+</pre>
+
+<h2 id="why-not-childkill"><a class="header" href="#why-not-childkill">Why Not <code>Child::kill()</code>?</a></h2>
+<p><code>std::process::Child::kill()</code> always sends <code>SIGKILL</code>. There is no way to send <code>SIGTERM</code> using the standard library alone. The <code>nix</code> crate provides <code>nix::sys::signal::kill(pid, signal)</code> which allows sending any signal, including <code>SIGTERM</code>. This is why <code>process-manager</code> depends on <code>nix</code>.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../process/dependencies.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../engine/stdio_config.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../process/signal.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../engine/reaper.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -261,11 +358,11 @@ let config = ProcessConfig::builder()
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../process/dependencies.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../engine/stdio_config.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../process/signal.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../engine/reaper.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -296,6 +393,7 @@ let config = ProcessConfig::builder()
         <!-- Custom JS scripts -->
         <script src="../mermaid-eefea253.min.js"></script>
         <script src="../mermaid-init-ccf746f1.js"></script>
+        <script src="../smearor-85661409.js"></script>
 
 
 

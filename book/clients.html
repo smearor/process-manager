@@ -1,9 +1,9 @@
 <!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
+<html lang="en" class="coal sidebar-visible" dir="ltr">
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>ProcessExitEvent - smearor-wrot-process-manager Documentation</title>
+        <title>Clients - smearor-wrot-process-manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -12,33 +12,34 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="../favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
-        <link rel="stylesheet" href="../css/variables-8adf115d.css">
-        <link rel="stylesheet" href="../css/general-e96d0476.css">
-        <link rel="stylesheet" href="../css/chrome-d279d366.css">
-        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="smearor-a666861c.css">
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
-            const path_to_root = "../";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-188565ed.js";
+            const path_to_root = "";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "searchindex-047b64f1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-346eb062.js"></script>
+        <script src="toc-4185a2ea.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -76,7 +77,7 @@
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (theme === null || theme === undefined) { theme = default_theme; }
             const html = document.documentElement;
-            html.classList.remove('light')
+            html.classList.remove('coal')
             html.classList.add(theme);
             html.classList.add("js");
         </script>
@@ -105,7 +106,7 @@
             <!-- populated by js -->
             <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
             <noscript>
-                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
             </noscript>
             <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
@@ -140,10 +141,10 @@
                     <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
 
                     <div class="right-buttons">
-                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
-                        <a href="https://github.com/smearor/process-manager" title="Git repository" aria-label="Git repository">
+                        <a href="https://github.com/smearor/smearor-wrot-process-manager" title="Git repository" aria-label="Git repository">
                             <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
                         </a>
 
@@ -177,148 +178,37 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="processexitevent"><a class="header" href="#processexitevent">ProcessExitEvent</a></h1>
-<p><code>ProcessExitEvent</code> is emitted by the reaper thread when a tracked process exits.</p>
-<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
-<p>When the reaper thread detects that a process has exited (via <code>try_wait()</code>), it constructs a <code>ProcessExitEvent</code> and sends it through the <code>std::sync::mpsc::Sender</code> provided to <code>ProcessManager::with_reaper()</code>.</p>
-<p>The consumer receives this event and can decide what to do - log the exit, restart the process, update UI state, etc.</p>
-<h2 id="fields"><a class="header" href="#fields">Fields</a></h2>
+                        <h1 id="clients"><a class="header" href="#clients">Clients</a></h1>
+<p>Three consumers build on <code>process-manager-client</code>, which is the only
+crate that knows the GraphQL wire format:</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Type</th><th>Description</th></tr>
+<tr><th>Client</th><th>Form</th><th>Use</th></tr>
 </thead>
 <tbody>
-<tr><td><code>id</code></td><td><code>ProcessId</code></td><td>The unique identifier of the exited process</td></tr>
-<tr><td><code>pid</code></td><td><code>u32</code></td><td>The OS process ID (for logging/debugging)</td></tr>
-<tr><td><code>label</code></td><td><code>String</code></td><td>The label under which the process was started</td></tr>
-<tr><td><code>restart_on_exit</code></td><td><code>bool</code></td><td>Whether the consumer should restart this process</td></tr>
-<tr><td><code>exit_status</code></td><td><code>Option&lt;ExitStatus&gt;</code></td><td>The exit status of the process (<code>None</code> if the child handle was missing or <code>try_wait()</code> returned an error)</td></tr>
-<tr><td><code>state</code></td><td><code>ProcessState</code></td><td>The lifecycle state at exit - <code>Stopped</code> if normal exit, <code>Crashed</code> if non-zero exit code or signal</td></tr>
+<tr><td><code>process-manager-client</code></td><td>library</td><td>the typed Rust API — embed it in your application</td></tr>
+<tr><td><code>process-manager-cli</code></td><td>binary</td><td>the scriptable front-end: tables, JSON, follow-mode events</td></tr>
+<tr><td><code>process-manager-gtk</code></td><td>binary</td><td>the Adwaita overview app: live list, actions, start dialog</td></tr>
 </tbody>
 </table>
 </div>
-<p>The <code>restart_on_exit</code> flag is set from <code>ProcessConfig::restart_on_exit</code>. It is a hint - the consumer is free to ignore it. The reaper itself does not restart processes; that is the consumer’s responsibility.</p>
-<h2 id="event-flow"><a class="header" href="#event-flow">Event Flow</a></h2>
-<pre class="mermaid">graph TD
-    classDef default fill: #1e1e1e, stroke: #333333, stroke-width: 1px, color: #ffffff
-    classDef reaper fill: #dc0073, stroke: #333333, stroke-width: 2px, color: #ffffff
-    classDef event fill: #00a1e4, stroke: #ffffff, stroke-width: 2px, color: #ffffff
-    classDef consumer fill: #89fc00, stroke: #333333, stroke-width: 2px, color: #000
-    classDef action fill: #f5b700, stroke: #333333, stroke-width: 1px, color: #000000
-
-    A["Reaper Thread"] --&gt;|"try_wait() detects exit"| B["Construct ProcessExitEvent"]
-    B --&gt; C["Send via mpsc::Sender"]
-    C --&gt; D{"Consumer type"}
-    D --&gt;|Sync| E["receiver.recv()&lt;br/&gt;or try_recv()"]
-    D --&gt;|GTK/Async| F["Forwarding thread&lt;br/&gt;std → tokio::mpsc"]
-    F --&gt; G["MainContext::spawn_local&lt;br/&gt;async event handling"]
-    E --&gt; H{"state?"}
-    G --&gt; H
-    H --&gt;|"Stopped"| J["Log / update UI"]
-    H --&gt;|"Crashed"| I["manager.start(label, &amp;config)"]
-    H --&gt;|"restart_on_exit"| I
-
-    class A reaper
-    class B event
-    class C event
-    class E consumer
-    class F consumer
-    class G consumer
-    class H action
-    class I action
-    class J action
-</pre>
-
-<h2 id="consumer-patterns"><a class="header" href="#consumer-patterns">Consumer Patterns</a></h2>
-<h3 id="1-synchronous-consumer"><a class="header" href="#1-synchronous-consumer">1. Synchronous Consumer</a></h3>
-<p>For non-UI applications, the consumer simply calls <code>receiver.recv()</code> or <code>receiver.try_recv()</code>:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>let (sender, receiver) = std::sync::mpsc::channel();
-let manager = ProcessManager::with_reaper(Duration::from_secs(2), sender)?;
-
-manager.start("task", &amp;config)?;
-
-loop {
-    let event = receiver.recv()?;
-    println!("Process {} (PID {}) exited: {}", event.label, event.pid, event.state);
-    
-    if event.restart_on_exit || event.state == ProcessState::Crashed {
-        manager.start(&amp;event.label, &amp;config)?;
-    }
-}
-<span class="boring">}</span></code></pre>
-<h3 id="2-gtk-consumer-forwarding-thread"><a class="header" href="#2-gtk-consumer-forwarding-thread">2. GTK Consumer (Forwarding Thread)</a></h3>
-<p><strong>Important:</strong> Do not call <code>receiver.recv()</code> directly in <code>MainContext::spawn_local</code> - it is a blocking call that will freeze the GTK main loop.</p>
-<p>Instead, use a forwarding thread to bridge the blocking <code>std::sync::mpsc</code> to a non-blocking <code>tokio::sync::mpsc</code> channel:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>use std::sync::mpsc;
-use tokio::sync::mpsc::unbounded_channel;
-use gtk4::glib::MainContext;
-
-let (sync_sender, sync_receiver) = mpsc::channel();
-let (async_sender, mut async_receiver) = unbounded_channel();
-
-// Forwarding thread: bridges blocking recv() to async channel
-std::thread::spawn(move || {
-    while let Ok(event) = sync_receiver.recv() {
-        if async_sender.send(event).is_err() {
-            break; // Async receiver dropped - exit thread
-        }
-    }
-});
-
-let manager = ProcessManager::with_reaper(Duration::from_secs(2), sync_sender);
-manager.start("task", &amp;config)?;
-
-// In GTK main context - non-blocking
-let main_context = MainContext::default();
-main_context.spawn_local(async move {
-    while let Some(event) = async_receiver.recv().await {
-        println!("Process {} exited: {}", event.label, event.state);
-        if event.restart_on_exit || event.state == ProcessState::Crashed {
-            manager.start(&amp;event.label, &amp;config);
-        }
-    }
-});
-<span class="boring">}</span></code></pre>
-<h3 id="3-periodic-polling-no-async"><a class="header" href="#3-periodic-polling-no-async">3. Periodic Polling (No Async)</a></h3>
-<p>For simple applications that already have a periodic timer:</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>loop {
-    // Process exit events
-    while let Ok(event) = receiver.try_recv() {
-        println!("Process {} exited: {}", event.label, event.state);
-        if event.restart_on_exit || event.state == ProcessState::Crashed {
-            manager.start(&amp;event.label, &amp;config)?;
-        }
-    }
-    
-    // Do other work...
-    std::thread::sleep(Duration::from_millis(100));
-}
-<span class="boring">}</span></code></pre>
-<h2 id="graceful-shutdown"><a class="header" href="#graceful-shutdown">Graceful Shutdown</a></h2>
-<p>The forwarding thread terminates automatically when:</p>
-<ol>
-<li>The <code>ProcessManager</code> is dropped → the reaper thread stops → the <code>mpsc::Sender</code> is dropped</li>
-<li><code>receiver.recv()</code> returns <code>Err</code> (sender disconnected) → the forwarding thread exits</li>
-<li>The <code>async_sender</code> is dropped (when the GTK <code>MainContext</code> task completes) → <code>async_sender.send()</code> returns <code>Err</code> → the forwarding thread exits</li>
-</ol>
-<p>This ensures the forwarding thread does not interfere with graceful shutdown. No explicit join is needed.</p>
+<p>All three share the same endpoint resolution and token loading —
+<code>--endpoint</code>/flag &gt; <code>PROCESS_MANAGER_ENDPOINT</code> &gt; <code>client.toml</code> &gt;
+<code>http://127.0.0.1:7080/graphql</code>, token from
+<code>$XDG_RUNTIME_DIR/process-manager/auth.token</code>.</p>
+<p>Details: <a href="clients/library.html">Client Library</a> · <a href="clients/cli.html">CLI</a>
+· <a href="clients/gtk.html">GTK</a>.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../process/reaper.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="interfaces/mcp.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../process/errors.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="clients/library.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -328,11 +218,11 @@ main_context.spawn_local(async move {
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../process/reaper.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="interfaces/mcp.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../process/errors.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="clients/library.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -352,17 +242,18 @@ main_context.spawn_local(async move {
         </script>
 
 
-        <script src="../elasticlunr-ef4e11c1.min.js"></script>
-        <script src="../mark-09e88c2c.min.js"></script>
-        <script src="../searcher-09f2665d.js"></script>
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
-        <script src="../clipboard-1626706a.min.js"></script>
-        <script src="../highlight-abc7f01d.js"></script>
-        <script src="../book-609e4cb8.js"></script>
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
-        <script src="../mermaid-eefea253.min.js"></script>
-        <script src="../mermaid-init-ccf746f1.js"></script>
+        <script src="mermaid-eefea253.min.js"></script>
+        <script src="mermaid-init-ccf746f1.js"></script>
+        <script src="smearor-85661409.js"></script>
 
 
 

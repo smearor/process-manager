@@ -1,9 +1,9 @@
 <!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
+<html lang="en" class="coal sidebar-visible" dir="ltr">
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Restart Policy - smearor-wrot-process-manager Documentation</title>
+        <title>Events &amp; Subscriptions - smearor-wrot-process-manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -12,33 +12,34 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="../favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
-        <link rel="stylesheet" href="../css/variables-8adf115d.css">
-        <link rel="stylesheet" href="../css/general-e96d0476.css">
-        <link rel="stylesheet" href="../css/chrome-d279d366.css">
-        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="smearor-a666861c.css">
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
-            const path_to_root = "../";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-188565ed.js";
+            const path_to_root = "";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "searchindex-047b64f1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-346eb062.js"></script>
+        <script src="toc-4185a2ea.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -76,7 +77,7 @@
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (theme === null || theme === undefined) { theme = default_theme; }
             const html = document.documentElement;
-            html.classList.remove('light')
+            html.classList.remove('coal')
             html.classList.add(theme);
             html.classList.add("js");
         </script>
@@ -105,7 +106,7 @@
             <!-- populated by js -->
             <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
             <noscript>
-                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
             </noscript>
             <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
@@ -140,10 +141,10 @@
                     <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
 
                     <div class="right-buttons">
-                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
-                        <a href="https://github.com/smearor/process-manager" title="Git repository" aria-label="Git repository">
+                        <a href="https://github.com/smearor/smearor-wrot-process-manager" title="Git repository" aria-label="Git repository">
                             <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
                         </a>
 
@@ -177,169 +178,70 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="restart-policy"><a class="header" href="#restart-policy">Restart Policy</a></h1>
-<p><code>RestartTrigger</code> and <code>RestartPolicy</code> control automatic restart behavior when <code>restart_on_exit</code> is enabled.</p>
-<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
-<p>When <code>restart_on_exit(true)</code> is set on a <code>ProcessConfig</code> and the <code>ProcessManager</code> is constructed with <code>with_reaper()</code>, the reaper thread automatically restarts processes that exit. The restart behavior is controlled by two config fields:</p>
+                        <h1 id="events--subscriptions"><a class="header" href="#events--subscriptions">Events &amp; Subscriptions</a></h1>
+<p>Every lifecycle transition broadcasts a <code>DomainEvent</code> on the runtime
+hub; every interface projects it onto its transport. Clients that need
+live state subscribe instead of polling.</p>
+<h2 id="shape"><a class="header" href="#shape">Shape</a></h2>
+<pre><code class="language-rust ignore">pub struct DomainEvent {
+    pub kind: EventKind,
+    pub data: ProcessEventData,
+}</code></pre>
+<p><code>ProcessEventData</code> carries the process’s fields at event time (<code>id</code>,
+<code>pid</code>, <code>label</code>, <code>programName</code>, <code>state</code>, <code>exitCode</code>/<code>exitSignal</code>,
+<code>restartCount</code>, …) — enough to render a row without a follow-up query.</p>
+<h2 id="eventkind"><a class="header" href="#eventkind"><code>EventKind</code></a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Kind</th><th>Fired when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SPAWNED</code></td><td>a process entry was created (spawn or dependency placeholder)</td></tr>
+<tr><td><code>RUNNING</code></td><td>the child is alive and in <code>RUNNING</code> state</td></tr>
+<tr><td><code>STOPPED</code></td><td>clean exit or escalation landed</td></tr>
+<tr><td><code>CRASHED</code></td><td>unexpected non-zero/signal exit</td></tr>
+<tr><td><code>EXITED</code></td><td>the reaper observed the wait status</td></tr>
+<tr><td><code>RESTARTED</code></td><td>a respawn went out under an existing id</td></tr>
+<tr><td><code>DEPENDENCY_WAITING</code></td><td>the entry parks until a dependency resolves</td></tr>
+<tr><td><code>DEPENDENCY_TIMEOUT</code></td><td>the wait timed out</td></tr>
+<tr><td><code>SIGNAL_SENT</code></td><td>a <code>sendSignal</code> landed</td></tr>
+<tr><td><code>HEALTH_CHECK_FAILED</code></td><td>a health check tripped</td></tr>
+<tr><td><code>LAGGED</code></td><td><strong>synthetic</strong> — the broadcast receiver dropped <code>n</code> events</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="lagged-semantics"><a class="header" href="#lagged-semantics"><code>LAGGED</code> semantics</a></h2>
+<p><code>broadcast</code> is bounded — a slow subscriber can miss events. Instead of
+silently dropping, the receiver surfaces <code>Lagged(dropped)</code>:</p>
 <ul>
-<li><code>restart_trigger</code> - Determines <strong>when</strong> to restart</li>
-<li><code>restart_policy</code> - Determines <strong>how</strong> to restart (immediate or with backoff)</li>
+<li><strong>GraphQL</strong>: a <code>ProcessEvent</code> with <code>kind: LAGGED</code>, <code>skipped: n</code> and
+<code>data: null</code> (the model’s interface-facing variant — it never comes
+from the engine itself).</li>
+<li><strong>D-Bus</strong>: a synthetic <code>ProcessLagged(skipped)</code> signal.</li>
+<li><strong>Clients</strong>: <code>ProcessEvent::Lagged { skipped }</code> from
+<code>events()</code>/<code>event_stream()</code>.</li>
 </ul>
-<h2 id="restarttrigger"><a class="header" href="#restarttrigger">RestartTrigger</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Variant</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>CrashOnly</code></td><td>Restart only on crashes (non-zero exit code or signal). Clean exits (<code>exit(0)</code>) are not restarted. Default.</td></tr>
-<tr><td><code>Always</code></td><td>Restart on any exit, including clean exits. Useful for processes that should always be running.</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="restartpolicy"><a class="header" href="#restartpolicy">RestartPolicy</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Variant</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>Immediate</code></td><td>Restart immediately on exit. No delay, no rate limiting. Default.</td></tr>
-<tr><td><code>Backoff(BackoffConfig)</code></td><td>Restart with exponential backoff and rate limiting.</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="backoffconfig"><a class="header" href="#backoffconfig">BackoffConfig</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>initial_delay</code></td><td><code>Duration</code></td><td><code>1s</code></td><td>Initial delay before first restart</td></tr>
-<tr><td><code>multiplier</code></td><td><code>u32</code></td><td><code>20</code></td><td>Multiplier applied to delay after each restart, in tenths (20 = 2.0x, 15 = 1.5x, 10 = 1.0x)</td></tr>
-<tr><td><code>max_delay</code></td><td><code>Duration</code></td><td><code>60s</code></td><td>Maximum delay cap (prevents unbounded growth)</td></tr>
-<tr><td><code>max_restarts</code></td><td><code>u32</code></td><td><code>5</code></td><td>Maximum consecutive restarts before giving up</td></tr>
-<tr><td><code>min_uptime</code></td><td><code>Duration</code></td><td><code>10s</code></td><td>Uptime required to reset the restart counter</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="backoff-delay-calculation"><a class="header" href="#backoff-delay-calculation">Backoff Delay Calculation</a></h3>
-<p>The delay for restart N (1-indexed) is:</p>
-<pre><code class="language-text">delay = min(initial_delay * (multiplier / 10)^(N-1), max_delay)
-</code></pre>
-<p>Example with <code>initial_delay=1s</code>, <code>multiplier=20</code> (2.0x), <code>max_delay=60s</code>:</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Restart #</th><th>Delay</th></tr>
-</thead>
-<tbody>
-<tr><td>1</td><td>1s</td></tr>
-<tr><td>2</td><td>2s</td></tr>
-<tr><td>3</td><td>4s</td></tr>
-<tr><td>4</td><td>8s</td></tr>
-<tr><td>5</td><td>16s</td></tr>
-<tr><td>6</td><td>32s</td></tr>
-<tr><td>7+</td><td>60s (capped)</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="rate-limiting"><a class="header" href="#rate-limiting">Rate Limiting</a></h3>
-<p>After <code>max_restarts</code> consecutive restarts, the process transitions to <code>Failed</code> state and is removed from the manager. A <code>ProcessExitEvent</code> with <code>state=Failed</code> is emitted.</p>
-<h3 id="stable-uptime-reset"><a class="header" href="#stable-uptime-reset">Stable Uptime Reset</a></h3>
-<p>If a process runs for &gt;= <code>min_uptime</code> without crashing, the restart counter resets to 0. This prevents a process that crashes once and then runs stably from being rate-limited.</p>
-<h2 id="restartstate-internal"><a class="header" href="#restartstate-internal">RestartState (Internal)</a></h2>
-<p>Each process with <code>restart_on_exit=true</code> has an internal <code>RestartState</code> that tracks:</p>
-<ul>
-<li><code>restart_count</code> - Consecutive restarts since last stable uptime</li>
-<li><code>last_started_at</code> - When the process was last spawned</li>
-<li><code>next_eligible_restart</code> - Earliest time the process can be restarted (backoff timer)</li>
-</ul>
-<p>This state is managed by the reaper thread and is not directly accessible by consumers.</p>
-<h2 id="interaction-with-manual-operations"><a class="header" href="#interaction-with-manual-operations">Interaction with Manual Operations</a></h2>
-<p>During the <code>Restarting</code> state (backoff wait), manual operations behave as follows:</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Operation</th><th>Behavior</th></tr>
-</thead>
-<tbody>
-<tr><td><code>stop(id)</code></td><td>Cancels backoff, removes process silently (no event, no signal)</td></tr>
-<tr><td><code>restart(id)</code></td><td>Cancels backoff, spawns immediately (preserves <code>ProcessId</code>)</td></tr>
-<tr><td><code>send_signal(id, ...)</code></td><td>Returns <code>ProcessInRestartingState</code> error</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
-<h3 id="immediate-restart-on-crash"><a class="header" href="#immediate-restart-on-crash">Immediate restart on crash</a></h3>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>use process_manager::{ProcessConfig, ProcessManager, RestartPolicy, RestartTrigger, StdioConfig};
-use std::time::Duration;
-
-let (sender, receiver) = std::sync::mpsc::channel();
-let manager = ProcessManager::with_reaper(Duration::from_millis(100), sender)?;
-
-let config = ProcessConfig::builder()
-    .command("my-service".to_string())
-    .restart_on_exit(true)
-    .restart_trigger(RestartTrigger::CrashOnly)
-    .restart_policy(RestartPolicy::Immediate)
-    .stdout(StdioConfig::Null)
-    .stderr(StdioConfig::Null)
-    .build();
-
-let id = manager.start("service", &amp;config)?;
-<span class="boring">}</span></code></pre>
-<h3 id="backoff-with-rate-limiting"><a class="header" href="#backoff-with-rate-limiting">Backoff with rate limiting</a></h3>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>use process_manager::{BackoffConfig, ProcessConfig, ProcessManager, RestartPolicy, RestartTrigger, StdioConfig};
-use std::time::Duration;
-
-let (sender, receiver) = std::sync::mpsc::channel();
-let manager = ProcessManager::with_reaper(Duration::from_millis(100), sender)?;
-
-let config = ProcessConfig::builder()
-    .command("my-service".to_string())
-    .restart_on_exit(true)
-    .restart_trigger(RestartTrigger::CrashOnly)
-    .restart_policy(RestartPolicy::Backoff(BackoffConfig {
-        initial_delay: Duration::from_secs(2),
-        multiplier: 20,
-        max_delay: Duration::from_secs(120),
-        max_restarts: 10,
-        min_uptime: Duration::from_secs(30),
-    }))
-    .stdout(StdioConfig::Null)
-    .stderr(StdioConfig::Null)
-    .build();
-
-let id = manager.start("service", &amp;config)?;
-<span class="boring">}</span></code></pre>
-<h3 id="always-restart-even-on-clean-exit"><a class="header" href="#always-restart-even-on-clean-exit">Always restart (even on clean exit)</a></h3>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>let config = ProcessConfig::builder()
-    .command("watcher".to_string())
-    .restart_on_exit(true)
-    .restart_trigger(RestartTrigger::Always)
-    .restart_policy(RestartPolicy::Immediate)
-    .stdout(StdioConfig::Null)
-    .stderr(StdioConfig::Null)
-    .build();
-<span class="boring">}</span></code></pre>
+<p>The correct reaction is always the same: <strong>re-read the snapshot</strong>.
+Any event — real or <code>LAGGED</code> — means the table may have changed;
+query <code>processes</code> for consistency, don’t chase per-event deltas.</p>
+<h2 id="subscription-ordering-note"><a class="header" href="#subscription-ordering-note">Subscription ordering note</a></h2>
+<p><code>graphql-transport-ws</code> has no per-operation ack: a mutation issued
+immediately after <code>subscribe</code> can still win the race against the
+server-side registration. <code>process-manager-client</code> narrows that window
+to a scheduling tick by resolving <code>subscribe</code> only after the frame is
+written to the socket — for a guaranteed-empty window, issue a query
+first.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../process/state.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="clients/gtk.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../process/supervisor_strategies.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="engine/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -349,11 +251,11 @@ let id = manager.start("service", &amp;config)?;
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../process/state.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="clients/gtk.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../process/supervisor_strategies.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="engine/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -373,17 +275,18 @@ let id = manager.start("service", &amp;config)?;
         </script>
 
 
-        <script src="../elasticlunr-ef4e11c1.min.js"></script>
-        <script src="../mark-09e88c2c.min.js"></script>
-        <script src="../searcher-09f2665d.js"></script>
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
-        <script src="../clipboard-1626706a.min.js"></script>
-        <script src="../highlight-abc7f01d.js"></script>
-        <script src="../book-609e4cb8.js"></script>
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
-        <script src="../mermaid-eefea253.min.js"></script>
-        <script src="../mermaid-init-ccf746f1.js"></script>
+        <script src="mermaid-eefea253.min.js"></script>
+        <script src="mermaid-init-ccf746f1.js"></script>
+        <script src="smearor-85661409.js"></script>
 
 
 

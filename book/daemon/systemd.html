@@ -1,9 +1,9 @@
 <!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
+<html lang="en" class="coal sidebar-visible" dir="ltr">
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>ProcessConfig - smearor-wrot-process-manager Documentation</title>
+        <title>systemd - smearor-wrot-process-manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,17 +28,18 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../smearor-a666861c.css">
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
             const path_to_root = "../";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-188565ed.js";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex-047b64f1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-346eb062.js"></script>
+        <script src="../toc-4185a2ea.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -76,7 +77,7 @@
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (theme === null || theme === undefined) { theme = default_theme; }
             const html = document.documentElement;
-            html.classList.remove('light')
+            html.classList.remove('coal')
             html.classList.add(theme);
             html.classList.add("js");
         </script>
@@ -143,7 +144,7 @@
                         <a href="../print.html" title="Print this book" aria-label="Print this book">
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
-                        <a href="https://github.com/smearor/process-manager" title="Git repository" aria-label="Git repository">
+                        <a href="https://github.com/smearor/smearor-wrot-process-manager" title="Git repository" aria-label="Git repository">
                             <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
                         </a>
 
@@ -177,139 +178,59 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="processconfig"><a class="header" href="#processconfig">ProcessConfig</a></h1>
-<p><code>ProcessConfig</code> is the unified configuration for spawning a child process, built via <code>TypedBuilder</code>.</p>
-<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
-<p><code>ProcessConfig</code> encapsulates everything <code>ProcessManager::start()</code> needs to spawn a child process:</p>
+                        <h1 id="systemd"><a class="header" href="#systemd">systemd</a></h1>
+<p><code>process-managerd</code> ships a systemd <strong>user</strong> unit — the daemon lives in
+the session, not the system manager.</p>
+<h2 id="install"><a class="header" href="#install">Install</a></h2>
+<pre><code class="language-bash">process-managerd service install --now
+</code></pre>
+<p>writes the unit to <code>~/.config/systemd/user/process-managerd.service</code>
+(<code>ExecStart</code> resolved to the running binary), enables it for
+<code>graphical-session.target</code> and — with <code>--now</code> — starts it right away.
+<code>service uninstall</code> disables and removes it.</p>
+<h2 id="the-unit"><a class="header" href="#the-unit">The unit</a></h2>
+<pre><code class="language-ini">[Unit]
+Description=smearor process manager daemon
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=30s
+TimeoutStopSec=15s
+ExecStart=%h/.cargo/bin/process-managerd
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=graphical-session.target
+</code></pre>
 <ul>
-<li>The command to run and its arguments</li>
-<li>Environment variables and working directory</li>
-<li>Process behavior flags (forked, shell, terminate_on_exit, restart_on_exit)</li>
-<li>Signal configuration (kill_signal, terminate_timeout)</li>
-<li>Standard I/O configuration (stdin, stdout, stderr)</li>
-<li>Optional Wayland socket binding</li>
+<li><strong><code>Type=notify</code></strong>: the daemon calls <code>sd_notify READY=1</code> once its
+interfaces are bound — <code>systemctl start</code> waits for readiness.</li>
+<li><strong><code>WatchdogSec=30s</code></strong>: the engine loop feeds the watchdog at half the
+interval; a stalled loop restarts the daemon.</li>
+<li><strong><code>TimeoutStopSec=15s</code></strong>: budget for the graceful
+SIGTERM→SIGKILL-escalation shutdown path.</li>
+<li><strong><code>PartOf=graphical-session.target</code></strong>: the daemon dies with the
+session — which also terminates managed processes that kept the
+<code>terminate_on_exit</code> default.</li>
 </ul>
-<p>The <code>TypedBuilder</code> pattern enforces required fields at compile time - only <code>command</code> is required. All other fields have sensible defaults.</p>
-<h2 id="fields"><a class="header" href="#fields">Fields</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>command</code></td><td><code>String</code></td><td>(required)</td><td>Program name or path. Resolved via <code>which</code> if not absolute.</td></tr>
-<tr><td><code>args</code></td><td><code>Vec&lt;String&gt;</code></td><td><code>vec![]</code></td><td>Command-line arguments passed to the program</td></tr>
-<tr><td><code>env</code></td><td><code>HashMap&lt;String, String&gt;</code></td><td><code>HashMap::new()</code></td><td>Additional environment variables merged into the child’s environment</td></tr>
-<tr><td><code>working_dir</code></td><td><code>Option&lt;PathBuf&gt;</code></td><td><code>None</code></td><td>Working directory for the child process</td></tr>
-<tr><td><code>shell</code></td><td><code>bool</code></td><td><code>false</code></td><td>Run command via <code>sh -c</code> instead of direct execution</td></tr>
-<tr><td><code>forked</code></td><td><code>bool</code></td><td><code>false</code></td><td>Detach via <code>setsid()</code> in <code>pre_exec</code> - process gets its own session</td></tr>
-<tr><td><code>terminate_on_exit</code></td><td><code>bool</code></td><td><code>false</code></td><td>Kill this process when <code>ProcessManager</code> is dropped</td></tr>
-<tr><td><code>kill_signal</code></td><td><code>KillSignal</code></td><td><code>Sigterm</code></td><td>Signal to send on termination (<code>Sigterm</code> or <code>Sigkill</code>)</td></tr>
-<tr><td><code>terminate_timeout_ms</code></td><td><code>u64</code></td><td><code>5000</code></td><td>Grace period (ms) before escalating from <code>SIGTERM</code> to <code>SIGKILL</code></td></tr>
-<tr><td><code>restart_on_exit</code></td><td><code>bool</code></td><td><code>false</code></td><td>Enable automatic restart on exit (requires reaper thread)</td></tr>
-<tr><td><code>restart_trigger</code></td><td><code>RestartTrigger</code></td><td><code>CrashOnly</code></td><td>When to restart: <code>CrashOnly</code> (non-zero exit) or <code>Always</code> (any exit)</td></tr>
-<tr><td><code>restart_policy</code></td><td><code>RestartPolicy</code></td><td><code>Immediate</code></td><td>Restart strategy: <code>Immediate</code> or <code>Backoff(BackoffConfig)</code></td></tr>
-<tr><td><code>supervisor_strategy</code></td><td><code>SupervisorStrategy</code></td><td><code>OneForOne</code></td><td>Controls which processes are restarted on crash: <code>OneForOne</code>, <code>OneForAll</code>, or <code>RestForOne</code></td></tr>
-<tr><td><code>depends_on</code></td><td><code>Vec&lt;DependencyRef&gt;</code></td><td><code>vec![]</code></td><td>Dependencies to wait for before starting. <code>DependencyRef::Label</code> or <code>DependencyRef::Id</code></td></tr>
-<tr><td><code>dependency_timeout_ms</code></td><td><code>u64</code></td><td><code>30000</code></td><td>Timeout (ms) for dependencies to become <code>Running</code> before failing</td></tr>
-<tr><td><code>cascade_stop</code></td><td><code>bool</code></td><td><code>true</code></td><td>When <code>true</code>, stopping a process also stops its dependents</td></tr>
-<tr><td><code>stdin</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard input configuration</td></tr>
-<tr><td><code>stdout</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard output configuration</td></tr>
-<tr><td><code>stderr</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard error configuration</td></tr>
-<tr><td><code>socket</code></td><td><code>Option&lt;Socket&gt;</code></td><td><code>None</code></td><td>Wayland socket - sets <code>WAYLAND_DISPLAY</code> in child environment</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="builder-flow"><a class="header" href="#builder-flow">Builder Flow</a></h2>
-<pre class="mermaid">graph TD
-    classDef default fill: #1e1e1e, stroke: #333333, stroke-width: 1px, color: #ffffff
-    classDef required fill: #dc0073, stroke: #333333, stroke-width: 2px, color: #ffffff
-    classDef optional fill: #00a1e4, stroke: #ffffff, stroke-width: 1px, color: #ffffff
-    classDef build fill: #89fc00, stroke: #333333, stroke-width: 2px, color: #000
-
-    A[".command()"] --&gt; B[".args()"]
-    B --&gt; C[".env()"]
-    C --&gt; D[".forked()"]
-    D --&gt; E[".kill_signal()"]
-    E --&gt; F[".stdout()"]
-    F --&gt; G[".socket()"]
-    G --&gt; H[".build()"]
-
-    class A required
-    class B optional
-    class C optional
-    class D optional
-    class E optional
-    class F optional
-    class G optional
-    class H build
-</pre>
-
-<h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
-<h3 id="minimal"><a class="header" href="#minimal">Minimal</a></h3>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>use process_manager::ProcessConfig;
-
-let config = ProcessConfig::builder()
-    .command("echo".to_string())
-    .build();
-<span class="boring">}</span></code></pre>
-<h3 id="full"><a class="header" href="#full">Full</a></h3>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>use process_manager::{ProcessConfig, StdioConfig, KillSignal, RestartPolicy, RestartTrigger, BackoffConfig};
-use process_manager_socket::Socket;
-use std::path::PathBuf;
-use std::collections::HashMap;
-
-let mut env = HashMap::new();
-env.insert("MY_VAR".to_string(), "value".to_string());
-
-let config = ProcessConfig::builder()
-    .command("my-app".to_string())
-    .args(vec!["--verbose".to_string(), "--port".to_string(), "8080".to_string()])
-    .env(env)
-    .working_dir(PathBuf::from("/tmp"))
-    .shell(false)
-    .forked(true)
-    .terminate_on_exit(true)
-    .kill_signal(KillSignal::Sigterm)
-    .terminate_timeout_ms(3000)
-    .restart_on_exit(true)
-    .restart_trigger(RestartTrigger::CrashOnly)
-    .restart_policy(RestartPolicy::Backoff(BackoffConfig::default()))
-    .stdin(StdioConfig::Null)
-    .stdout(StdioConfig::Piped)
-    .stderr(StdioConfig::Piped)
-    .socket(Some(Socket::from(PathBuf::from("/run/user/1000/wayland-0"))))
-    .build();
-<span class="boring">}</span></code></pre>
-<h2 id="defaults-explained"><a class="header" href="#defaults-explained">Defaults Explained</a></h2>
-<ul>
-<li><strong><code>shell = false</code></strong>: Direct execution is safer and faster. Use <code>shell = true</code> only when you need shell features (pipes, redirects, variable expansion).</li>
-<li><strong><code>forked = false</code></strong>: By default, processes share the parent’s controlling terminal. Use <code>forked = true</code> for daemons that should survive terminal close.</li>
-<li><strong><code>terminate_on_exit = false</code></strong>: By default, processes are left running when the manager is dropped. Use <code>true</code> for processes that should be cleaned up with the manager.</li>
-<li><strong><code>kill_signal = Sigterm</code></strong>: Graceful termination by default. The process can catch <code>SIGTERM</code> and clean up.</li>
-<li><strong><code>terminate_timeout_ms = 5000</code></strong>: 5 seconds grace period before <code>SIGKILL</code>. Adjust for processes that need more cleanup time.</li>
-<li><strong><code>restart_on_exit = false</code></strong>: By default, processes are not automatically restarted. Enable with <code>restart_on_exit(true)</code> and use the reaper thread for automatic restart with backoff.</li>
-<li><strong><code>restart_trigger = CrashOnly</code></strong>: By default, only crashed processes (non-zero exit) are restarted. Use <code>Always</code> to also restart on clean exits.</li>
-<li><strong><code>restart_policy = Immediate</code></strong>: By default, restarts happen immediately. Use <code>Backoff(BackoffConfig)</code> for exponential backoff with rate limiting.</li>
-<li><strong><code>stdio = Null</code></strong>: All streams are null by default, suitable for background processes. Use <code>Piped</code> for output capture or <code>Inherit</code> for debugging.</li>
-<li><strong><code>socket = None</code></strong>: No Wayland binding by default. Set when spawning Wayland clients.</li>
-</ul>
-<h2 id="serde"><a class="header" href="#serde">Serde</a></h2>
-<p><code>ProcessConfig</code> implements <code>Serialize</code> and <code>Deserialize</code>, making it suitable for JSON/TOML configuration files. All nested types (<code>StdioConfig</code>, <code>KillSignal</code>, <code>Socket</code>) also implement serde traits.</p>
+<h2 id="inspecting"><a class="header" href="#inspecting">Inspecting</a></h2>
+<pre><code class="language-bash">systemctl --user status process-managerd
+journalctl --user -u process-managerd -f
+</code></pre>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../process/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../daemon/config.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../process/manager.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../interfaces.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -319,11 +240,11 @@ let config = ProcessConfig::builder()
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../process/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../daemon/config.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../process/manager.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../interfaces.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -354,6 +275,7 @@ let config = ProcessConfig::builder()
         <!-- Custom JS scripts -->
         <script src="../mermaid-eefea253.min.js"></script>
         <script src="../mermaid-init-ccf746f1.js"></script>
+        <script src="../smearor-85661409.js"></script>
 
 
 
