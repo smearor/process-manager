@@ -14,7 +14,7 @@ default = []
 async-graphql = ["dep:async-graphql"]
 cynic = []
 mcp = []
-zbus = []
+zbus = ["dep:zbus"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }
@@ -23,6 +23,7 @@ process-manager-socket = { workspace = true }
 serde = { workspace = true, features = ["rc"] }
 thiserror = { workspace = true }
 typed-builder = { workspace = true }
+zbus = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

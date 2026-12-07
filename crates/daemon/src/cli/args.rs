@@ -20,7 +20,13 @@ pub struct Args {
     #[arg(long, value_name = "port")]
     pub mcp_port: Option<u16>,
 
-    /// Log level filter (e.g. `debug`, `process_managerd=trace`);
+    /// Serve `io.smearor.ProcessManager1` on the session bus under NAME -
+    /// bare `--dbus` uses the default `io.smearor.ProcessManager`. A custom
+    /// name lets a second daemon instance coexist with the first.
+    #[arg(long, value_name = "NAME", num_args = 0..=1, default_missing_value = "io.smearor.ProcessManager")]
+    pub dbus: Option<String>,
+
+    /// Log level filter (e.g. `debug`, `process-managerd=trace`);
     /// defaults to `RUST_LOG` or `info`.
     #[arg(long, value_name = "filter")]
     pub log_level: Option<String>,

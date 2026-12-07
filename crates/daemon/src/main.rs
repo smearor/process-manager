@@ -28,8 +28,10 @@ use smearor_commons_daemon::sd_notify;
 use smearor_commons_daemon::wait_for_shutdown_and_stopping;
 use smearor_commons_xdg::AppDirs;
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
+use tokio::sync::Notify;
 use tracing::info;
 use tracing::warn;
 
@@ -90,16 +92,37 @@ async fn main() -> miette::Result<()> {
         remote_mutation: config.security.remote_mutation,
         allowed_commands: config.security.allowed_commands,
     };
-    tokio::spawn(serve(handle.clone(), graphql_addr, graphql_auth));
+    // Wakes this task when an interface served a remote `Shutdown` - the
+    // daemon then runs the same stop-all path a signal would trigger.
+    let remote_shutdown = Arc::new(Notify::new());
+    tokio::spawn(serve(handle.clone(), graphql_addr, graphql_auth, remote_shutdown.clone()));
+
+    // D-Bus is session-bus scoped - a missing bus (headless) must not
+    // kill the daemon, so a failed serve is logged, not propagated.
+    let dbus_handle = handle.clone();
+    let dbus_shutdown = remote_shutdown.clone();
+    let bus_name = cli.dbus.clone().unwrap_or_else(|| process_manager_dbus::BUS_NAME.to_string());
+    tokio::spawn(async move {
+        if let Err(error) = process_manager_dbus::serve(dbus_handle, &bus_name, dbus_shutdown).await {
+            warn!(%error, "D-Bus service failed");
+        }
+    });
     // Notifications are best-effort - a broken socket must not kill the daemon.
     if let Err(error) = sd_notify::ready() {
         warn!(%error, "sd_notify READY=1 failed");
     }
 
-    if let Err(error) = wait_for_shutdown_and_stopping().await {
-        warn!(%error, "shutdown wait failed - stopping anyway");
+    tokio::select! {
+        result = wait_for_shutdown_and_stopping() => {
+            if let Err(error) = result {
+                warn!(%error, "shutdown wait failed - stopping anyway");
+            }
+            info!("shutdown signal received");
+        }
+        _ = remote_shutdown.notified() => {
+            info!("remote shutdown requested via interface");
+        }
     }
-    info!("shutdown signal received");
 
     if handle.try_send_command(ControlCommand::Shutdown).is_err() {
         warn!("engine runtime already exited");

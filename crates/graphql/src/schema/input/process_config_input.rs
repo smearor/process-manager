@@ -1,11 +1,10 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::time::Duration;
 
 use async_graphql::InputObject;
 use async_graphql::Json;
 use process_manager_engine::ProcessConfig;
 use process_manager_model::KillSignal;
+use process_manager_model::StartProcessArgs;
 use process_manager_model::StdioConfig;
 
 /// Spawn parameters for `startProcess` - a subset of [`ProcessConfig`]
@@ -44,45 +43,22 @@ pub struct ProcessConfigInput {
 
 impl From<ProcessConfigInput> for ProcessConfig {
     fn from(input: ProcessConfigInput) -> Self {
-        // Build with engine defaults, then overlay the fields the client
-        // set - unset options keep the `ProcessConfig` builder defaults.
-        let mut config = ProcessConfig::builder().command(input.command).build();
-        if let Some(args) = input.args {
-            config.args = args;
-        }
-        if let Some(env) = input.env {
-            config.env = env.0;
-        }
-        if let Some(working_dir) = input.working_dir {
-            config.working_dir = Some(PathBuf::from(working_dir));
-        }
-        if let Some(shell) = input.shell {
-            config.shell = shell;
-        }
-        if let Some(forked) = input.forked {
-            config.forked = forked;
-        }
-        if let Some(terminate_on_exit) = input.terminate_on_exit {
-            config.terminate_on_exit = terminate_on_exit;
-        }
-        if let Some(kill_signal) = input.kill_signal {
-            config.kill_signal = kill_signal;
-        }
-        if let Some(timeout) = input.terminate_timeout_ms {
-            config.terminate_timeout = Duration::from_millis(timeout);
-        }
-        if let Some(restart_on_exit) = input.restart_on_exit {
-            config.restart_on_exit = restart_on_exit;
-        }
-        if let Some(stdin) = input.stdin {
-            config.stdin = stdin;
-        }
-        if let Some(stdout) = input.stdout {
-            config.stdout = stdout;
-        }
-        if let Some(stderr) = input.stderr {
-            config.stderr = stderr;
-        }
-        config
+        // Delegate to the shared wire-args conversion - `ProcessConfigInput`
+        // is the GraphQL shape of the model's `StartProcessArgs`.
+        ProcessConfig::from(StartProcessArgs {
+            command: input.command,
+            args: input.args,
+            env: input.env.map(|env| env.0),
+            working_dir: input.working_dir,
+            shell: input.shell,
+            forked: input.forked,
+            terminate_on_exit: input.terminate_on_exit,
+            kill_signal: input.kill_signal,
+            terminate_timeout_ms: input.terminate_timeout_ms,
+            restart_on_exit: input.restart_on_exit,
+            stdin: input.stdin,
+            stdout: input.stdout,
+            stderr: input.stderr,
+        })
     }
 }

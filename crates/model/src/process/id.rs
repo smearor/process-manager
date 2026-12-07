@@ -32,6 +32,13 @@ impl From<u64> for ProcessId {
     }
 }
 
+/// `ProcessId` crosses the D-Bus wire as a bare `u64` (`t`) - the
+/// newtype is wire-transparent.
+#[cfg(feature = "zbus")]
+impl zbus::Type for ProcessId {
+    const SIGNATURE: &'static zbus::Signature = <u64 as zbus::Type>::SIGNATURE;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

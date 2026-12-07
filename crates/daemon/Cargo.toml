@@ -12,6 +12,7 @@ rust-version.workspace = true
 [dependencies]
 clap = { workspace = true }
 miette = { workspace = true }
+process-manager-dbus = { workspace = true }
 process-manager-engine = { workspace = true }
 process-manager-graphql = { workspace = true }
 process-manager-runtime = { workspace = true }

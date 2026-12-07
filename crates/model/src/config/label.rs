@@ -79,6 +79,13 @@ impl PartialEq<String> for Label {
     }
 }
 
+/// `Label` crosses the D-Bus wire as a bare string (`s`) - the
+/// newtype is wire-transparent via `#[serde(transparent)]`.
+#[cfg(feature = "zbus")]
+impl zbus::Type for Label {
+    const SIGNATURE: &'static zbus::Signature = <String as zbus::Type>::SIGNATURE;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

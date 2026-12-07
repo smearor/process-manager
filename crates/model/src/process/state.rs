@@ -133,6 +133,13 @@ impl std::fmt::Display for ProcessState {
     }
 }
 
+/// `ProcessState` crosses the D-Bus wire as its serde variant name
+/// (`"Running"`, ...) - signature `s`.
+#[cfg(feature = "zbus")]
+impl zbus::Type for ProcessState {
+    const SIGNATURE: &'static zbus::Signature = <String as zbus::Type>::SIGNATURE;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

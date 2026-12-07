@@ -1,0 +1,63 @@
+//! `serve` - runs the D-Bus service on the session bus and forwards
+//! domain events as signals until the engine runtime stops.
+
+use crate::service::ProcessManagerService;
+use crate::service::signals::emit_lagged;
+use crate::service::signals::emit_signal;
+use process_manager_runtime::EngineHandle;
+use std::future::pending;
+use std::sync::Arc;
+use tokio::sync::Notify;
+use tokio::sync::broadcast::error::RecvError;
+use tracing::info;
+use tracing::warn;
+use zbus::connection;
+use zbus::object_server::SignalEmitter;
+
+/// Default well-known bus name of the daemon's D-Bus service - a
+/// `bus_name` override lets a second daemon instance coexist with the
+/// first.
+pub const BUS_NAME: &str = "io.smearor.ProcessManager";
+
+/// Object path of the process manager service.
+pub const OBJECT_PATH: &str = "/io/smearor/ProcessManager";
+
+/// Serves `io.smearor.ProcessManager1` on the session bus and forwards
+/// [`DomainEvent`](process_manager_model::DomainEvent)s from the runtime's
+/// broadcast channel as D-Bus signals.
+///
+/// `bus_name` is the well-known name to request on the session bus
+/// ([`BUS_NAME`] by default).
+///
+/// Returns when the connection builder fails (no session bus, name
+/// already owned); an engine shutdown only stops the signal forwarder -
+/// methods stay callable while the daemon lives.
+pub async fn serve(handle: EngineHandle, bus_name: &str, remote_shutdown: Arc<Notify>) -> zbus::Result<()> {
+    let connection = connection::Builder::session()
+        .name(bus_name)
+        .serve_at(OBJECT_PATH, ProcessManagerService::new(handle.clone(), remote_shutdown))
+        .build()
+        .await?;
+    info!(bus = bus_name, path = OBJECT_PATH, "D-Bus service listening");
+
+    let emitter = SignalEmitter::new(&connection, OBJECT_PATH)?;
+    let mut events = handle.subscribe();
+    loop {
+        match events.recv().await {
+            Ok(event) => emit_signal(&emitter, &event).await,
+            Err(RecvError::Lagged(skipped)) => {
+                warn!(skipped, "D-Bus signal forwarder lagged");
+                emit_lagged(&emitter, skipped).await;
+            }
+            Err(RecvError::Closed) => {
+                info!("event stream closed, stopping D-Bus signals");
+                break;
+            }
+        }
+    }
+
+    // Keep the connection alive after the event stream ends so methods
+    // stay callable.
+    pending::<()>().await;
+    Ok(())
+}

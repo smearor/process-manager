@@ -38,3 +38,10 @@ impl fmt::Display for ExitSignal {
 
 #[cfg(feature = "async-graphql")]
 async_graphql::scalar!(ExitSignal);
+
+/// `ExitSignal` crosses the D-Bus wire as a bare `i32` (`i`) - the
+/// newtype is wire-transparent.
+#[cfg(feature = "zbus")]
+impl zbus::Type for ExitSignal {
+    const SIGNATURE: &'static zbus::Signature = <i32 as zbus::Type>::SIGNATURE;
+}

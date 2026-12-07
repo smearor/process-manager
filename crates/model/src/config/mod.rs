@@ -5,6 +5,7 @@ mod label;
 mod process;
 mod restart_policy;
 mod restart_trigger;
+mod start_args;
 mod stdio;
 mod supervisor_strategy;
 
@@ -15,5 +16,6 @@ pub use process::ProcessConfig;
 pub use restart_policy::BackoffConfig;
 pub use restart_policy::RestartPolicy;
 pub use restart_trigger::RestartTrigger;
+pub use start_args::StartProcessArgs;
 pub use stdio::StdioConfig;
 pub use supervisor_strategy::SupervisorStrategy;

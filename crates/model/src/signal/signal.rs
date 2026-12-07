@@ -66,6 +66,13 @@ impl From<KillSignal> for Signal {
     }
 }
 
+/// `Signal` crosses the D-Bus wire as its serde variant name
+/// (`"SIGTERM"`, ...) - signature `s`.
+#[cfg(feature = "zbus")]
+impl zbus::Type for Signal {
+    const SIGNATURE: &'static zbus::Signature = <String as zbus::Type>::SIGNATURE;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

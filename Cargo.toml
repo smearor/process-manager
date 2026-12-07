@@ -14,6 +14,7 @@ homepage = "https://smearor.io/"
 rust-version = "1.98.0"
 
 [workspace.dependencies]
+process-manager-dbus = { path = "crates/dbus" }
 process-manager-engine = { path = "crates/engine" }
 process-manager-graphql = { path = "crates/graphql" }
 process-manager-model = { path = "crates/model" }
@@ -38,6 +39,7 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 toml = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+zbus = { version = "6.6", default-features = false, features = ["option-as-array"] }
 typed-builder = "0.23"
 which = "8.0"
 

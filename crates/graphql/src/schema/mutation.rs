@@ -7,6 +7,8 @@ use process_manager_model::Signal;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::ReplyReceiver;
+use std::sync::Arc;
+use tokio::sync::Notify;
 
 use crate::GraphqlError;
 use crate::auth::InterfaceAuth;
@@ -112,6 +114,7 @@ impl MutationRoot {
             .send_command(ControlCommand::Shutdown)
             .await
             .map_err(|_| GraphqlError::ChannelClosed.into_error())?;
+        ctx.data::<Arc<Notify>>()?.notify_one();
         Ok(true)
     }
 }

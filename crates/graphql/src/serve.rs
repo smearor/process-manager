@@ -1,5 +1,6 @@
 use std::io;
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 use async_graphql::Data;
 use async_graphql::http::ALL_WEBSOCKET_PROTOCOLS;
@@ -21,6 +22,7 @@ use axum::routing::get;
 use axum::routing::post_service;
 use process_manager_runtime::EngineHandle;
 use tokio::net::TcpListener;
+use tokio::sync::Notify;
 use tracing::info;
 
 use super::EngineSchema;
@@ -32,8 +34,12 @@ use super::SubscriptionRoot;
 
 /// Builds the engine schema with the runtime handle and the interface
 /// auth policy in its data.
-pub fn build_schema(handle: EngineHandle, auth: InterfaceAuth) -> EngineSchema {
-    EngineSchema::build(QueryRoot, MutationRoot, SubscriptionRoot).data(handle).data(auth).finish()
+pub fn build_schema(handle: EngineHandle, auth: InterfaceAuth, remote_shutdown: Arc<Notify>) -> EngineSchema {
+    EngineSchema::build(QueryRoot, MutationRoot, SubscriptionRoot)
+        .data(handle)
+        .data(auth)
+        .data(remote_shutdown)
+        .finish()
 }
 
 /// Serves the GraphQL endpoint bound to `addr`.
@@ -42,8 +48,8 @@ pub fn build_schema(handle: EngineHandle, auth: InterfaceAuth) -> EngineSchema {
 /// mutations behind the Bearer-token check, `GET /graphql` upgrades to
 /// `graphql-transport-ws` for subscriptions whose `connection_init`
 /// payload must carry `authToken`.
-pub async fn serve(handle: EngineHandle, addr: SocketAddr, auth: InterfaceAuth) -> io::Result<()> {
-    let schema = build_schema(handle, auth.clone());
+pub async fn serve(handle: EngineHandle, addr: SocketAddr, auth: InterfaceAuth, remote_shutdown: Arc<Notify>) -> io::Result<()> {
+    let schema = build_schema(handle, auth.clone(), remote_shutdown);
     let app = Router::new()
         .route("/", get(graphiql))
         .route(
@@ -133,7 +139,7 @@ mod tests {
     #[tokio::test]
     async fn processes_query_reads_the_snapshot() {
         let (mut runtime, handle) = test_runtime();
-        let schema = build_schema(handle, open_auth());
+        let schema = build_schema(handle, open_auth(), Arc::new(Notify::new()));
         runtime.pump();
 
         let result = schema.execute("{ processes { id label programName state } }").await;
@@ -145,7 +151,7 @@ mod tests {
     #[tokio::test]
     async fn start_process_mutation_reaches_the_control_channel() {
         let (mut runtime, handle) = test_runtime();
-        let schema = build_schema(handle, open_auth());
+        let schema = build_schema(handle, open_auth(), Arc::new(Notify::new()));
 
         let pending = tokio::spawn(async move {
             schema
@@ -162,7 +168,7 @@ mod tests {
     #[tokio::test]
     async fn stop_process_requires_exactly_one_selector() {
         let (_runtime, handle) = test_runtime();
-        let schema = build_schema(handle, open_auth());
+        let schema = build_schema(handle, open_auth(), Arc::new(Notify::new()));
         let result = schema.execute("mutation { stopProcess }").await;
         assert!(result.errors.iter().any(|e| e.message.contains("exactly one")), "errors: {:?}", result.errors);
         let result = schema.execute("mutation { stopProcess(id: 1, label: \"x\") }").await;
@@ -177,7 +183,7 @@ mod tests {
             remote_mutation: process_manager_runtime::RemoteMutationPolicy::Off,
             allowed_commands: HashSet::new(),
         };
-        let schema = build_schema(handle, auth);
+        let schema = build_schema(handle, auth, Arc::new(Notify::new()));
         let result = schema
             .execute(r#"mutation { startProcess(label: "a", input: { command: "/bin/true" }) }"#)
             .await;
@@ -201,7 +207,7 @@ mod tests {
             remote_mutation: process_manager_runtime::RemoteMutationPolicy::Allowlist,
             allowed_commands: HashSet::from(["mpvpaper".to_string()]),
         };
-        let schema = build_schema(handle, auth);
+        let schema = build_schema(handle, auth, Arc::new(Notify::new()));
         let result = schema.execute(r#"mutation { startProcess(label: "a", input: { command: "/bin/sh" }) }"#).await;
         let error = result.errors.iter().find(|e| e.message.contains("allowed_commands")).expect("allowlist error");
         let code = error.extensions.as_ref().and_then(|ext| ext.get("code"));
@@ -212,7 +218,7 @@ mod tests {
     async fn process_events_rejects_an_empty_kinds_filter() {
         use tokio_stream::StreamExt;
         let (_runtime, handle) = test_runtime();
-        let schema = build_schema(handle, open_auth());
+        let schema = build_schema(handle, open_auth(), Arc::new(Notify::new()));
         let mut stream = schema.execute_stream("subscription { processEvents(kinds: []) { kind } }");
         let response = tokio::time::timeout(Duration::from_secs(2), stream.next())
             .await

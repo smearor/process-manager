@@ -58,3 +58,11 @@ impl From<&ProcessInfo> for ProcessEventData {
         }
     }
 }
+
+/// D-Bus signature of [`ProcessEventData`] - the struct fields in
+/// declaration order; `Option` fields are arrays under the workspace's
+/// `option-as-array` zbus feature.
+#[cfg(feature = "zbus")]
+impl zbus::Type for ProcessEventData {
+    const SIGNATURE: &'static zbus::Signature = &zbus::signature!("(tusssaiaias)");
+}
