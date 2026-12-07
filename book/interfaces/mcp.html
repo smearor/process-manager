@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-043a4ba2.js";
+            window.path_to_searchindex_js = "../searchindex-b718b193.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-2a5b3b06.js"></script>
@@ -194,6 +194,12 @@ resource notifications without writing a GraphQL client.</p>
 </tbody>
 </table>
 </div>
+<p>The HTTP transport enforces a <code>Host</code>-header allowlist (DNS-rebinding
+protection): loopback names and the bound address always pass. Binding
+<code>mcp_listen</code> to a network address is not enough — remote clients dial a
+non-loopback host, which is rejected with <code>403</code> unless listed in
+<code>interfaces.mcp_allowed_hosts</code> (<code>"host"</code> matches any port, <code>"host:port"</code>
+is exact).</p>
 <h2 id="tools"><a class="header" href="#tools">Tools</a></h2>
 <p>Tools mirror the command surface in snake_case, with <code>schemars</code>-derived
 input schemas on the model types:</p>
