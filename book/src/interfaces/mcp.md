@@ -11,6 +11,13 @@ resource notifications without writing a GraphQL client.
 | streamable HTTP (`/mcp`) | `--mcp-listen` / `interfaces.mcp_listen` (default `127.0.0.1:7090`) — `Authorization: Bearer` like GraphQL |
 | stdio | `process-managerd --mcp-stdio` — the host spawns the daemon itself; no token, tracing moves to stderr, client disconnect shuts the daemon down |
 
+The HTTP transport enforces a `Host`-header allowlist (DNS-rebinding
+protection): loopback names and the bound address always pass. Binding
+`mcp_listen` to a network address is not enough — remote clients dial a
+non-loopback host, which is rejected with `403` unless listed in
+`interfaces.mcp_allowed_hosts` (`"host"` matches any port, `"host:port"`
+is exact).
+
 ## Tools
 
 Tools mirror the command surface in snake_case, with `schemars`-derived

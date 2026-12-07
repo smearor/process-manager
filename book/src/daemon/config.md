@@ -11,6 +11,11 @@ error; a parse error always fails loudly.
 graphql_listen = "127.0.0.1:7080"
 # MCP streamable-HTTP listen address.
 mcp_listen = "127.0.0.1:7090"
+# Extra Host header values the MCP endpoint accepts (DNS-rebinding
+# guard). Needed when mcp_listen is network-reachable: remote clients
+# send the address they dialed (e.g. "192.168.178.81" or
+# "smearor.local:7090") - "host" matches any port, "host:port" is exact.
+# mcp_allowed_hosts = ["192.168.178.81", "smearor.local"]
 
 [limits]
 # Maximum number of managed processes (unset = unlimited).

@@ -129,10 +129,11 @@ async fn main() -> miette::Result<()> {
         });
 
         let mcp_addr = config.interfaces.mcp_listen;
+        let mcp_allowed_hosts = config.interfaces.mcp_allowed_hosts;
         let mcp_handle = handle.clone();
         let mcp_auth = interface_auth.clone();
         tokio::spawn(async move {
-            if let Err(error) = process_manager_mcp::serve_http(mcp_handle, mcp_addr, mcp_auth).await {
+            if let Err(error) = process_manager_mcp::serve_http(mcp_handle, mcp_addr, mcp_auth, mcp_allowed_hosts).await {
                 warn!(%error, "MCP HTTP server failed");
             }
         });

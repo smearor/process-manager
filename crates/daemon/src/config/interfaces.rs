@@ -16,7 +16,7 @@ pub const DEFAULT_MCP_PORT: u16 = 7090;
 /// loopback only; a `0.0.0.0` address exposes the interface to the
 /// network - it stays protected by the bearer token / remote-mutation
 /// policy in `security`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct InterfacesConfig {
     /// GraphQL HTTP/WS listen address (`http://ADDR/graphql`,
@@ -25,6 +25,15 @@ pub struct InterfacesConfig {
 
     /// MCP streamable-HTTP listen address.
     pub mcp_listen: SocketAddr,
+
+    /// Extra `Host` header values the MCP endpoint accepts - the rmcp
+    /// transport rejects non-loopback hosts as a DNS-rebinding guard.
+    ///
+    /// When `mcp_listen` is network-reachable, remote clients send the
+    /// address they dialed (e.g. `Host: 192.168.178.81:7090`) which would
+    /// otherwise be refused. Entries accept `host` (matches any port) or
+    /// `host:port`; loopback and the bound address are always allowed.
+    pub mcp_allowed_hosts: Vec<String>,
 }
 
 impl Default for InterfacesConfig {
@@ -32,6 +41,7 @@ impl Default for InterfacesConfig {
         Self {
             graphql_listen: SocketAddr::from(([127, 0, 0, 1], DEFAULT_GRAPHQL_PORT)),
             mcp_listen: SocketAddr::from(([127, 0, 0, 1], DEFAULT_MCP_PORT)),
+            mcp_allowed_hosts: Vec::new(),
         }
     }
 }

@@ -82,6 +82,7 @@ mod tests {
             r#"
 [interfaces]
 graphql_listen = "0.0.0.0:8080"
+mcp_allowed_hosts = ["192.168.178.81", "smearor.local:7090"]
 
 [limits]
 max_processes = 5
@@ -93,6 +94,7 @@ remote_mutation = "off"
         .unwrap();
         assert_eq!(config.interfaces.graphql_listen, "0.0.0.0:8080".parse::<std::net::SocketAddr>().unwrap());
         assert_eq!(config.interfaces.mcp_listen, "127.0.0.1:7090".parse::<std::net::SocketAddr>().unwrap());
+        assert_eq!(config.interfaces.mcp_allowed_hosts, vec!["192.168.178.81".to_string(), "smearor.local:7090".to_string()]);
         assert_eq!(config.limits.max_processes, Some(5));
         assert_eq!(config.security.remote_mutation, RemoteMutationPolicy::Off);
     }

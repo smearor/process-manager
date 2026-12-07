@@ -38,16 +38,22 @@ pub async fn serve_stdio(handle: EngineHandle, auth: InterfaceAuth) -> io::Resul
 
 /// Serves the MCP streamable-HTTP endpoint on `/mcp` behind the
 /// `Authorization: Bearer` check.
-pub async fn serve_http(handle: EngineHandle, addr: SocketAddr, auth: InterfaceAuth) -> io::Result<()> {
+///
+/// `extra_allowed_hosts` extends the Host-header allowlist (the rmcp
+/// DNS-rebinding guard) beyond loopback and the bound address - remote
+/// clients dialing e.g. `192.168.178.81:7090` otherwise get `403`. Entries
+/// accept `host` (any port) or `host:port`.
+pub async fn serve_http(handle: EngineHandle, addr: SocketAddr, auth: InterfaceAuth, extra_allowed_hosts: Vec<String>) -> io::Result<()> {
     // The default host allowlist is localhost-only - the bound address
     // must be allowed explicitly (both `host` and `host:port` forms).
-    let allowed_hosts = [
+    let mut allowed_hosts = vec![
         "localhost".to_string(),
         "127.0.0.1".to_string(),
         "::1".to_string(),
         addr.ip().to_string(),
         addr.to_string(),
     ];
+    allowed_hosts.extend(extra_allowed_hosts);
     let mcp_auth = auth.clone();
     let service = StreamableHttpService::new(
         move || Ok(ProcessManagerMcp::new(handle.clone(), auth.clone())),
