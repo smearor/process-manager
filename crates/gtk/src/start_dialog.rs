@@ -2,9 +2,15 @@
 //! (`.desktop` entries merged with the daemon's allowlist) plus
 //! free-form fields for command, arguments, environment and label.
 
+use adw::Dialog;
+use adw::EntryRow;
+use adw::HeaderBar;
+use adw::PreferencesGroup;
+use adw::ToolbarView;
 use adw::prelude::*;
-use adw::{Dialog, EntryRow, HeaderBar, PreferencesGroup, ToolbarView};
 use async_channel::Sender;
+use gtk4::Align;
+use gtk4::Box;
 use gtk4::Button;
 use gtk4::Image;
 use gtk4::Label as GtkLabel;
@@ -13,9 +19,10 @@ use gtk4::ListBoxRow;
 use gtk4::Orientation;
 use gtk4::ScrolledWindow;
 use gtk4::SearchEntry;
+use gtk4::SelectionMode;
+use gtk4::Widget;
 use gtk4::gio::ListStore;
 use gtk4::glib::BoxedAnyObject;
-use gtk4::{Align, Box, SelectionMode, Widget};
 use i18n_embed_fl::fl;
 use process_manager_model::Label;
 use process_manager_model::StartProcessArgs;
