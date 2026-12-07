@@ -1,0 +1,117 @@
+use async_graphql::Context;
+use async_graphql::Object;
+use async_graphql::Result;
+use process_manager_model::Label;
+use process_manager_model::ProcessId;
+use process_manager_model::Signal;
+use process_manager_runtime::ControlCommand;
+use process_manager_runtime::EngineHandle;
+use process_manager_runtime::ReplyReceiver;
+
+use crate::GraphqlError;
+use crate::auth::InterfaceAuth;
+use crate::schema::input::ProcessConfigInput;
+
+/// Control operations forwarded to the engine runtime.
+///
+/// Every mutation first passes the [`InterfaceAuth`] policy check
+/// (`security.remote_mutation`), then dispatches a [`ControlCommand`]
+/// whose reply oneshot resolves the mutation result.
+pub struct MutationRoot;
+
+/// Sends `command` over the control channel and awaits the reply
+/// oneshot; channel and reply failures surface as GraphQL errors.
+async fn dispatch<T, E: std::fmt::Display>(ctx: &Context<'_>, command: ControlCommand, reply: ReplyReceiver<T, E>) -> Result<T> {
+    ctx.data::<EngineHandle>()?
+        .send_command(command)
+        .await
+        .map_err(|_| GraphqlError::ChannelClosed.into_error())?;
+    reply
+        .await
+        .map_err(|_| GraphqlError::ReplyDropped.into_error())?
+        .map_err(|error| GraphqlError::EngineRejected(error.to_string()).into_error())
+}
+
+#[Object]
+impl MutationRoot {
+    /// Spawns a process under `label` with the given configuration and
+    /// returns its `ProcessId`. Under `security.remote_mutation =
+    /// "allowlist"`, `input.command` must be declared in
+    /// `security.allowed_commands`.
+    async fn start_process(&self, ctx: &Context<'_>, label: Label, input: ProcessConfigInput) -> Result<ProcessId> {
+        let auth = ctx.data::<InterfaceAuth>()?;
+        auth.check_mutation().map_err(GraphqlError::into_error)?;
+        auth.check_command_allowed(&input.command).map_err(GraphqlError::into_error)?;
+        let (command, reply) = ControlCommand::start(label, input.into());
+        dispatch(ctx, command, reply).await
+    }
+
+    /// Stops the selected process(es) - signals, waits, escalates.
+    async fn stop_process(&self, ctx: &Context<'_>, id: Option<ProcessId>, label: Option<Label>) -> Result<bool> {
+        ctx.data::<InterfaceAuth>()?.check_mutation().map_err(GraphqlError::into_error)?;
+        if id.is_some() && label.is_some() {
+            return Err(GraphqlError::SelectorRequired.into_error());
+        }
+        match id {
+            Some(id) => {
+                let (command, reply) = ControlCommand::stop(id);
+                dispatch(ctx, command, reply).await?;
+            }
+            None => {
+                let (command, reply) = ControlCommand::stop_label(label.ok_or_else(|| GraphqlError::SelectorRequired.into_error())?);
+                dispatch(ctx, command, reply).await?;
+            }
+        }
+        Ok(true)
+    }
+
+    /// Restarts the selected process(es), returning the new
+    /// `ProcessId`(s).
+    async fn restart_process(&self, ctx: &Context<'_>, id: Option<ProcessId>, label: Option<Label>) -> Result<Vec<ProcessId>> {
+        ctx.data::<InterfaceAuth>()?.check_mutation().map_err(GraphqlError::into_error)?;
+        if id.is_some() && label.is_some() {
+            return Err(GraphqlError::SelectorRequired.into_error());
+        }
+        match id {
+            Some(id) => {
+                let (command, reply) = ControlCommand::restart(id);
+                Ok(vec![dispatch(ctx, command, reply).await?])
+            }
+            None => {
+                let (command, reply) = ControlCommand::restart_label(label.ok_or_else(|| GraphqlError::SelectorRequired.into_error())?);
+                dispatch(ctx, command, reply).await
+            }
+        }
+    }
+
+    /// Delivers `signal` to the selected process(es); emits a
+    /// `SIGNAL_SENT` event per process.
+    async fn send_signal(&self, ctx: &Context<'_>, signal: Signal, id: Option<ProcessId>, label: Option<Label>) -> Result<bool> {
+        ctx.data::<InterfaceAuth>()?.check_mutation().map_err(GraphqlError::into_error)?;
+        if id.is_some() && label.is_some() {
+            return Err(GraphqlError::SelectorRequired.into_error());
+        }
+        match id {
+            Some(id) => {
+                let (command, reply) = ControlCommand::send_signal(id, signal);
+                dispatch(ctx, command, reply).await?;
+            }
+            None => {
+                let (command, reply) = ControlCommand::send_signal_label(label.ok_or_else(|| GraphqlError::SelectorRequired.into_error())?, signal);
+                dispatch(ctx, command, reply).await?;
+            }
+        }
+        Ok(true)
+    }
+
+    /// Shuts the engine runtime down - the daemon then stops all
+    /// managed processes and exits.
+    async fn shutdown(&self, ctx: &Context<'_>) -> Result<bool> {
+        ctx.data::<InterfaceAuth>()?.check_mutation().map_err(GraphqlError::into_error)?;
+        ctx.data::<EngineHandle>()?
+            .send_command(ControlCommand::Shutdown)
+            .await
+            .map_err(|_| GraphqlError::ChannelClosed.into_error())?;
+        Ok(true)
+    }
+}

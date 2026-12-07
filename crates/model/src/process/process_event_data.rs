@@ -14,6 +14,7 @@ use serde::Serialize;
 /// transition (`exit_code`, `exit_signal`, `signal`) are `None` when the
 /// event does not produce them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::SimpleObject))]
 #[must_use]
 pub struct ProcessEventData {
     /// The ID of the process this event belongs to.

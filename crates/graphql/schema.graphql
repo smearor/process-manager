@@ -1,0 +1,507 @@
+"""
+The kind of a [`crate::process::DomainEvent`].
+
+Unit enum mirroring the `DomainEvent` variants - lets interface
+consumers filter the broadcast stream by event kind without matching
+on the payload.
+"""
+enum EventKind {
+	"""
+	A process was spawned.
+	"""
+	SPAWNED
+	"""
+	A process reached the `Running` state.
+	"""
+	RUNNING
+	"""
+	A process exited cleanly.
+	"""
+	STOPPED
+	"""
+	A process exited with a non-zero exit code or by signal.
+	"""
+	CRASHED
+	"""
+	A process was restarted.
+	"""
+	RESTARTED
+	"""
+	A process reached the terminal `Failed` state.
+	"""
+	FAILED
+	"""
+	A signal was delivered to a process.
+	"""
+	SIGNAL_SENT
+	"""
+	A health check reported a process as failed.
+	"""
+	HEALTH_CHECK_FAILED
+	"""
+	Synthetic kind emitted by interfaces when the broadcast stream
+	lagged - never produced by the engine itself.
+	"""
+	LAGGED
+}
+
+scalar ExitCode
+
+scalar ExitSignal
+
+"""
+A scalar that can represent any JSON value.
+"""
+scalar JSON
+
+"""
+Signal used for process termination.
+
+Restricted to `SIGTERM` and `SIGKILL` - the only signals that make sense
+for the `stop()` path. Use [`crate::Signal`] for general-purpose signaling
+via `send_signal()`.
+
+Made framework-agnostic - the conversion to `nix::sys::signal::Signal`
+is internal. This allows the type to be used without importing `nix`
+in consumer crates.
+"""
+enum KillSignal {
+	"""
+	Send `SIGTERM` - allows the process to clean up gracefully.
+	"""
+	SIGTERM
+	"""
+	Send `SIGKILL` - immediate termination, no cleanup possible.
+	"""
+	SIGKILL
+}
+
+scalar Label
+
+type MutationRoot {
+	"""
+	Spawns a process under `label` with the given configuration and
+	returns its `ProcessId`. Under `security.remote_mutation =
+	"allowlist"`, `input.command` must be declared in
+	`security.allowed_commands`.
+	"""
+	startProcess(label: Label!, input: ProcessConfigInput!): ProcessId!
+	"""
+	Stops the selected process(es) - signals, waits, escalates.
+	"""
+	stopProcess(id: ProcessId, label: Label): Boolean!
+	"""
+	Restarts the selected process(es), returning the new
+	`ProcessId`(s).
+	"""
+	restartProcess(id: ProcessId, label: Label): [ProcessId!]!
+	"""
+	Delivers `signal` to the selected process(es); emits a
+	`SIGNAL_SENT` event per process.
+	"""
+	sendSignal(signal: Signal!, id: ProcessId, label: Label): Boolean!
+	"""
+	Shuts the engine runtime down - the daemon then stops all
+	managed processes and exits.
+	"""
+	shutdown: Boolean!
+}
+
+"""
+A lightweight snapshot of a managed process.
+
+Contains metadata only - no `Child` handle. Returned by inspection methods
+like `get_by_label()`. Cannot be used for `is_running()`, `wait()`, or
+signal operations; use `stop()` / `stop_label()` for process control.
+"""
+type Process {
+	"""
+	Unique identifier assigned by the `ProcessManager`.
+	"""
+	id: ProcessId!
+	"""
+	The PID of the child process.
+	"""
+	pid: Int!
+	"""
+	The program name (for error reporting).
+	"""
+	programName: String!
+	"""
+	The label under which this process was started (for grouped operations).
+	"""
+	label: Label!
+	"""
+	Whether to terminate this process when the `ProcessManager` is dropped.
+	"""
+	terminateOnExit: Boolean!
+	"""
+	The current lifecycle state of this process.
+	
+	This is a snapshot taken at the time of the `ProcessInfo` creation.
+	It may be stale if the process has since changed state.
+	"""
+	state: ProcessState!
+	"""
+	The spawn sequence number of this process.
+	
+	Used by `RestForOne` strategy to determine start order.
+	"""
+	spawnSequence: SpawnSequence!
+	"""
+	The configuration the process was spawned with, as JSON.
+	"""
+	config: JSON!
+}
+
+"""
+Spawn parameters for `startProcess` - a subset of [`ProcessConfig`]
+covering the fields a remote client can meaningfully set; socket
+wiring, supervisor strategies and dependencies stay config-file
+territory and take the engine defaults.
+"""
+input ProcessConfigInput {
+	"""
+	The program to spawn (PATH-resolved or absolute).
+	"""
+	command: String!
+	"""
+	Command-line arguments.
+	"""
+	args: [String!]
+	"""
+	Extra environment variables as a JSON object.
+	"""
+	env: JSON
+	"""
+	Working directory for the child.
+	"""
+	workingDir: String
+	"""
+	Spawn through the system shell.
+	"""
+	shell: Boolean
+	"""
+	Double-fork so the process outlives the manager (daemon mode).
+	"""
+	forked: Boolean
+	"""
+	Terminate the process when the owning consumer exits.
+	"""
+	terminateOnExit: Boolean
+	"""
+	Signal used for graceful termination (default `SIGTERM`).
+	"""
+	killSignal: KillSignal
+	"""
+	Grace period in milliseconds before escalating to `SIGKILL`.
+	"""
+	terminateTimeoutMs: Int
+	"""
+	Restart the process automatically when it exits.
+	"""
+	restartOnExit: Boolean
+	"""
+	stdin wiring (default `INHERIT`).
+	"""
+	stdin: StdioConfig
+	"""
+	stdout wiring (default `PIPED`).
+	"""
+	stdout: StdioConfig
+	"""
+	stderr wiring (default `PIPED`).
+	"""
+	stderr: StdioConfig
+}
+
+"""
+A domain event on the `processEvents` subscription stream.
+
+Regular events carry [`ProcessEventData`] in `data`; the synthetic
+`LAGGED` event reports `skipped` instead and signals the subscriber
+to re-read the `processes` snapshot - it is emitted when the
+broadcast channel dropped events faster than the stream consumed them.
+"""
+type ProcessEvent {
+	"""
+	The domain event kind; `LAGGED` is synthetic and never emitted by
+	the engine itself.
+	"""
+	kind: EventKind!
+	"""
+	Number of dropped events - set only on `LAGGED`.
+	"""
+	skipped: Int
+	"""
+	The process context; `null` on `LAGGED`.
+	"""
+	data: ProcessEventData
+}
+
+"""
+Process context carried by every [`crate::process::DomainEvent`].
+
+A uniform payload for all event kinds; the fields specific to a
+transition (`exit_code`, `exit_signal`, `signal`) are `None` when the
+event does not produce them.
+"""
+type ProcessEventData {
+	"""
+	The ID of the process this event belongs to.
+	"""
+	id: ProcessId!
+	"""
+	The PID of the process (`0` if it never spawned).
+	"""
+	pid: Int!
+	"""
+	The label under which the process runs.
+	"""
+	label: Label!
+	"""
+	The program name of the process.
+	"""
+	programName: String!
+	"""
+	The lifecycle state at the time of the event.
+	"""
+	state: ProcessState!
+	"""
+	The exit code for exit events (`Stopped`, `Crashed`), `None` otherwise.
+	"""
+	exitCode: ExitCode
+	"""
+	The signal number that terminated the process for exit events,
+	`None` otherwise.
+	"""
+	exitSignal: ExitSignal
+	"""
+	The signal delivered by a `SendSignal` command (`SignalSent` events
+	only), `None` otherwise.
+	"""
+	signal: Signal
+}
+
+scalar ProcessId
+
+"""
+The lifecycle state of a managed process.
+
+Replaces the binary `is_running() -> bool` with an explicit state machine,
+enabling consumers to make more precise decisions based on what phase the
+process is in.
+
+# State transitions
+
+```text
+Starting ──► Running ──► Stopping ──► Stopped
+│              ╰──► Crashed
+│
+╰──► Crashed (exited unexpectedly)
+
+Crashed ──► Restarting (backoff wait, no OS handle) ──► Starting ──► Running
+Stopped ──► Restarting (if restart_trigger = Always) ──► Starting ──► Running
+
+Waiting ──► Starting (all deps Running)
+Waiting ──► Failed (dependency timeout or terminal dependency)
+Waiting ──► Stopped (stop() called while Waiting)
+
+Restarting can be cancelled by:
+- manual stop() → process removed (no event, no signal)
+- manual restart() → backoff cancelled, spawn immediately
+- rate limit exceeded → Failed
+- spawn failure during restart → Failed
+
+(spawn failure) ──► Failed
+(force-kill failure) ──► Failed
+(rate limit exceeded) ──► Failed
+(spawn failure during automatic restart) ──► Failed
+```
+"""
+enum ProcessState {
+	"""
+	The process is being spawned and has not yet been confirmed running.
+	
+	This is a transient state set between `spawn()` and insertion into the
+	manager. In practice it is very brief since `start()` is synchronous.
+	"""
+	STARTING
+	"""
+	The process is alive and running.
+	
+	Confirmed via non-blocking `try_wait()` returning `Ok(None)`.
+	"""
+	RUNNING
+	"""
+	A stop signal has been sent and the manager is waiting for exit.
+	
+	Set when `stop()` / `stop_many()` sends the kill signal. The process
+	transitions to `Stopped` (or `Crashed` if it exits with an error)
+	once `try_wait()` confirms exit.
+	"""
+	STOPPING
+	"""
+	The process has exited normally.
+	
+	The exit status indicates success (exit code 0), or the process was
+	stopped by the manager and exited within the grace period.
+	"""
+	STOPPED
+	"""
+	The process exited unexpectedly with a non-zero exit code or signal.
+	
+	Detected by the reaper or `try_wait()` when the exit status indicates
+	failure.
+	"""
+	CRASHED
+	"""
+	A restart is in progress - the process is in backoff wait.
+	
+	Set by the reaper when an automatic restart is triggered and the
+	backoff delay has not yet elapsed. The OS child handle is `None`
+	(resources released). `send_signal()` returns an error in this state.
+	`stop()` cancels the backoff and removes the process without
+	emitting an event. `restart()` cancels the backoff and spawns
+	immediately.
+	"""
+	RESTARTING
+	"""
+	The process failed to start, could not be killed, or exhausted restarts.
+	
+	Set when `spawn()` fails (the process is not stored in the manager),
+	when `force_kill()` fails and the process is re-inserted for tracking,
+	when the restart rate limit is exceeded (`max_restarts` reached), or
+	when `spawn()` fails during an automatic restart in the reaper.
+	"""
+	FAILED
+	"""
+	The process is queued but waiting for dependencies to become `Running`.
+	
+	Set by `start()` when `depends_on` is non-empty and one or more
+	dependencies are not yet `Running`. The process transitions to
+	`Starting` once all dependencies are `Running`, or to `Failed` if
+	a dependency enters a terminal state (`Failed` or permanently
+	`Stopped` without `restart_on_exit`) or the dependency timeout
+	expires.
+	
+	`is_alive()` returns `true` for `Waiting` - the process is
+	logically pending, not terminated.
+	"""
+	WAITING
+}
+
+type QueryRoot {
+	"""
+	All managed processes with their current state.
+	"""
+	processes: [Process!]!
+	"""
+	Processes matching `id` or `label` - exactly one selector is
+	required; a label can match several processes.
+	"""
+	process(id: ProcessId, label: Label): [Process!]!
+}
+
+"""
+Unix signals that can be sent to a managed process.
+
+Broader than [`crate::KillSignal`] (which is only `SIGTERM`/`SIGKILL`),
+this enum covers common signals for general process control: reloading
+configs, interrupting, pausing, resuming, user-defined signals, etc.
+"""
+enum Signal {
+	"""
+	`SIGHUP` - hang up, often used to reload configuration.
+	"""
+	SIGHUP
+	"""
+	`SIGINT` - interrupt (Ctrl+C).
+	"""
+	SIGINT
+	"""
+	`SIGQUIT` - quit with core dump.
+	"""
+	SIGQUIT
+	"""
+	`SIGTERM` - graceful termination request.
+	"""
+	SIGTERM
+	"""
+	`SIGKILL` - immediate forced termination, cannot be caught.
+	"""
+	SIGKILL
+	"""
+	`SIGUSR1` - user-defined signal 1.
+	"""
+	SIGUSR_1
+	"""
+	`SIGUSR2` - user-defined signal 2.
+	"""
+	SIGUSR_2
+	"""
+	`SIGWINCH` - window size change.
+	"""
+	SIGWINCH
+	"""
+	`SIGSTOP` - pause execution, cannot be caught.
+	"""
+	SIGSTOP
+	"""
+	`SIGCONT` - resume execution after `SIGSTOP`.
+	"""
+	SIGCONT
+	"""
+	`SIGALRM` - timer alarm.
+	"""
+	SIGALRM
+}
+
+scalar SpawnSequence
+
+"""
+Configuration for a child process's standard streams.
+
+Replaces hardcoded `Stdio` choices with a serializable enum.
+Each variant maps to a `std::process::Stdio` configuration when
+spawning a child process.
+"""
+enum StdioConfig {
+	"""
+	Inherit from the parent process.
+	"""
+	INHERIT
+	"""
+	Discard output (connect to `/dev/null`).
+	"""
+	NULL
+	"""
+	Pipe output for reading by the parent. When used with stdout/stderr,
+	the `ProcessManager` spawns reader threads that log to `tracing`.
+	"""
+	PIPED
+}
+
+type SubscriptionRoot {
+	"""
+	Domain events for managed processes. `kinds` narrows to specific
+	`EventKind`s (omitted = all kinds, empty list rejected); `label`
+	narrows to one process group.
+	"""
+	processEvents(kinds: [EventKind!], label: Label): ProcessEvent!
+}
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+schema {
+	query: QueryRoot
+	mutation: MutationRoot
+	subscription: SubscriptionRoot
+}
+

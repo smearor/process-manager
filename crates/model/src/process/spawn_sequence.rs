@@ -34,3 +34,6 @@ impl fmt::Display for SpawnSequence {
         write!(f, "{}", self.0)
     }
 }
+
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(SpawnSequence);

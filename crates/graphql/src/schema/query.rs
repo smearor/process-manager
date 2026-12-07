@@ -1,0 +1,33 @@
+use async_graphql::Context;
+use async_graphql::Object;
+use async_graphql::Result;
+use process_manager_model::Label;
+use process_manager_model::ProcessId;
+use process_manager_model::ProcessInfo;
+use process_manager_runtime::EngineHandle;
+
+use crate::GraphqlError;
+
+/// Read access to the managed process state.
+pub struct QueryRoot;
+
+#[Object]
+impl QueryRoot {
+    /// All managed processes with their current state.
+    async fn processes(&self, ctx: &Context<'_>) -> Result<Vec<ProcessInfo>> {
+        let handle = ctx.data::<EngineHandle>()?;
+        Ok(handle.snapshot().state.clone())
+    }
+
+    /// Processes matching `id` or `label` - exactly one selector is
+    /// required; a label can match several processes.
+    async fn process(&self, ctx: &Context<'_>, id: Option<ProcessId>, label: Option<Label>) -> Result<Vec<ProcessInfo>> {
+        let handle = ctx.data::<EngineHandle>()?;
+        let processes = &handle.snapshot().state;
+        match (id, label) {
+            (Some(id), None) => Ok(processes.iter().filter(|info| info.id == id).cloned().collect()),
+            (None, Some(label)) => Ok(processes.iter().filter(|info| info.label == label).cloned().collect()),
+            _ => Err(GraphqlError::SelectorRequired.into_error()),
+        }
+    }
+}

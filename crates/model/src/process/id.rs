@@ -57,3 +57,6 @@ mod tests {
         assert_ne!(a, c);
     }
 }
+
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(ProcessId);

@@ -16,6 +16,8 @@ use crate::config::DaemonConfig;
 use clap::Parser;
 use miette::IntoDiagnostic;
 use miette::miette;
+use process_manager_graphql::InterfaceAuth;
+use process_manager_graphql::serve;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineRuntime;
 use process_manager_runtime::RuntimeLoop;
@@ -25,6 +27,7 @@ use smearor_commons_daemon::init_tracing;
 use smearor_commons_daemon::sd_notify;
 use smearor_commons_daemon::wait_for_shutdown_and_stopping;
 use smearor_commons_xdg::AppDirs;
+use std::net::SocketAddr;
 use std::thread;
 use std::time::Duration;
 use tracing::info;
@@ -62,10 +65,17 @@ async fn main() -> miette::Result<()> {
         config.interfaces.graphql_port, config.interfaces.mcp_port, config.security.remote_mutation, config.limits.max_processes
     );
 
-    match AuthToken::path(&dirs) {
-        Some(path) => AuthToken::generate().and_then(|token| token.write(&path)).into_diagnostic()?,
-        None => warn!("$XDG_RUNTIME_DIR is not set - no auth token written; token-authenticated interfaces will reject clients"),
-    }
+    let auth_token = if config.security.auth.enabled {
+        let token = AuthToken::generate().into_diagnostic()?;
+        match AuthToken::path(&dirs) {
+            Some(path) => token.write(&path).into_diagnostic()?,
+            None => warn!("$XDG_RUNTIME_DIR is not set - no auth token written; interface clients cannot read the credential"),
+        }
+        Some(token)
+    } else {
+        info!("interface auth disabled (security.auth.enabled = false)");
+        None
+    };
 
     let (mut runtime, handle) = EngineRuntime::with_reaper(REAPER_INTERVAL).into_diagnostic()?;
     let runtime_thread = thread::spawn(move || {
@@ -73,6 +83,14 @@ async fn main() -> miette::Result<()> {
         runtime
     });
     info!("engine runtime started");
+
+    let graphql_addr = SocketAddr::from(([127, 0, 0, 1], config.interfaces.graphql_port));
+    let graphql_auth = InterfaceAuth {
+        token: auth_token,
+        remote_mutation: config.security.remote_mutation,
+        allowed_commands: config.security.allowed_commands,
+    };
+    tokio::spawn(serve(handle.clone(), graphql_addr, graphql_auth));
     // Notifications are best-effort - a broken socket must not kill the daemon.
     if let Err(error) = sd_notify::ready() {
         warn!(%error, "sd_notify READY=1 failed");

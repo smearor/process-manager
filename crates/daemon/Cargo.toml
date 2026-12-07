@@ -13,6 +13,7 @@ rust-version.workspace = true
 clap = { workspace = true }
 miette = { workspace = true }
 process-manager-engine = { workspace = true }
+process-manager-graphql = { workspace = true }
 process-manager-runtime = { workspace = true }
 serde = { workspace = true }
 smearor-commons-daemon = { workspace = true, features = ["tokio", "tracing-subscriber"] }

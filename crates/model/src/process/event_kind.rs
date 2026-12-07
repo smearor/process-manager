@@ -7,6 +7,7 @@ use serde::Serialize;
 /// consumers filter the broadcast stream by event kind without matching
 /// on the payload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 pub enum EventKind {
     /// A process was spawned.
     Spawned,
@@ -24,4 +25,7 @@ pub enum EventKind {
     SignalSent,
     /// A health check reported a process as failed.
     HealthCheckFailed,
+    /// Synthetic kind emitted by interfaces when the broadcast stream
+    /// lagged - never produced by the engine itself.
+    Lagged,
 }

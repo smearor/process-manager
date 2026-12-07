@@ -13,6 +13,7 @@ use std::sync::Arc;
 /// like `get_by_label()`. Cannot be used for `is_running()`, `wait()`, or
 /// signal operations; use `stop()` / `stop_label()` for process control.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::SimpleObject), graphql(complex, name = "Process"))]
 #[must_use]
 pub struct ProcessInfo {
     /// Unique identifier assigned by the `ProcessManager`.
@@ -31,6 +32,7 @@ pub struct ProcessInfo {
     pub terminate_on_exit: bool,
 
     /// The configuration this process was started with.
+    #[cfg_attr(feature = "async-graphql", graphql(skip))]
     pub config: Arc<ProcessConfig>,
 
     /// The current lifecycle state of this process.
@@ -43,4 +45,16 @@ pub struct ProcessInfo {
     ///
     /// Used by `RestForOne` strategy to determine start order.
     pub spawn_sequence: SpawnSequence,
+}
+
+/// `config` is skipped by the `SimpleObject` derive (`Arc` and the
+/// `PathBuf`/`HashMap`-carrying `ProcessConfig` are not GraphQL types)
+/// and served by this resolver as serialized JSON instead.
+#[cfg(feature = "async-graphql")]
+#[async_graphql::ComplexObject]
+impl ProcessInfo {
+    /// The configuration the process was spawned with, as JSON.
+    async fn config(&self) -> async_graphql::Json<ProcessConfig> {
+        async_graphql::Json(self.config.as_ref().clone())
+    }
 }

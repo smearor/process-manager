@@ -11,17 +11,22 @@ license = "MIT"
 readme = "README.md"
 repository = "https://github.com/smearor/process-manager"
 homepage = "https://smearor.io/"
-rust-version = "1.92.0"
+rust-version = "1.98.0"
 
 [workspace.dependencies]
 process-manager-engine = { path = "crates/engine" }
+process-manager-graphql = { path = "crates/graphql" }
 process-manager-model = { path = "crates/model" }
 process-manager-runtime = { path = "crates/runtime" }
 process-manager-socket = { path = "crates/socket" }
 smearor-commons-daemon = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-xdg = { git = "https://github.com/smearor/smearor-commons.git" }
+async-graphql = "7"
+async-graphql-axum = "7"
+axum = "0.8"
 clap = { version = "4", features = ["derive"] }
 dashmap = "6"
+futures-core = "0.3"
 libc = "0.2"
 miette = "7.6"
 nix = { version = "0.32", features = ["fs", "poll", "process", "signal", "term"] }
@@ -29,6 +34,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
 tokio = { version = "1", features = ["sync"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
 toml = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

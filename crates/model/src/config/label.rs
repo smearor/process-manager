@@ -190,3 +190,6 @@ mod tests {
         assert_eq!(label.into_inner(), "compositor");
     }
 }
+
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(Label);

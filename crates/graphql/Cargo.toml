@@ -1,0 +1,28 @@
+[package]
+name = "process-manager-graphql"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "GraphQL interface for the process-manager daemon: queries, mutations and a domain-event subscription over HTTP + graphql-transport-ws."
+
+[dependencies]
+async-graphql.workspace = true
+async-graphql-axum.workspace = true
+axum.workspace = true
+futures-core.workspace = true
+process-manager-engine.workspace = true
+process-manager-model = { workspace = true, features = ["async-graphql"] }
+process-manager-runtime.workspace = true
+serde_json.workspace = true
+smearor-commons-daemon.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+tokio-stream.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

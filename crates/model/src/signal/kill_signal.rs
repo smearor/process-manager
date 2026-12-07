@@ -12,6 +12,7 @@ use serde::Serialize;
 /// is internal. This allows the type to be used without importing `nix`
 /// in consumer crates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 #[serde(rename_all = "UPPERCASE")]
 #[must_use]
 pub enum KillSignal {

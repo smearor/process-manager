@@ -35,3 +35,6 @@ impl fmt::Display for ExitSignal {
         write!(f, "{}", self.0)
     }
 }
+
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(ExitSignal);

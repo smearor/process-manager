@@ -10,6 +10,7 @@ use crate::signal::KillSignal;
 /// this enum covers common signals for general process control: reloading
 /// configs, interrupting, pausing, resuming, user-defined signals, etc.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 #[serde(rename_all = "UPPERCASE")]
 #[must_use]
 pub enum Signal {

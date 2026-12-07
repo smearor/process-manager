@@ -39,3 +39,6 @@ impl fmt::Display for ExitCode {
         write!(f, "{}", self.0)
     }
 }
+
+#[cfg(feature = "async-graphql")]
+async_graphql::scalar!(ExitCode);
