@@ -8,6 +8,7 @@ readme = "README.md"
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+description = "Session-scoped process manager daemon (GraphQL/D-Bus/MCP interfaces)."
 
 [dependencies]
 clap = { workspace = true }
@@ -31,3 +32,19 @@ path = "src/main.rs"
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+section = "utils"
+priority = "optional"
+depends = "$auto"
+extended-description = """\
+ Owns the ProcessManager engine and exposes it through GraphQL
+ (HTTP+WS), the D-Bus session interface and MCP. Ships a systemd
+ user unit enabled for all users via graphical-session.target."""
+maintainer-scripts = "packaging/debian"
+assets = [
+    ["target/release/process-managerd", "usr/bin/process-managerd", "755"],
+    ["packaging/process-managerd.service", "usr/lib/systemd/user/process-managerd.service", "644"],
+    ["packaging/50-process-managerd.preset", "usr/lib/systemd/user-preset/50-process-managerd.preset", "644"],
+    ["README.md", "usr/share/doc/process-managerd/README.md", "644"],
+]

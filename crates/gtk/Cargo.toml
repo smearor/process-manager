@@ -30,3 +30,17 @@ tracing-subscriber.workspace = true
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+section = "utils"
+priority = "optional"
+depends = "$auto"
+extended-description = """\
+ Live, actionable process table on the typed client library:
+ stop/restart/signal actions and a start dialog fed by XDG .desktop
+ entries plus the daemon's allowed_commands allowlist."""
+assets = [
+    ["target/release/process-manager-gtk", "usr/bin/process-manager-gtk", "755"],
+    ["packaging/process-manager-gtk.desktop", "usr/share/applications/process-manager-gtk.desktop", "644"],
+    ["README.md", "usr/share/doc/process-manager-gtk/README.md", "644"],
+]

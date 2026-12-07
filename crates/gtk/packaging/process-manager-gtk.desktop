@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Process Manager
+Comment=Overview and control of session processes managed by process-managerd
+Comment[de]=Übersicht und Steuerung der vom process-managerd verwalteten Sitzungsprozesse
+Exec=process-manager-gtk
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=process;daemon;monitor;
+Keywords[de]=Prozess;Daemon;Überwachung;

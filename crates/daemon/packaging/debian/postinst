@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# Enable the user unit for all users (creates the
+# graphical-session.target.wants symlink under /etc/systemd/user/).
+# Sessions that are already running pick the daemon up at next login
+# (or via `systemctl --user start process-managerd`).
+if [ "$1" = "configure" ]; then
+    systemctl --global enable process-managerd.service >/dev/null 2>&1 || true
+fi
+
+#DEBHELPER#
+
+exit 0
