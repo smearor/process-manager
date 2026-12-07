@@ -11,15 +11,14 @@
 //! test in [`serve`] keeps code and document in sync.
 
 mod api;
-mod auth;
 mod error;
 mod schema;
 mod serve;
 
 pub use api::EventFilter;
 pub use api::ProcessEvent;
-pub use auth::InterfaceAuth;
 pub use error::GraphqlError;
+pub use process_manager_runtime::InterfaceAuth;
 pub use schema::MutationRoot;
 pub use schema::QueryRoot;
 pub use schema::SubscriptionRoot;

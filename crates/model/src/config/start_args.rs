@@ -17,6 +17,7 @@ use std::time::Duration;
 /// document on transports that cannot express the shape natively (D-Bus).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
+#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 pub struct StartProcessArgs {
     /// The program to spawn (PATH-resolved or absolute).
     pub command: String,

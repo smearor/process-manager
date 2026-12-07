@@ -10,6 +10,7 @@ use std::fmt;
 ///
 /// Serialized as a bare string in all formats via `#[serde(transparent)]`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 #[must_use]
 pub struct Label(String);

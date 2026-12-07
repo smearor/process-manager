@@ -17,6 +17,7 @@ rust-version = "1.98.0"
 process-manager-dbus = { path = "crates/dbus" }
 process-manager-engine = { path = "crates/engine" }
 process-manager-graphql = { path = "crates/graphql" }
+process-manager-mcp = { path = "crates/mcp" }
 process-manager-model = { path = "crates/model" }
 process-manager-runtime = { path = "crates/runtime" }
 process-manager-socket = { path = "crates/socket" }
@@ -32,6 +33,8 @@ libc = "0.2"
 miette = "7.6"
 nix = { version = "0.32", features = ["fs", "poll", "process", "signal", "term"] }
 serde = { version = "1.0", features = ["derive"] }
+rmcp = { version = "3.5", features = ["server", "macros", "schemars", "transport-io", "transport-streamable-http-server"] }
+schemars = "1"
 serde_json = "1.0"
 thiserror = "2.0"
 tokio = { version = "1", features = ["sync"] }

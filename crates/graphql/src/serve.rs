@@ -13,6 +13,7 @@ use axum::extract::Request;
 use axum::extract::State;
 use axum::extract::ws::WebSocketUpgrade;
 use axum::http::StatusCode;
+use axum::http::header::AUTHORIZATION;
 use axum::middleware;
 use axum::middleware::Next;
 use axum::response::Html;
@@ -65,7 +66,7 @@ pub async fn serve(handle: EngineHandle, addr: SocketAddr, auth: InterfaceAuth, 
 /// Enforces `Authorization: Bearer <token>` on the HTTP route; skipped
 /// when auth is disabled (`InterfaceAuth::token == None`).
 async fn bearer_auth(State(auth): State<InterfaceAuth>, request: Request, next: Next) -> Result<Response, StatusCode> {
-    if auth.accepts_http(request.headers()) {
+    if auth.accepts_bearer(request.headers().get(AUTHORIZATION).and_then(|value| value.to_str().ok())) {
         Ok(next.run(request).await)
     } else {
         Err(StatusCode::UNAUTHORIZED)
@@ -81,7 +82,7 @@ async fn graphql_ws(ws: WebSocketUpgrade, protocol: GraphQLProtocol, State((sche
             .on_connection_init(move |payload| {
                 let auth = auth.clone();
                 async move {
-                    if auth.accepts_ws(&payload) {
+                    if auth.accepts_token(payload.get("authToken").and_then(|value| value.as_str())) {
                         Ok(Data::default())
                     } else {
                         Err(GraphqlError::Unauthorized.into_error())
@@ -237,14 +238,15 @@ mod tests {
             allowed_commands: HashSet::new(),
         };
         let mut headers = axum::http::HeaderMap::new();
-        assert!(!auth.accepts_http(&headers));
+        assert!(!auth.accepts_bearer(headers.get(AUTHORIZATION).and_then(|value| value.to_str().ok())));
         headers.insert(
             axum::http::header::AUTHORIZATION,
             HeaderValue::from_str(&format!("Bearer {}", token.as_str())).expect("header"),
         );
-        assert!(auth.accepts_http(&headers));
-        assert!(!auth.accepts_ws(&serde_json::json!({})));
-        assert!(!auth.accepts_ws(&serde_json::json!({ "authToken": "wrong" })));
-        assert!(auth.accepts_ws(&serde_json::json!({ "authToken": token.as_str() })));
+        assert!(auth.accepts_bearer(headers.get(AUTHORIZATION).and_then(|value| value.to_str().ok())));
+        let auth_of = |payload: serde_json::Value| auth.accepts_token(payload.get("authToken").and_then(|value| value.as_str()));
+        assert!(!auth_of(serde_json::json!({})));
+        assert!(!auth_of(serde_json::json!({ "authToken": "wrong" })));
+        assert!(auth_of(serde_json::json!({ "authToken": token.as_str() })));
     }
 }

@@ -26,6 +26,12 @@ pub struct Args {
     #[arg(long, value_name = "NAME", num_args = 0..=1, default_missing_value = "io.smearor.ProcessManager")]
     pub dbus: Option<String>,
 
+    /// Serve MCP on stdin/stdout instead of the HTTP/D-Bus interfaces -
+    /// for MCP hosts that spawn the daemon themselves. Logging goes to
+    /// stderr in this mode (stdout is the MCP wire).
+    #[arg(long)]
+    pub mcp_stdio: bool,
+
     /// Log level filter (e.g. `debug`, `process-managerd=trace`);
     /// defaults to `RUST_LOG` or `info`.
     #[arg(long, value_name = "filter")]

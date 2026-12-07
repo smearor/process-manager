@@ -1,6 +1,6 @@
 use async_graphql::Error;
 use async_graphql::ErrorExtensions;
-use thiserror::Error;
+use process_manager_runtime::PolicyError;
 
 /// Failure modes of the GraphQL interface.
 ///
@@ -8,7 +8,7 @@ use thiserror::Error;
 /// GraphQL response (Apollo convention) so clients switch on the kind
 /// instead of parsing message text - the messages stay human-readable
 /// for GraphiQL and logs.
-#[derive(Debug, Error)]
+#[derive(Debug, thiserror::Error)]
 pub enum GraphqlError {
     /// The `id`/`label` selector received both or neither.
     #[error("exactly one of 'id' or 'label' is required")]
@@ -46,6 +46,15 @@ pub enum GraphqlError {
     /// (`ProcessManagerError`, `StopManyError`).
     #[error("engine rejected the command: {0}")]
     EngineRejected(String),
+}
+
+impl From<PolicyError> for GraphqlError {
+    fn from(error: PolicyError) -> Self {
+        match error {
+            PolicyError::MutationsDisabled => Self::MutationsDisabled,
+            PolicyError::CommandNotAllowed(command) => Self::CommandNotAllowed(command),
+        }
+    }
 }
 
 impl GraphqlError {

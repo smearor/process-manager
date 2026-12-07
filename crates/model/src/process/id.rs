@@ -5,6 +5,7 @@ use serde::Serialize;
 ///
 /// Assigned by `ProcessManager` using an `AtomicU64` counter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 #[must_use]
 pub struct ProcessId(u64);
 

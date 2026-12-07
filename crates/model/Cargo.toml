@@ -13,13 +13,14 @@ rust-version.workspace = true
 default = []
 async-graphql = ["dep:async-graphql"]
 cynic = []
-mcp = []
+mcp = ["dep:schemars"]
 zbus = ["dep:zbus"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }
 nix = { workspace = true }
 process-manager-socket = { workspace = true }
+schemars = { workspace = true, optional = true }
 serde = { workspace = true, features = ["rc"] }
 thiserror = { workspace = true }
 typed-builder = { workspace = true }

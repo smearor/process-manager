@@ -24,6 +24,7 @@ use process_manager_runtime::RuntimeLoop;
 use smearor_commons_daemon::AuthToken;
 use smearor_commons_daemon::ServiceUnit;
 use smearor_commons_daemon::init_tracing;
+use smearor_commons_daemon::init_tracing_to;
 use smearor_commons_daemon::sd_notify;
 use smearor_commons_daemon::wait_for_shutdown_and_stopping;
 use smearor_commons_xdg::AppDirs;
@@ -48,7 +49,12 @@ const LOOP_INTERVAL: Duration = Duration::from_millis(100);
 #[tokio::main]
 async fn main() -> miette::Result<()> {
     let cli = Args::parse();
-    init_tracing(cli.log_level.as_deref()).into_diagnostic()?;
+    if cli.mcp_stdio {
+        // Stdio serves MCP on stdout - tracing must go to stderr.
+        init_tracing_to(std::io::stderr, cli.log_level.as_deref()).into_diagnostic()?;
+    } else {
+        init_tracing(cli.log_level.as_deref()).into_diagnostic()?;
+    }
 
     if let Some(Commands::Service { action }) = cli.command {
         return run_service_action(action);
@@ -86,8 +92,7 @@ async fn main() -> miette::Result<()> {
     });
     info!("engine runtime started");
 
-    let graphql_addr = SocketAddr::from(([127, 0, 0, 1], config.interfaces.graphql_port));
-    let graphql_auth = InterfaceAuth {
+    let interface_auth = InterfaceAuth {
         token: auth_token,
         remote_mutation: config.security.remote_mutation,
         allowed_commands: config.security.allowed_commands,
@@ -95,18 +100,44 @@ async fn main() -> miette::Result<()> {
     // Wakes this task when an interface served a remote `Shutdown` - the
     // daemon then runs the same stop-all path a signal would trigger.
     let remote_shutdown = Arc::new(Notify::new());
-    tokio::spawn(serve(handle.clone(), graphql_addr, graphql_auth, remote_shutdown.clone()));
 
-    // D-Bus is session-bus scoped - a missing bus (headless) must not
-    // kill the daemon, so a failed serve is logged, not propagated.
-    let dbus_handle = handle.clone();
-    let dbus_shutdown = remote_shutdown.clone();
-    let bus_name = cli.dbus.clone().unwrap_or_else(|| process_manager_dbus::BUS_NAME.to_string());
-    tokio::spawn(async move {
-        if let Err(error) = process_manager_dbus::serve(dbus_handle, &bus_name, dbus_shutdown).await {
-            warn!(%error, "D-Bus service failed");
-        }
+    // Stdio mode: the MCP host spawned this daemon and owns stdin/stdout -
+    // no HTTP/D-Bus interfaces; the task completes on client disconnect
+    // and drives the shutdown below.
+    let mcp_stdio_task = cli.mcp_stdio.then(|| {
+        let mcp_handle = handle.clone();
+        let mcp_auth = interface_auth.clone();
+        tokio::spawn(async move {
+            if let Err(error) = process_manager_mcp::serve_stdio(mcp_handle, mcp_auth).await {
+                warn!(%error, "MCP stdio server failed");
+            }
+        })
     });
+
+    if !cli.mcp_stdio {
+        let graphql_addr = SocketAddr::from(([127, 0, 0, 1], config.interfaces.graphql_port));
+        tokio::spawn(serve(handle.clone(), graphql_addr, interface_auth.clone(), remote_shutdown.clone()));
+
+        // D-Bus is session-bus scoped - a missing bus (headless) must not
+        // kill the daemon, so a failed serve is logged, not propagated.
+        let dbus_handle = handle.clone();
+        let dbus_shutdown = remote_shutdown.clone();
+        let bus_name = cli.dbus.clone().unwrap_or_else(|| process_manager_dbus::BUS_NAME.to_string());
+        tokio::spawn(async move {
+            if let Err(error) = process_manager_dbus::serve(dbus_handle, &bus_name, dbus_shutdown).await {
+                warn!(%error, "D-Bus service failed");
+            }
+        });
+
+        let mcp_addr = SocketAddr::from(([127, 0, 0, 1], config.interfaces.mcp_port));
+        let mcp_handle = handle.clone();
+        let mcp_auth = interface_auth.clone();
+        tokio::spawn(async move {
+            if let Err(error) = process_manager_mcp::serve_http(mcp_handle, mcp_addr, mcp_auth).await {
+                warn!(%error, "MCP HTTP server failed");
+            }
+        });
+    }
     // Notifications are best-effort - a broken socket must not kill the daemon.
     if let Err(error) = sd_notify::ready() {
         warn!(%error, "sd_notify READY=1 failed");
@@ -121,6 +152,14 @@ async fn main() -> miette::Result<()> {
         }
         _ = remote_shutdown.notified() => {
             info!("remote shutdown requested via interface");
+        }
+        _ = async {
+            match mcp_stdio_task {
+                Some(task) => drop(task.await),
+                None => std::future::pending::<()>().await,
+            }
+        } => {
+            info!("MCP stdio client disconnected - shutting down");
         }
     }
 
