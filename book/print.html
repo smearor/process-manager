@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b718b193.js";
+            window.path_to_searchindex_js = "searchindex-84f97519.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-2a5b3b06.js"></script>
@@ -1192,14 +1192,21 @@ pre-fills, everything stays editable.</li>
 <h2 id="internals"><a class="header" href="#internals">Internals</a></h2>
 <ul>
 <li>A dedicated tokio thread owns <code>ProcessManagerClient</code> + the
-<code>events()</code> subscription; <code>async_channel</code> bridges into the GTK main
-context (<code>UiMsg</code> snapshots / <code>UiCommand</code> actions).</li>
+<code>event_stream()</code> subscription; <code>async_channel</code> bridges into the GTK
+main context (<code>UiMsg</code> snapshots / <code>UiCommand</code> actions).</li>
 <li>Any domain event (and <code>LAGGED</code>) triggers a snapshot re-fetch — no
 per-row delta tracking, always consistent.</li>
 <li>A 1-second tick calls <code>items_changed(0, n, n)</code> to rebind uptime
 cells in place.</li>
-<li>Session-reconnect loop (3 s) survives daemon restarts; disconnects
-show in the title subtitle.</li>
+<li>Session-reconnect loop (3 s) survives daemon restarts: the
+subscription uses <code>event_stream()</code> (fail-fast) rather than the
+internally-reconnecting <code>events()</code>, so a dropped daemon ends the
+session — and every retry rebuilds the client, re-resolving the
+<code>auth.token</code> file. That is what lets the app attach to a <strong>new</strong>
+daemon instance: a restarted daemon generates a fresh token, which
+the pinned credential of an in-stream reconnect would never pick up.
+Disconnects clear the process list (stale ids/pids) and show in the
+title subtitle; identical failures toast once, not per attempt.</li>
 <li>Fluent i18n per the ecosystem convention
 (<code>i18n/{en,de}/process-manager-gtk.ftl</code>).</li>
 </ul>
