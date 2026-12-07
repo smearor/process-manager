@@ -16,7 +16,7 @@ Session-scoped process manager daemon.
 ## Usage
 
 ```
-process-managerd [--config <path>] [--graphql-port <port>] [--mcp-port <port>] [--log-level <filter>]
+process-managerd [--config <path>] [--graphql-listen [<addr>]] [--mcp-listen [<addr>]] [--dbus [<name>]] [--mcp-stdio] [--log-level <filter>]
 ```
 
 ## systemd

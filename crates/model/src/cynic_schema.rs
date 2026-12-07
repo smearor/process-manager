@@ -22,6 +22,7 @@ cynic::impl_scalar!(crate::Label, schema::Label);
 cynic::impl_scalar!(crate::ProcessConfig, schema::JSON);
 cynic::impl_scalar!(crate::ProcessId, schema::ProcessId);
 cynic::impl_scalar!(crate::SpawnSequence, schema::SpawnSequence);
+cynic::impl_scalar!(crate::SpawnedAt, schema::SpawnedAt);
 
 /// Ties a model enum to its schema enum marker - the derive's serde
 /// impls are deliberately not generated; serde already emits the

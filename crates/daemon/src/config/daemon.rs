@@ -70,8 +70,8 @@ mod tests {
     #[test]
     fn defaults_match_spec() {
         let config = DaemonConfig::default();
-        assert_eq!(config.interfaces.graphql_port, 7080);
-        assert_eq!(config.interfaces.mcp_port, 7090);
+        assert_eq!(config.interfaces.graphql_listen, "127.0.0.1:7080".parse::<std::net::SocketAddr>().unwrap());
+        assert_eq!(config.interfaces.mcp_listen, "127.0.0.1:7090".parse::<std::net::SocketAddr>().unwrap());
         assert_eq!(config.limits.max_processes, None);
         assert_eq!(config.security.remote_mutation, RemoteMutationPolicy::Token);
     }
@@ -81,7 +81,7 @@ mod tests {
         let config: DaemonConfig = toml::from_str(
             r#"
 [interfaces]
-graphql_port = 8080
+graphql_listen = "0.0.0.0:8080"
 
 [limits]
 max_processes = 5
@@ -91,8 +91,8 @@ remote_mutation = "off"
 "#,
         )
         .unwrap();
-        assert_eq!(config.interfaces.graphql_port, 8080);
-        assert_eq!(config.interfaces.mcp_port, 7090);
+        assert_eq!(config.interfaces.graphql_listen, "0.0.0.0:8080".parse::<std::net::SocketAddr>().unwrap());
+        assert_eq!(config.interfaces.mcp_listen, "127.0.0.1:7090".parse::<std::net::SocketAddr>().unwrap());
         assert_eq!(config.limits.max_processes, Some(5));
         assert_eq!(config.security.remote_mutation, RemoteMutationPolicy::Off);
     }

@@ -7,6 +7,7 @@ mod id;
 mod info;
 mod process_event_data;
 mod spawn_sequence;
+mod spawned_at;
 mod state;
 
 pub use domain_event::DomainEvent;
@@ -18,4 +19,5 @@ pub use id::ProcessId;
 pub use info::ProcessInfo;
 pub use process_event_data::ProcessEventData;
 pub use spawn_sequence::SpawnSequence;
+pub use spawned_at::SpawnedAt;
 pub use state::ProcessState;

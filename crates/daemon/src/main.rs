@@ -28,7 +28,6 @@ use smearor_commons_daemon::init_tracing_to;
 use smearor_commons_daemon::sd_notify;
 use smearor_commons_daemon::wait_for_shutdown_and_stopping;
 use smearor_commons_xdg::AppDirs;
-use std::net::SocketAddr;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
@@ -62,15 +61,15 @@ async fn main() -> miette::Result<()> {
 
     let dirs = AppDirs::new(APP_NAME);
     let mut config = DaemonConfig::load(cli.config.as_deref(), dirs.config_file("daemon.toml")).into_diagnostic()?;
-    if let Some(port) = cli.graphql_port {
-        config.interfaces.graphql_port = port;
+    if let Some(address) = cli.graphql_listen {
+        config.interfaces.graphql_listen = address;
     }
-    if let Some(port) = cli.mcp_port {
-        config.interfaces.mcp_port = port;
+    if let Some(address) = cli.mcp_listen {
+        config.interfaces.mcp_listen = address;
     }
     info!(
         "process-managerd starting (graphql={}, mcp={}, remote_mutation={:?}, max_processes={:?})",
-        config.interfaces.graphql_port, config.interfaces.mcp_port, config.security.remote_mutation, config.limits.max_processes
+        config.interfaces.graphql_listen, config.interfaces.mcp_listen, config.security.remote_mutation, config.limits.max_processes
     );
 
     let auth_token = if config.security.auth.enabled {
@@ -115,7 +114,7 @@ async fn main() -> miette::Result<()> {
     });
 
     if !cli.mcp_stdio {
-        let graphql_addr = SocketAddr::from(([127, 0, 0, 1], config.interfaces.graphql_port));
+        let graphql_addr = config.interfaces.graphql_listen;
         tokio::spawn(serve(handle.clone(), graphql_addr, interface_auth.clone(), remote_shutdown.clone()));
 
         // D-Bus is session-bus scoped - a missing bus (headless) must not
@@ -129,7 +128,7 @@ async fn main() -> miette::Result<()> {
             }
         });
 
-        let mcp_addr = SocketAddr::from(([127, 0, 0, 1], config.interfaces.mcp_port));
+        let mcp_addr = config.interfaces.mcp_listen;
         let mcp_handle = handle.clone();
         let mcp_auth = interface_auth.clone();
         tokio::spawn(async move {

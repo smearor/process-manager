@@ -149,6 +149,20 @@ type Process {
 	"""
 	spawnSequence: SpawnSequence!
 	"""
+	Wall-clock time the current incarnation was spawned (epoch
+	milliseconds); refreshed on every restart. `None` while the
+	process waits on dependencies - nothing has spawned yet.
+	Clients derive uptime as `now - spawned_at`.
+	"""
+	spawnedAt: SpawnedAt
+	"""
+	Consecutive restarts performed for this process - `0` for
+	processes without `restart_on_exit` and until the first crash.
+	`default` keeps older daemons' responses (no `restartCount`)
+	decodable.
+	"""
+	restartCount: Int!
+	"""
 	The configuration the process was spawned with, as JSON.
 	"""
 	config: JSON!
@@ -458,6 +472,8 @@ enum Signal {
 }
 
 scalar SpawnSequence
+
+scalar SpawnedAt
 
 """
 Configuration for a child process's standard streams.

@@ -40,6 +40,8 @@ fn lines(info: &ProcessInfo) {
     println!("program: {}", info.program_name);
     println!("state: {}", parse::wire_name(&info.state));
     println!("spawn_sequence: {}", info.spawn_sequence.raw());
+    println!("spawned_at: {}", info.spawned_at.map(|s| s.to_string()).unwrap_or_else(|| "-".into()));
+    println!("restart_count: {}", info.restart_count);
     println!("terminate_on_exit: {}", info.terminate_on_exit);
     println!("config: {}", serde_json::to_string_pretty(&info.config).unwrap_or_default());
 }

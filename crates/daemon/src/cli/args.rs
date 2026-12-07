@@ -1,5 +1,6 @@
 use crate::cli::Commands;
 use clap::Parser;
+use std::net::SocketAddr;
 use std::path::PathBuf;
 
 /// Session process manager daemon - owns the engine and serves the
@@ -12,13 +13,16 @@ pub struct Args {
     #[arg(long, value_name = "path")]
     pub config: Option<PathBuf>,
 
-    /// Override the GraphQL port from the config.
-    #[arg(long, value_name = "port")]
-    pub graphql_port: Option<u16>,
+    /// Override the GraphQL listen address from the config
+    /// (`http://ADDR/graphql`, subscriptions over `ws://ADDR/graphql`).
+    /// Bare `--graphql-listen` binds the default `0.0.0.0:7080`.
+    #[arg(long, num_args = 0..=1, default_missing_value = "0.0.0.0:7080")]
+    pub graphql_listen: Option<SocketAddr>,
 
-    /// Override the MCP port from the config.
-    #[arg(long, value_name = "port")]
-    pub mcp_port: Option<u16>,
+    /// Override the MCP streamable-HTTP listen address from the config.
+    /// Bare `--mcp-listen` binds the default `0.0.0.0:7090`.
+    #[arg(long, num_args = 0..=1, default_missing_value = "0.0.0.0:7090")]
+    pub mcp_listen: Option<SocketAddr>,
 
     /// Serve `io.smearor.ProcessManager1` on the session bus under NAME -
     /// bare `--dbus` uses the default `io.smearor.ProcessManager`. A custom

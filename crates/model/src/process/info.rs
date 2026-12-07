@@ -3,6 +3,7 @@ use crate::config::ProcessConfig;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
 use crate::process::SpawnSequence;
+use crate::process::SpawnedAt;
 use serde::Deserialize;
 use serde::Serialize;
 use std::sync::Arc;
@@ -46,6 +47,19 @@ pub struct ProcessInfo {
     ///
     /// Used by `RestForOne` strategy to determine start order.
     pub spawn_sequence: SpawnSequence,
+
+    /// Wall-clock time the current incarnation was spawned (epoch
+    /// milliseconds); refreshed on every restart. `None` while the
+    /// process waits on dependencies - nothing has spawned yet.
+    /// Clients derive uptime as `now - spawned_at`.
+    pub spawned_at: Option<SpawnedAt>,
+
+    /// Consecutive restarts performed for this process - `0` for
+    /// processes without `restart_on_exit` and until the first crash.
+    /// `default` keeps older daemons' responses (no `restartCount`)
+    /// decodable.
+    #[serde(default)]
+    pub restart_count: u32,
 }
 
 /// `config` is skipped by the `SimpleObject` derive (`Arc` and the

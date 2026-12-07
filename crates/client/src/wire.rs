@@ -18,6 +18,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessState;
 use process_manager_model::Signal;
 use process_manager_model::SpawnSequence;
+use process_manager_model::SpawnedAt;
 use serde::Deserialize;
 
 use crate::ClientError;
@@ -47,6 +48,10 @@ pub(crate) struct ProcessFields {
     pub state: ProcessState,
     /// `spawnSequence` field.
     pub spawn_sequence: SpawnSequence,
+    /// `spawnedAt` field (`null` while waiting on dependencies).
+    pub spawned_at: Option<SpawnedAt>,
+    /// `restartCount` field (`Int` is `i32` on the wire).
+    pub restart_count: i32,
     /// `config` field (`JSON` scalar mapped to `ProcessConfig`).
     pub config: ProcessConfig,
 }

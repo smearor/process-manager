@@ -8,6 +8,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::SpawnSequence;
+use process_manager_model::SpawnedAt;
 use std::process::Child;
 use std::process::ExitStatus;
 use std::sync::Arc;
@@ -116,6 +117,11 @@ pub struct Process {
     /// `None` for processes that were never in `Waiting` state, or after
     /// the process transitions out of `Waiting`.
     pub waiting_since: Option<Instant>,
+
+    /// Wall-clock time the current incarnation was spawned; refreshed
+    /// on every restart. `None` while the process waits on
+    /// dependencies - nothing has spawned yet.
+    pub spawned_at: Option<SpawnedAt>,
 }
 
 impl Process {
@@ -248,6 +254,8 @@ impl From<&Process> for ProcessInfo {
             config: Arc::clone(&process.config),
             state: process.state,
             spawn_sequence: process.spawn_sequence,
+            spawned_at: process.spawned_at,
+            restart_count: process.restart_state.as_ref().map(RestartState::restart_count).unwrap_or(0),
         }
     }
 }
@@ -277,6 +285,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            spawned_at: Some(SpawnedAt::now()),
         };
         assert!(process.is_running());
         assert_eq!(process.state, ProcessState::Running);
@@ -307,6 +316,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            spawned_at: Some(SpawnedAt::now()),
         };
         assert!(!process.is_running());
         assert_eq!(process.state, ProcessState::Stopped);
@@ -333,6 +343,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            spawned_at: Some(SpawnedAt::now()),
         };
         let state = process.state();
         assert_eq!(state, ProcessState::Crashed);
@@ -359,6 +370,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            spawned_at: Some(SpawnedAt::now()),
         };
         let result = process.send_signal(KillSignal::Sigterm);
         assert!(result.is_ok());
@@ -385,6 +397,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            spawned_at: Some(SpawnedAt::now()),
         };
         let result = process.force_kill();
         assert!(result.is_ok());

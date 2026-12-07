@@ -18,6 +18,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::SpawnSequence;
+use process_manager_model::SpawnedAt;
 use process_manager_model::StdioConfig;
 use std::path::PathBuf;
 use std::process::Command;
@@ -150,6 +151,7 @@ impl ProcessManager {
                 cascade_flag: false,
                 resolved_deps,
                 waiting_since: None,
+                spawned_at: Some(SpawnedAt::now()),
             };
             self.processes.insert(id, process);
 
@@ -180,6 +182,7 @@ impl ProcessManager {
                 cascade_flag: false,
                 resolved_deps,
                 waiting_since: Some(Instant::now()),
+                spawned_at: None,
             };
             self.processes.insert(id, process);
             debug!(
@@ -785,6 +788,7 @@ impl ProcessManager {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            spawned_at: Some(SpawnedAt::now()),
         };
 
         if is_restarting {
@@ -796,6 +800,7 @@ impl ProcessManager {
             existing.stdout_reader = process.stdout_reader;
             existing.stderr_reader = process.stderr_reader;
             existing.state = ProcessState::Starting;
+            existing.spawned_at = process.spawned_at;
             if let Some(restart_state) = &mut existing.restart_state {
                 restart_state.mark_started(Instant::now());
             }
