@@ -64,7 +64,7 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
     let scrolled = ScrolledWindow::builder().child(&view).vexpand(true).build();
     scrolled.add_css_class("card");
 
-    let title = adw::WindowTitle::new(&fl!(loader, "window-title"), "");
+    let title = adw::WindowTitle::new(&fl!(loader, "window-title"), &fl!(loader, "status-connecting"));
     let refresh = icon_button("view-refresh-symbolic", &fl!(loader, "action-refresh"));
     let start_content = adw::ButtonContent::builder()
         .label(fl!(loader, "action-start"))
@@ -209,7 +209,13 @@ fn apply(store: &gio::ListStore, title: &adw::WindowTitle, toast_overlay: &adw::
         }
         UiMsg::Connected => title.set_subtitle(&fl!(loader, "status-connected")),
         UiMsg::AllowedCommands(commands) => *allowlist.borrow_mut() = commands,
-        UiMsg::Disconnected => title.set_subtitle(&fl!(loader, "status-disconnected", seconds = 3)),
+        // A dropped session invalidates every listed row - the daemon
+        // either died (list is stale) or was replaced by a new
+        // instance (ids and pids no longer apply).
+        UiMsg::Disconnected => {
+            store.remove_all();
+            title.set_subtitle(&fl!(loader, "status-disconnected", seconds = 3));
+        }
         UiMsg::ActionDone(key) => {
             let text = match key {
                 "status-restarted" => fl!(loader, "status-restarted"),

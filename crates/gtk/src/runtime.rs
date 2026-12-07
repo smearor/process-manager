@@ -39,28 +39,44 @@ pub fn run(endpoint: Endpoint, commands: Receiver<UiCommand>, ui: Sender<UiMsg>)
 /// Outer reconnect loop - every iteration builds a fresh client and
 /// subscription; `session` returns when the event stream or the
 /// command channel ends.
+///
+/// Deliberately uses [`ProcessManagerClient::event_stream`] (fail-fast)
+/// over `events()`: the internally-reconnecting variant pins the token
+/// resolved at client construction, so a restarted daemon - which
+/// generates a new `auth.token` - would be retried with stale
+/// credentials forever. Rebuilding the client here re-resolves the
+/// token file on every attempt.
 async fn session_loop(endpoint: Endpoint, commands: Receiver<UiCommand>, ui: Sender<UiMsg>) {
+    // Identical failures repeat every RETRY_DELAY while the daemon is
+    // down - toast once per distinct error, not per attempt.
+    let mut last_error: Option<String> = None;
     loop {
         match ProcessManagerClient::new(endpoint.clone()).map_err(|e| e.to_string()) {
-            Ok(client) => match client.events(&ProcessEventsFilter::all()).await {
+            Ok(client) => match client.event_stream(&ProcessEventsFilter::all()).await {
                 Ok(events) => {
+                    last_error = None;
                     if ui.send(UiMsg::Connected).await.is_err() {
                         return;
                     }
                     session(client, Box::pin(events), &commands, &ui).await;
                 }
-                Err(error) => {
-                    let _ = ui.send(UiMsg::Error(error.to_string())).await;
-                }
+                Err(error) => report_once(&ui, &mut last_error, error.to_string()).await,
             },
-            Err(error) => {
-                let _ = ui.send(UiMsg::Error(error)).await;
-            }
+            Err(error) => report_once(&ui, &mut last_error, error).await,
         }
         if ui.send(UiMsg::Disconnected).await.is_err() {
             return;
         }
         tokio::time::sleep(RETRY_DELAY).await;
+    }
+}
+
+/// Sends `UiMsg::Error` only when the message differs from the last
+/// reported one.
+async fn report_once(ui: &Sender<UiMsg>, last_error: &mut Option<String>, error: String) {
+    if last_error.as_deref() != Some(error.as_str()) {
+        *last_error = Some(error.clone());
+        let _ = ui.send(UiMsg::Error(error)).await;
     }
 }
 
