@@ -27,3 +27,15 @@ status-stopped = Gestoppt
 status-restarted = Neugestartet
 status-signal-sent = Signal gesendet
 state-waiting = wartet
+
+# Start-Dialog
+action-start = Starten...
+start-title = Prozess starten
+start-search = Programme filtern...
+start-field-label = Label
+start-field-command = Befehl
+start-field-args = Argumente
+start-field-env = Umgebung (SCHLUESSEL=WERT ...)
+start-run = Starten
+start-cancel = Abbrechen
+status-started = Gestartet

@@ -1,9 +1,9 @@
 //! `list` - all managed processes as a table (`--json` for the
 //! typed `ProcessInfo` list).
 
-use std::time::Duration;
 use process_manager_client::ClientError;
 use process_manager_client::ProcessManagerClient;
+use std::time::Duration;
 
 use crate::out;
 use crate::parse;
@@ -28,7 +28,10 @@ pub async fn run(client: &ProcessManagerClient, json: bool) -> Result<(), Client
             info.label.as_str().to_string(),
             info.program_name.clone(),
             parse::wire_name(&info.state),
-            info.spawned_at.and_then(|spawned| spawned.elapsed()).map(uptime_text).unwrap_or_else(|| "-".into()),
+            info.spawned_at
+                .and_then(|spawned| spawned.elapsed())
+                .map(uptime_text)
+                .unwrap_or_else(|| "-".into()),
             info.restart_count.to_string(),
         ]
     });

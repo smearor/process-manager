@@ -73,6 +73,12 @@ async fn session(
     ui: &Sender<UiMsg>,
 ) {
     refresh(&client, ui).await;
+    // The allowlist feeds the start dialog's known-programs list - a
+    // failure is non-fatal (older daemons lack the field).
+    if let Ok(commands) = client.allowed_commands().await {
+        debug!("allowed_commands: {} entries", commands.len());
+        let _ = ui.send(UiMsg::AllowedCommands(commands)).await;
+    }
     loop {
         tokio::select! {
             command = commands.recv() => match command {
@@ -108,6 +114,7 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
             refresh(client, ui).await;
             return;
         }
+        UiCommand::Start { label, input } => client.start_process(&label, &input).await.map(|_| Some("status-started")),
         UiCommand::Stop(id) => client
             .stop_process(&ProcessSelector::id(id))
             .await

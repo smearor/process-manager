@@ -27,3 +27,15 @@ status-stopped = Stopped
 status-restarted = Restarted
 status-signal-sent = Signal sent
 state-waiting = waiting
+
+# Start dialog
+action-start = Start...
+start-title = Start process
+start-search = Filter programs...
+start-field-label = Label
+start-field-command = Command
+start-field-args = Arguments
+start-field-env = Environment (KEY=VALUE ...)
+start-run = Start
+start-cancel = Cancel
+status-started = Started

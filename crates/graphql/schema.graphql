@@ -415,6 +415,14 @@ type QueryRoot {
 	required; a label can match several processes.
 	"""
 	process(id: ProcessId, label: Label): [Process!]!
+	"""
+	Commands the daemon's `security.allowed_commands` allowlist
+	permits for `startProcess` - enforced only under
+	`remote_mutation = "allowlist"`. Clients (e.g. the GTK
+	start dialog) surface this as the list of daemon-known
+	commands; empty when the allowlist policy is not active.
+	"""
+	allowedCommands: [String!]!
 }
 
 """

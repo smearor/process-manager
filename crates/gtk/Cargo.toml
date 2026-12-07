@@ -10,8 +10,11 @@ homepage.workspace = true
 description = "GTK4 overview app for the process-manager daemon - live process list on the remote client."
 
 [dependencies]
+adw.workspace = true
 async-channel.workspace = true
+dirs.workspace = true
 fluent-bundle.workspace = true
+freedesktop_entry_parser.workspace = true
 futures-lite.workspace = true
 gtk4.workspace = true
 i18n-embed.workspace = true

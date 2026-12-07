@@ -2,151 +2,72 @@
 
 [![Rust Edition](https://img.shields.io/badge/rust-2024-f5b700.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![License](https://img.shields.io/badge/license-MIT-89fc00.svg)](LICENSE.md)
-[![Book](https://img.shields.io/badge/book-main-00a1e4.svg)](https://smearor.github.io/process-manager/book/)
-[![Docs](https://img.shields.io/badge/docs-main-00a1e4.svg)](https://smearor.github.io/process-manager/docs/)
+[![Book](https://img.shields.io/badge/book-mdBook-00a1e4.svg)](https://smearor.github.io/smearor-wrot-process-manager/book/)
 
-Reusable Rust crates for managing Wayland sockets and child process lifecycles.
+Session-scoped process manager for the Smearor ecosystem — one engine,
+three wire interfaces, three clients. Run it as a session daemon
+(shared) or embed the engine in your application (embedded).
 
 ## Overview
 
-`process-manager` is a Rust workspace providing framework-agnostic crates for managing Wayland sockets and child process lifecycles. Any application that needs to spawn, track, and gracefully terminate child processes - compositors, launchers, daemons, service managers - can use these crates. They have no dependency on GTK, Smithay, or any plugin API.
+`process-manager` consolidates ad-hoc child-process tracking into a
+single service: `process-managerd` owns a `ProcessManager` engine and
+exposes it through **GraphQL**, **D-Bus** and **MCP** — a typed client
+library, a scriptable CLI and an Adwaita overview app consume it.
 
-## Workspace Structure
+## Interfaces
 
-- **[`process-manager-model`](crates/model/)** - Domain types (`ProcessConfig`, `ProcessState`, `ProcessId`, `Label`, signal and restart enums)
-- **[`process-manager-engine`](crates/engine/)** - Child process lifecycle management (`ProcessManager`, reaper thread); re-exports the model
-- **[`process-manager-socket`](crates/socket/)** - Wayland socket path management (`Socket`, `SocketBuilder`, `SocketManager`)
+| Interface | Default | Use |
+|-----------|---------|-----|
+| GraphQL (HTTP + WS) | `127.0.0.1:7080` | typed clients — queries, mutations, `processEvents` subscription |
+| D-Bus | `io.smearor.ProcessManager1` | session-local tooling, no token |
+| MCP | `127.0.0.1:7090` + stdio | agents: tools + `processmanager://` resources |
 
-## Features
+## Quick start
 
-### process-manager-socket
+### Shared — the daemon
 
-- **`Socket` newtype** - `PathBuf` wrapper with `Deref<Target = Path>`, `Display`, `AsRef<OsStr>`, `AsRef<str>` implementations
-- **`SocketBuilder`** - Builds socket paths in `XDG_RUNTIME_DIR`, validates existing names or generates unique ones
-- **`SocketManager`** - Multi-socket manager using `DashMap`, shareable via `Arc` across threads
-- **Error types** - `SocketBuilderError` and `SocketManagerError` via `thiserror`
+```bash
+process-managerd                       # binds the three interfaces
+process-manager-cli list               # scriptable client
+process-manager-cli start -- sleep 60  # spawn, prints the id
+process-manager-gtk                    # Adwaita overview app
+```
 
-### process-manager-engine
-
-- **`ProcessConfig`** - Unified configuration via `TypedBuilder` (command, args, env, working_dir, shell, forked, terminate_on_exit, kill_signal, restart_on_exit, stdio, socket)
-- **`ProcessManager`** - Concurrent process tracking via `DashMap`, label-based grouping, optional reaper thread
-- **Label-based operations** - Start/stop multiple processes under a shared label
-- **Forked/detached processes** - `setsid()` via `pre_exec` for terminal detachment
-- **Reaper thread** - Non-blocking `try_wait()` polling with `ProcessExitEvent` channel for zombie prevention and exit notifications
-- **Signal escalation** - `SIGTERM` with configurable timeout, automatic `SIGKILL` escalation
-- **Wayland socket binding** - Sets `WAYLAND_DISPLAY` in child environment from `Socket`
-- **`StdioConfig`** - Inherit/Null/Piped enum with reader threads for output capture
-- **`KillSignal`** - `Sigterm`/`Sigkill` enum with serde support
-- **`Signal`** - Broader signal enum (`SIGHUP`, `SIGUSR1`, `SIGWINCH`, `SIGSTOP`, etc.) for general process control
-- **`send_signal` / `send_signal_label`** - Send arbitrary signals to processes without removing them from the manager
-- **`restart` / `restart_label`** - Restart processes preserving config and label
-- **`ProcessInfo`** - Lightweight process snapshot for inspection (no `Child` handle)
-- **Serde support** - `ProcessConfig`, `KillSignal`, `Signal`, and `Socket` implement `Serialize`/`Deserialize`
-- **Executable resolution** - `which` integration for PATH lookup
-- **Graceful shutdown** - `terminate_on_exit` flag kills processes on `ProcessManager` drop
-
-## Quick Start
-
-### Spawn a child process
+### Embedded — engine only
 
 ```rust
-use process_manager_engine::{ProcessConfig, ProcessManager, StdioConfig};
+use process_manager_engine::{ProcessConfig, ProcessManager};
 
 let manager = ProcessManager::new();
-let config = ProcessConfig::builder()
-    .command("echo".to_string())
-    .args(vec!["hello world".to_string()])
-    .stdout(StdioConfig::Piped)
-    .stderr(StdioConfig::Piped)
-    .build();
-
-let id = manager.start("echo-app", &config)?;
+let config = ProcessConfig::builder().command("sleep".to_string())
+    .args(vec!["60".to_string()]).build();
+let id = manager.start("worker", &config)?;
 manager.stop(id)?;
 ```
 
-### Spawn a forked/detached process
+## Workspace structure
 
-```rust
-let config = ProcessConfig::builder()
-    .command("my-daemon".to_string())
-    .forked(true)
-    .terminate_on_exit(true)
-    .stdout(StdioConfig::Null)
-    .stderr(StdioConfig::Null)
-    .build();
-let id = manager.start("daemon", &config)?;
-```
+| Crate | Role |
+|-------|------|
+| [`process-manager-model`](crates/model/) | Shared domain types (`ProcessConfig`, `ProcessState`, `ProcessId`, `ProcessInfo`, `DomainEvent`, `StartProcessArgs`) + feature-gated wire bindings |
+| [`process-manager-engine`](crates/engine/) | `ProcessManager`, reaper, restart policies, supervisor strategies, dependencies; re-exports the model |
+| [`process-manager-runtime`](crates/runtime/) | `EngineRuntime`/`EngineHandle` hub: broadcast events, watch snapshot, mpsc commands + `InterfaceAuth` |
+| [`process-manager-socket`](crates/socket/) | Wayland socket paths (`Socket`, `SocketBuilder`, `SocketManager`) |
+| [`process-managerd`](crates/daemon/) | The daemon binary: config, auth token, interface wiring, systemd unit |
+| [`process-manager-graphql`](crates/graphql/) | GraphQL surface (axum + async-graphql) |
+| [`process-manager-dbus`](crates/dbus/) | `io.smearor.ProcessManager1` on the session bus |
+| [`process-manager-mcp`](crates/mcp/) | MCP tools + resources (stdio, streamable HTTP) |
+| [`process-manager-client`](crates/client/) | Typed cynic client + reconnecting subscriptions |
+| [`process-manager-cli`](crates/cli/) | Scriptable CLI |
+| [`process-manager-gtk`](crates/gtk/) | Adwaita overview app |
 
-### Monitor process exits with the reaper
+## Documentation
 
-```rust
-use std::time::Duration;
-
-let (sender, receiver) = std::sync::mpsc::channel();
-let manager = ProcessManager::with_reaper(Duration::from_secs(2), sender)?;
-
-manager.start("task", &config)?;
-
-let event = receiver.recv_timeout(Duration::from_secs(10))?;
-println!("Process {} (PID {}) exited", event.label, event.pid);
-```
-
-### Label-based grouping
-
-```rust
-manager.start("worker-pool", &config)?;
-manager.start("worker-pool", &config)?;
-manager.start("worker-pool", &config)?;
-manager.stop_label("worker-pool")?; // Stops all three
-```
-
-### Wayland socket binding
-
-```rust
-use process_manager_socket::{SocketBuilder, SocketManager};
-
-let socket = SocketBuilder::build_unique("wayland")?;
-let config = ProcessConfig::builder()
-    .command("gtk4-app".to_string())
-    .socket(Some(socket))
-    .build();
-let id = manager.start("wayland-client", &config)?;
-```
-
-## API
-
-### `ProcessManager`
-
-The main process manager. Tracks child processes in a `DashMap`, supports label-based grouping, and optionally runs a reaper thread.
-
-### `ProcessConfig`
-
-Configuration built via `TypedBuilder`. Required field: `command`. All other fields have defaults.
-
-### `SocketManager`
-
-Multi-socket manager using `DashMap`. Register, retrieve, and remove sockets by name.
-
-### `ProcessExitEvent`
-
-Emitted by the reaper thread when a process exits. Contains `id`, `pid`, `label`, and `restart_on_exit` flag.
-
-### `Signal`
-
-Broader signal enum for general process control. Supports `SIGHUP`, `SIGUSR1`, `SIGUSR2`, `SIGWINCH`, `SIGSTOP`, `SIGCONT`, `SIGALRM`, and more. Use `send_signal()` / `send_signal_label()` to deliver signals without stopping the process.
-
-## Dependencies
-
-| Crate | Purpose |
-|-------|---------|
-| `dashmap` | Concurrent process/socket tracking |
-| `nix` | Signal handling (`SIGTERM`, `SIGKILL`) |
-| `libc` | `setsid()` for forked processes |
-| `serde` | Serialization for configs, signals, and sockets |
-| `typed-builder` | `ProcessConfig` builder pattern |
-| `which` | Executable path resolution |
-| `thiserror` | Error types |
-| `tracing` | Logging |
+The mdBook covers architecture, daemon configuration, all three
+interfaces, client usage and migration:
+[book](https://smearor.github.io/smearor-wrot-process-manager/book/) —
+local build: `cd book && mdbook build`.
 
 ## License
 

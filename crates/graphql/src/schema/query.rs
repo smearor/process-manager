@@ -5,6 +5,7 @@ use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_runtime::EngineHandle;
+use process_manager_runtime::InterfaceAuth;
 
 use crate::GraphqlError;
 
@@ -29,5 +30,17 @@ impl QueryRoot {
             (None, Some(label)) => Ok(processes.iter().filter(|info| info.label == label).cloned().collect()),
             _ => Err(GraphqlError::SelectorRequired.into_error()),
         }
+    }
+
+    /// Commands the daemon's `security.allowed_commands` allowlist
+    /// permits for `startProcess` - enforced only under
+    /// `remote_mutation = "allowlist"`. Clients (e.g. the GTK
+    /// start dialog) surface this as the list of daemon-known
+    /// commands; empty when the allowlist policy is not active.
+    async fn allowed_commands(&self, ctx: &Context<'_>) -> Result<Vec<String>> {
+        let auth = ctx.data::<InterfaceAuth>()?;
+        let mut commands: Vec<String> = auth.allowed_commands.iter().cloned().collect();
+        commands.sort();
+        Ok(commands)
     }
 }

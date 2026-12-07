@@ -77,5 +77,7 @@ pub use process_manager_model::RestartPolicy;
 pub use process_manager_model::RestartTrigger;
 pub use process_manager_model::Signal;
 pub use process_manager_model::SpawnSequence;
+pub use process_manager_model::SpawnedAt;
+pub use process_manager_model::StartProcessArgs;
 pub use process_manager_model::StdioConfig;
 pub use process_manager_model::SupervisorStrategy;

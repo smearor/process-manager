@@ -11,6 +11,10 @@ pub enum UiMsg {
     Snapshot(Vec<ProcessInfo>),
     /// The event subscription is established.
     Connected,
+    /// The daemon's `security.allowed_commands` list, fetched on
+    /// connect - the start dialog offers these as daemon-known
+    /// commands.
+    AllowedCommands(Vec<String>),
     /// The connection dropped; the runtime retries with backoff.
     Disconnected,
     /// An action finished - carries the fluent key for the status
