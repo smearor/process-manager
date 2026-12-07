@@ -4,7 +4,7 @@
 
 ## Overview
 
-`ProcessManager` is the central component of the `process-manager` crate. It provides:
+`ProcessManager` is the central component of the `process-manager-engine` crate. It provides:
 
 - **Concurrent tracking** - All processes are stored in a `DashMap` keyed by `ProcessId`, allowing concurrent access from multiple threads
 - **Label-based grouping** - Multiple processes can share a label for grouped start/stop operations

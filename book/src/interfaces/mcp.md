@@ -1,0 +1,44 @@
+# MCP
+
+`process-manager-mcp` exposes the daemon as an **MCP server** — the
+agent-facing surface: a host queries processes, spawns them or follows
+resource notifications without writing a GraphQL client.
+
+## Transports
+
+| Mode | Use |
+|------|-----|
+| streamable HTTP (`/mcp`) | `--mcp-listen` / `interfaces.mcp_listen` (default `127.0.0.1:7090`) — `Authorization: Bearer` like GraphQL |
+| stdio | `process-managerd --mcp-stdio` — the host spawns the daemon itself; no token, tracing moves to stderr, client disconnect shuts the daemon down |
+
+## Tools
+
+Tools mirror the command surface in snake_case, with `schemars`-derived
+input schemas on the model types:
+
+`start_process(label, config: StartProcessArgs)`, `stop_process(id)`,
+`restart_process(id)`, `send_signal(id, signal)`, `stop_label(label)`,
+`restart_label(label)`, `list_processes`.
+
+Domain rejections (unknown id, policy `FORBIDDEN`) return as tool-error
+content; transport faults surface as `ErrorData`. `remote_mutation`
+applies on both transports — a spawned stdio daemon is not trusted by
+default.
+
+## `processmanager://` resources
+
+| URI | Content |
+|-----|---------|
+| `processmanager://processes` | the `EngineSnapshot` process list |
+| `processmanager://process/{id}` | one `ProcessInfo` |
+
+Both support `resources/subscribe` — every domain event triggers a
+`notifications/resources/updated` for the list URI plus the affected
+process URI, so an MCP host watches without polling.
+
+## When to pick MCP
+
+- The consumer is an **agent or orchestrator** speaking MCP natively —
+  the daemon becomes one of its tools.
+- **Embedding**: spawn `process-managerd --mcp-stdio` as a child and
+  speak JSON-RPC over pipes — no port, no token file.

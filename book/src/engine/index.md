@@ -1,4 +1,4 @@
-# process-manager
+# process-manager-engine
 
 Child process lifecycle management with Wayland socket binding.
 
@@ -12,7 +12,8 @@ This crate is used by both `smearor-wrot` (to spawn compositor clients like pane
 
 - **`ProcessConfig`** - Unified configuration via `TypedBuilder` (command, args, env, working_dir, shell, forked, terminate_on_exit, kill_signal, restart_on_exit, stdio, socket)
 - **`ProcessManager`** - Concurrent process tracking via `DashMap`, label-based grouping, optional reaper thread
-- **`Process`** / **`ProcessId`** / **`ProcessInfo`** - Process handle, unique identifier, and lightweight snapshot type
+- **`Process`** / **`ProcessId`** / **`ProcessInfo`** - Process handle, unique identifier, and lightweight snapshot type (includes `spawned_at`/`restart_count` for uptime/restart tracking)
+- **`SpawnSequence`** / **`SpawnedAt`** - Spawn-attempt counter and spawn timestamp newtypes
 - **`ProcessState`** - Explicit lifecycle state enum (`Starting`, `Running`, `Stopping`, `Stopped`, `Crashed`, `Restarting`, `Failed`)
 - **`ProcessExitEvent`** - Reaper exit notification with `id`, `pid`, `label`, `restart_on_exit`, `exit_status`, `state`
 - **`StdioConfig`** - Inherit/Null/Piped enum for standard streams
