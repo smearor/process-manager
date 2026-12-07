@@ -26,8 +26,10 @@ pub enum Signal {
     /// `SIGKILL` - immediate forced termination, cannot be caught.
     Sigkill,
     /// `SIGUSR1` - user-defined signal 1.
+    #[serde(rename = "SIGUSR_1")]
     Sigusr1,
     /// `SIGUSR2` - user-defined signal 2.
+    #[serde(rename = "SIGUSR_2")]
     Sigusr2,
     /// `SIGWINCH` - window size change.
     Sigwinch,
@@ -138,7 +140,7 @@ mod tests {
     #[test]
     fn test_signal_serde_roundtrip() {
         let json = serde_json::to_string(&Signal::Sigusr1).unwrap();
-        assert_eq!(json, "\"SIGUSR1\"");
+        assert_eq!(json, "\"SIGUSR_1\"");
         let deserialized: Signal = serde_json::from_str(&json).unwrap();
         assert_eq!(deserialized, Signal::Sigusr1);
     }

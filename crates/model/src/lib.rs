@@ -16,6 +16,8 @@
 //! (`async-graphql`, `cynic`, `mcp`, `zbus`) are feature-gated.
 
 pub mod config;
+#[cfg(feature = "cynic")]
+mod cynic_schema;
 pub mod process;
 pub mod signal;
 
@@ -29,6 +31,8 @@ pub use config::RestartTrigger;
 pub use config::StartProcessArgs;
 pub use config::StdioConfig;
 pub use config::SupervisorStrategy;
+#[cfg(feature = "cynic")]
+pub use cynic_schema::schema;
 pub use process::DomainEvent;
 pub use process::EventKind;
 pub use process::ExitCode;

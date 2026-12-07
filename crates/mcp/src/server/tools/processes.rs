@@ -66,7 +66,7 @@ impl ProcessManagerMcp {
         }
     }
 
-    /// Delivers `signal` (variant name, e.g. `"SIGUSR1"`) to the process
+    /// Delivers `signal` (variant name, e.g. `"SIGUSR_1"`) to the process
     /// `id`; emits a `SignalSent` domain event.
     #[tool(description = "Deliver a Unix signal to a managed process by id.")]
     async fn send_signal(&self, Parameters(args): Parameters<SendSignalArgs>) -> Result<CallToolResult, ErrorData> {

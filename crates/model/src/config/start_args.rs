@@ -16,7 +16,7 @@ use std::time::Duration;
 /// `None` keeps the [`ProcessConfig`] builder default. Carried as a JSON
 /// document on transports that cannot express the shape natively (D-Bus).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 pub struct StartProcessArgs {
     /// The program to spawn (PATH-resolved or absolute).

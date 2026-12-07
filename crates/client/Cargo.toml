@@ -1,0 +1,33 @@
+[package]
+name = "process-manager-client"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+readme = "README.md"
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "Typed GraphQL client for the process-manager daemon."
+
+[dependencies]
+cynic.workspace = true
+futures.workspace = true
+futures-lite.workspace = true
+graphql-ws-client.workspace = true
+process-manager-model = { workspace = true, features = ["cynic"] }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+smearor-commons-xdg.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tokio-tungstenite.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+
+[lints]
+workspace = true

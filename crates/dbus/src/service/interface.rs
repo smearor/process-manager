@@ -45,7 +45,7 @@ impl ProcessManagerService {
         self.dispatch(command, reply).await
     }
 
-    /// Delivers `signal` (variant name, e.g. `"SIGUSR1"`) to the process
+    /// Delivers `signal` (variant name, e.g. `"SIGUSR_1"`) to the process
     /// `id`; emits a `ProcessSignalSent` signal.
     async fn send_signal(&self, id: ProcessId, signal: Signal) -> fdo::Result<()> {
         let (command, reply) = ControlCommand::send_signal(id, signal);

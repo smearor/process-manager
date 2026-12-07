@@ -10,6 +10,6 @@ use serde::Deserialize;
 pub struct SendSignalArgs {
     /// Identifier of the process to signal.
     pub id: ProcessId,
-    /// The signal to deliver (variant name, e.g. `"SIGUSR1"`).
+    /// The signal to deliver (variant name, e.g. `"SIGUSR_1"`).
     pub signal: Signal,
 }

@@ -12,12 +12,13 @@ rust-version.workspace = true
 [features]
 default = []
 async-graphql = ["dep:async-graphql"]
-cynic = []
+cynic = ["dep:cynic"]
 mcp = ["dep:schemars"]
 zbus = ["dep:zbus"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }
+cynic = { workspace = true, optional = true }
 nix = { workspace = true }
 process-manager-socket = { workspace = true }
 schemars = { workspace = true, optional = true }

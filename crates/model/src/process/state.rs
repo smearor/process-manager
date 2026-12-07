@@ -34,6 +34,7 @@ use serde::Serialize;
 /// (spawn failure during automatic restart) ──► Failed
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 #[must_use]
 pub enum ProcessState {

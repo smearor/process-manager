@@ -7,6 +7,7 @@ use serde::Serialize;
 /// consumers filter the broadcast stream by event kind without matching
 /// on the payload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 pub enum EventKind {
     /// A process was spawned.

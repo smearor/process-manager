@@ -8,6 +8,7 @@ use std::process::Stdio;
 /// Each variant maps to a `std::process::Stdio` configuration when
 /// spawning a child process.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::Enum))]
 #[must_use]
