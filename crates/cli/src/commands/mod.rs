@@ -1,0 +1,32 @@
+//! Subcommand implementations - [`run`] dispatches the parsed
+//! [`Command`] onto a shared [`ProcessManagerClient`]; each command
+//! maps to one client call and renders via [`crate::out`].
+
+mod events;
+mod list;
+mod restart;
+mod show;
+mod shutdown;
+mod signal;
+mod start;
+mod stop;
+
+use process_manager_client::ClientError;
+use process_manager_client::ProcessManagerClient;
+
+use crate::args::Cli;
+use crate::args::Command;
+
+/// Runs the selected subcommand.
+pub async fn run(client: &ProcessManagerClient, args: &Cli) -> Result<(), ClientError> {
+    match &args.command {
+        Command::List => list::run(client, args.json).await,
+        Command::Show(show) => show::run(client, show, args.json).await,
+        Command::Start(start) => start::run(client, start, args.json).await,
+        Command::Stop(stop) => stop::run(client, stop, args.json).await,
+        Command::Restart(restart) => restart::run(client, restart, args.json).await,
+        Command::Signal(signal) => signal::run(client, signal, args.json).await,
+        Command::Events(events) => events::run(client, events, args.json).await,
+        Command::Shutdown => shutdown::run(client, args.json).await,
+    }
+}

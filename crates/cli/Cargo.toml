@@ -1,0 +1,27 @@
+[package]
+name = "process-manager-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Scriptable CLI client for the process-manager daemon - the full GraphQL surface as subcommands."
+
+[dependencies]
+clap = { workspace = true, features = ["env"] }
+futures-lite.workspace = true
+miette = { workspace = true, features = ["fancy"] }
+process-manager-client.workspace = true
+process-manager-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tabled.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

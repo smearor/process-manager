@@ -14,6 +14,7 @@ homepage = "https://smearor.io/"
 rust-version = "1.98.0"
 
 [workspace.dependencies]
+process-manager-client = { path = "crates/client" }
 process-manager-dbus = { path = "crates/dbus" }
 process-manager-engine = { path = "crates/engine" }
 process-manager-graphql = { path = "crates/graphql" }
@@ -41,6 +42,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 rmcp = { version = "3.5", features = ["server", "macros", "schemars", "transport-io", "transport-streamable-http-server"] }
 schemars = "1"
 serde_json = "1.0"
+tabled = "0.22"
 thiserror = "2.0"
 tokio = { version = "1", features = ["sync"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
