@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-047b64f1.js";
+            window.path_to_searchindex_js = "../searchindex-043a4ba2.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4185a2ea.js"></script>
+        <script src="../toc-2a5b3b06.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -213,12 +213,14 @@ default.</p>
 <tbody>
 <tr><td><code>processmanager://processes</code></td><td>the <code>EngineSnapshot</code> process list</td></tr>
 <tr><td><code>processmanager://process/{id}</code></td><td>one <code>ProcessInfo</code></td></tr>
+<tr><td><code>processmanager://allowed-commands</code></td><td>effective start policy — <code>{remote_mutation, allowed_commands}</code>; the allowlist only constrains <code>start_process</code> under <code>remote_mutation = "allowlist"</code></td></tr>
 </tbody>
 </table>
 </div>
-<p>Both support <code>resources/subscribe</code> — every domain event triggers a
-<code>notifications/resources/updated</code> for the list URI plus the affected
-process URI, so an MCP host watches without polling.</p>
+<p>The two process resources support <code>resources/subscribe</code> — every domain
+event triggers a <code>notifications/resources/updated</code> for the list URI plus
+the affected process URI, so an MCP host watches without polling. The
+allowlist is static daemon configuration and emits no notifications.</p>
 <h2 id="when-to-pick-mcp"><a class="header" href="#when-to-pick-mcp">When to pick MCP</a></h2>
 <ul>
 <li>The consumer is an <strong>agent or orchestrator</strong> speaking MCP natively —

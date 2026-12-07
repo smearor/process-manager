@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-047b64f1.js";
+            window.path_to_searchindex_js = "searchindex-043a4ba2.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-4185a2ea.js"></script>
+        <script src="toc-2a5b3b06.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -733,6 +733,60 @@ session — which also terminates managed processes that kept the
 journalctl --user -u process-managerd -f
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="debian-package"><a class="header" href="#debian-package">Debian Package</a></h1>
+<p><code>process-managerd</code> and <code>process-manager-gtk</code> ship as two <code>.deb</code>
+packages built with <a href="https://crates.io/crates/cargo-deb"><code>cargo-deb</code></a>.
+The metadata lives in <code>[package.metadata.deb]</code> sections of the crate
+<code>Cargo.toml</code>s — no separate <code>debian/</code> directory.</p>
+<h2 id="building"><a class="header" href="#building">Building</a></h2>
+<pre><code class="language-bash">cargo deb -p process-managerd     # → target/debian/process-managerd_&lt;ver&gt;_amd64.deb
+cargo deb -p process-manager-gtk  # → target/debian/process-manager-gtk_&lt;ver&gt;_amd64.deb
+</code></pre>
+<p><code>cargo deb</code> builds the <code>release</code> profile (LTO + strip per workspace
+profile) and packs the binary plus the declared <code>assets</code>.</p>
+<h2 id="process-managerd-package"><a class="header" href="#process-managerd-package"><code>process-managerd</code> package</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>Content</th></tr>
+</thead>
+<tbody>
+<tr><td><code>/usr/bin/process-managerd</code></td><td>the daemon binary</td></tr>
+<tr><td><code>/usr/lib/systemd/user/process-managerd.service</code></td><td>the packaged user unit (<code>ExecStart=/usr/bin/process-managerd</code>)</td></tr>
+<tr><td><code>/usr/lib/systemd/user-preset/50-process-managerd.preset</code></td><td><code>enable process-managerd.service</code></td></tr>
+<tr><td><code>postinst</code> / <code>postrm</code></td><td><code>systemctl --global enable</code>/<code>disable</code> — enables the unit for <strong>all</strong> users under <code>graphical-session.target</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>Depends</code> resolves to <code>libc6</code> only — the daemon is a mostly-static
+Rust binary.</p>
+<h2 id="process-manager-gtk-package"><a class="header" href="#process-manager-gtk-package"><code>process-manager-gtk</code> package</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>Content</th></tr>
+</thead>
+<tbody>
+<tr><td><code>/usr/bin/process-manager-gtk</code></td><td>the binary</td></tr>
+<tr><td><code>/usr/share/applications/process-manager-gtk.desktop</code></td><td>launcher entry (validated, <code>System;Monitor</code> category)</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>depends = "$auto"</code> resolves the linked libraries:
+<code>libgtk-4-1</code>, <code>libadwaita-1-0</code>, <code>libglib2.0-0</code>, <code>libc6</code>.</p>
+<h2 id="session-integration"><a class="header" href="#session-integration">Session integration</a></h2>
+<p>The packaged unit uses <code>WantedBy=graphical-session.target</code> +
+<code>PartOf=</code> — the daemon starts with any session that activates that
+target (GNOME/KDE natively, wlroots compositors via <code>uwsm</code> or a manual
+<code>Requires=</code> pull like the smearor target’s swipe-launcher unit) and
+stops with it (graceful <code>stop_all</code>, no orphan children). See
+<a href="#systemd">systemd</a> for the unit itself.</p>
+<h2 id="installing"><a class="header" href="#installing">Installing</a></h2>
+<pre><code class="language-bash">sudo dpkg -i process-managerd_0.1.0-1_amd64.deb \
+             process-manager-gtk_0.1.0-1_amd64.deb
+systemctl --user start process-managerd   # start now, or relog
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="interfaces"><a class="header" href="#interfaces">Interfaces</a></h1>
 <p>Three wire surfaces sit on the same <code>EngineHandle</code> — every operation
 maps onto the same <code>ControlCommand</code> channel and <code>DomainEvent</code>
@@ -917,12 +971,14 @@ default.</p>
 <tbody>
 <tr><td><code>processmanager://processes</code></td><td>the <code>EngineSnapshot</code> process list</td></tr>
 <tr><td><code>processmanager://process/{id}</code></td><td>one <code>ProcessInfo</code></td></tr>
+<tr><td><code>processmanager://allowed-commands</code></td><td>effective start policy — <code>{remote_mutation, allowed_commands}</code>; the allowlist only constrains <code>start_process</code> under <code>remote_mutation = "allowlist"</code></td></tr>
 </tbody>
 </table>
 </div>
-<p>Both support <code>resources/subscribe</code> — every domain event triggers a
-<code>notifications/resources/updated</code> for the list URI plus the affected
-process URI, so an MCP host watches without polling.</p>
+<p>The two process resources support <code>resources/subscribe</code> — every domain
+event triggers a <code>notifications/resources/updated</code> for the list URI plus
+the affected process URI, so an MCP host watches without polling. The
+allowlist is static daemon configuration and emits no notifications.</p>
 <h2 id="when-to-pick-mcp"><a class="header" href="#when-to-pick-mcp">When to pick MCP</a></h2>
 <ul>
 <li>The consumer is an <strong>agent or orchestrator</strong> speaking MCP natively —
