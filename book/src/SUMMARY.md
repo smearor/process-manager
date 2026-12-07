@@ -9,6 +9,7 @@
   - [Command Line](./daemon/cli.md)
   - [Configuration](./daemon/config.md)
   - [systemd](./daemon/systemd.md)
+  - [Debian Package](./daemon/packaging.md)
 - [Interfaces](./interfaces.md)
   - [GraphQL](./interfaces/graphql.md)
   - [D-Bus](./interfaces/dbus.md)
