@@ -31,10 +31,12 @@ default.
 |-----|---------|
 | `processmanager://processes` | the `EngineSnapshot` process list |
 | `processmanager://process/{id}` | one `ProcessInfo` |
+| `processmanager://allowed-commands` | effective start policy — `{remote_mutation, allowed_commands}`; the allowlist only constrains `start_process` under `remote_mutation = "allowlist"` |
 
-Both support `resources/subscribe` — every domain event triggers a
-`notifications/resources/updated` for the list URI plus the affected
-process URI, so an MCP host watches without polling.
+The two process resources support `resources/subscribe` — every domain
+event triggers a `notifications/resources/updated` for the list URI plus
+the affected process URI, so an MCP host watches without polling. The
+allowlist is static daemon configuration and emits no notifications.
 
 ## When to pick MCP
 

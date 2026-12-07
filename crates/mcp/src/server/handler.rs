@@ -34,6 +34,11 @@ const URI_PROCESSES: &str = "processmanager://processes";
 /// (`processmanager://process/<id>`).
 const URI_PROCESS_PREFIX: &str = "processmanager://process/";
 
+/// Resource URI reporting the effective start policy -
+/// `security.remote_mutation` plus the `security.allowed_commands`
+/// allowlist enforced under `remote_mutation = "allowlist"`.
+const URI_ALLOWED_COMMANDS: &str = "processmanager://allowed-commands";
+
 /// URI template advertised for single-process resources.
 const URI_PROCESS_TEMPLATE: &str = "processmanager://process/{id}";
 
@@ -69,8 +74,10 @@ impl ServerHandler for ProcessManagerMcp {
             "Session process manager. Tools expose process control \
              (start_process, stop_process, restart_process, send_signal, \
              stop_label, restart_label) and live state (list_processes); \
+             stop_label, restart_label) and live state (list_processes); \
              resources under processmanager:// provide read-only \
-             snapshots; subscriptions push notifications/resources/updated \
+             snapshots (processes, per-process detail, allowed-commands); \
+             subscriptions push notifications/resources/updated \
              for the process URIs.",
         )
     }
@@ -80,11 +87,14 @@ impl ServerHandler for ProcessManagerMcp {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> impl Future<Output = Result<ListResourcesResult, ErrorData>> + Send + '_ {
-        std::future::ready(Ok(ListResourcesResult::with_all_items(vec![resource(
-            URI_PROCESSES,
-            "processes",
-            "All managed processes with state and configuration",
-        )])))
+        std::future::ready(Ok(ListResourcesResult::with_all_items(vec![
+            resource(URI_PROCESSES, "processes", "All managed processes with state and configuration"),
+            resource(
+                URI_ALLOWED_COMMANDS,
+                "allowed-commands",
+                "Effective start policy: security.remote_mutation plus the security.allowed_commands allowlist enforced under remote_mutation = \"allowlist\"",
+            ),
+        ])))
     }
 
     fn list_resource_templates(
@@ -103,10 +113,17 @@ impl ServerHandler for ProcessManagerMcp {
         _context: RequestContext<RoleServer>,
     ) -> impl Future<Output = Result<ReadResourceResponse, ErrorData>> + Send + '_ {
         let handle = self.handle.clone();
+        let mut allowed_commands = self.auth.allowed_commands.iter().cloned().collect::<Vec<String>>();
+        allowed_commands.sort();
+        let remote_mutation = self.auth.remote_mutation;
         async move {
             let snapshot = handle.snapshot();
             let body = match request.uri.as_str() {
                 URI_PROCESSES => json_pretty(&snapshot.state)?,
+                URI_ALLOWED_COMMANDS => json_pretty(&serde_json::json!({
+                    "remote_mutation": remote_mutation,
+                    "allowed_commands": allowed_commands,
+                }))?,
                 uri if uri.starts_with(URI_PROCESS_PREFIX) => {
                     let raw = uri.trim_start_matches(URI_PROCESS_PREFIX);
                     let Ok(id) = raw.parse::<u64>() else {
