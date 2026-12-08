@@ -5,8 +5,9 @@
 //! [`EngineHandle`] and await their replies; `#[zbus(signal)]`
 //! declarations carry the typed [`ProcessEventData`] payload of each
 //! [`DomainEvent`] variant plus the synthetic `ProcessLagged` notice.
-//! Complex payloads (`StartProcess` config, `ListProcesses` result)
-//! travel as JSON strings - the same contract the GraphQL interface uses
+//! Complex payloads (`StartProcess` config, `ListProcesses`/
+//! `ListApplications` results) travel as JSON strings - the same
+//! contract the GraphQL interface uses
 //! for `config`, since `ProcessConfig`/`ProcessInfo` cannot be D-Bus
 //! structs (`PathBuf`, `HashMap`, `Socket`, `Arc`).
 
@@ -76,6 +77,15 @@ impl ProcessManagerService {
     /// of `ProcessInfo` documents.
     async fn list_processes(&self) -> fdo::Result<String> {
         serde_json::to_string(&self.handle().snapshot().state).map_err(|error| DbusError::EngineRejected(error.to_string()).into())
+    }
+
+    /// Desktop applications installed on the daemon's host - the XDG
+    /// `Type=Application` `.desktop` entries as a JSON array of
+    /// `DesktopApplication` documents (`name`, `command`, `args`,
+    /// `icon`); the D-Bus counterpart of the GraphQL `applications`
+    /// query.
+    async fn list_applications(&self) -> fdo::Result<String> {
+        serde_json::to_string(&process_manager_applications::scan()).map_err(|error| DbusError::EngineRejected(error.to_string()).into())
     }
 
     /// Shuts the engine runtime down - the daemon then stops all managed

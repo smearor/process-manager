@@ -17,6 +17,7 @@ daemon instance can coexist.
 | `SendSignal` | `(t id, s signal) → ()` | `SendSignal` — emits `ProcessSignalSent` |
 | `SendSignalLabel` | `(s label, s signal) → ()` | `SendSignalLabel` — one signal per process |
 | `ListProcesses` | `() → s` | JSON `Vec<ProcessInfo>` — no DTO |
+| `ListApplications` | `() → s` | JSON `Vec<DesktopApplication>` — the daemon host's `.desktop` entries (GraphQL `applications` counterpart) |
 | `Shutdown` | `() → ()` | `ControlCommand::Shutdown` — daemon stops all and exits |
 
 Domain rejections surface as `org.freedesktop.DBus.Error.Failed` with

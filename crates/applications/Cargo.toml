@@ -1,0 +1,14 @@
+[package]
+name = "process-manager-applications"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+readme = "README.md"
+repository.workspace = true
+description = "XDG desktop-application discovery for the process-manager daemon - scans `Type=Application` .desktop entries into spawnable DesktopApplication records."
+
+[dependencies]
+dirs.workspace = true
+freedesktop_entry_parser.workspace = true
+process-manager-model.workspace = true

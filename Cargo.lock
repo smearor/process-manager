@@ -2586,6 +2586,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "process-manager-applications"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "freedesktop_entry_parser",
+ "process-manager-model",
+]
+
+[[package]]
 name = "process-manager-cli"
 version = "0.1.0"
 dependencies = [
@@ -2624,6 +2633,7 @@ dependencies = [
 name = "process-manager-dbus"
 version = "0.1.0"
 dependencies = [
+ "process-manager-applications",
  "process-manager-model",
  "process-manager-runtime",
  "serde_json",
@@ -2656,6 +2666,7 @@ dependencies = [
  "async-graphql-axum",
  "axum",
  "futures-core",
+ "process-manager-applications",
  "process-manager-engine",
  "process-manager-model",
  "process-manager-runtime",
@@ -2695,6 +2706,7 @@ name = "process-manager-mcp"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "process-manager-applications",
  "process-manager-model",
  "process-manager-runtime",
  "rmcp",

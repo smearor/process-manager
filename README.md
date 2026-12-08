@@ -54,6 +54,7 @@ manager.stop(id)?;
 | [`process-manager-engine`](crates/engine/) | `ProcessManager`, reaper, restart policies, supervisor strategies, dependencies; re-exports the model |
 | [`process-manager-runtime`](crates/runtime/) | `EngineRuntime`/`EngineHandle` hub: broadcast events, watch snapshot, mpsc commands + `InterfaceAuth` |
 | [`process-manager-socket`](crates/socket/) | Wayland socket paths (`Socket`, `SocketBuilder`, `SocketManager`) |
+| [`process-manager-applications`](crates/applications/) | XDG `.desktop` discovery → `DesktopApplication` records for the `applications` query / `processmanager://applications` resource |
 | [`process-managerd`](crates/daemon/) | The daemon binary: config, auth token, interface wiring, systemd unit |
 | [`process-manager-graphql`](crates/graphql/) | GraphQL surface (axum + async-graphql) |
 | [`process-manager-dbus`](crates/dbus/) | `io.smearor.ProcessManager1` on the session bus |

@@ -15,12 +15,14 @@
 //! `process-manager-engine`. Interface integrations for the daemon
 //! (`async-graphql`, `cynic`, `mcp`, `zbus`) are feature-gated.
 
+pub mod applications;
 pub mod config;
 #[cfg(feature = "cynic")]
 mod cynic_schema;
 pub mod process;
 pub mod signal;
 
+pub use applications::DesktopApplication;
 pub use config::BackoffConfig;
 pub use config::DependencyRef;
 pub use config::Label;

@@ -39,6 +39,11 @@ const URI_PROCESS_PREFIX: &str = "processmanager://process/";
 /// allowlist enforced under `remote_mutation = "allowlist"`.
 const URI_ALLOWED_COMMANDS: &str = "processmanager://allowed-commands";
 
+/// Resource URI listing the desktop applications discovered on the
+/// daemon's host - XDG `Type=Application` `.desktop` entries as
+/// spawnable `name`/`command`/`args`/`icon` records.
+const URI_APPLICATIONS: &str = "processmanager://applications";
+
 /// URI template advertised for single-process resources.
 const URI_PROCESS_TEMPLATE: &str = "processmanager://process/{id}";
 
@@ -94,6 +99,11 @@ impl ServerHandler for ProcessManagerMcp {
                 "allowed-commands",
                 "Effective start policy: security.remote_mutation plus the security.allowed_commands allowlist enforced under remote_mutation = \"allowlist\"",
             ),
+            resource(
+                URI_APPLICATIONS,
+                "applications",
+                "Desktop applications installed on the daemon's host (XDG .desktop entries) - spawnable name/command/args/icon records for start_process",
+            ),
         ])))
     }
 
@@ -124,6 +134,7 @@ impl ServerHandler for ProcessManagerMcp {
                     "remote_mutation": remote_mutation,
                     "allowed_commands": allowed_commands,
                 }))?,
+                URI_APPLICATIONS => json_pretty(&process_manager_applications::scan())?,
                 uri if uri.starts_with(URI_PROCESS_PREFIX) => {
                     let raw = uri.trim_start_matches(URI_PROCESS_PREFIX);
                     let Ok(id) = raw.parse::<u64>() else {

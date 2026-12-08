@@ -39,6 +39,7 @@ default.
 | `processmanager://processes` | the `EngineSnapshot` process list |
 | `processmanager://process/{id}` | one `ProcessInfo` |
 | `processmanager://allowed-commands` | effective start policy — `{remote_mutation, allowed_commands}`; the allowlist only constrains `start_process` under `remote_mutation = "allowlist"` |
+| `processmanager://applications` | desktop applications installed on the daemon's host — XDG `.desktop` entries as spawnable `name`/`command`/`args`/`icon` records |
 
 The two process resources support `resources/subscribe` — every domain
 event triggers a `notifications/resources/updated` for the list URI plus

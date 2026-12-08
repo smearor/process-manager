@@ -11,6 +11,7 @@ rust-version.workspace = true
 
 [dependencies]
 axum.workspace = true
+process-manager-applications.workspace = true
 process-manager-model = { workspace = true, features = ["mcp"] }
 process-manager-runtime.workspace = true
 rmcp = { workspace = true }

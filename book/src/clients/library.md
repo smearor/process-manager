@@ -51,7 +51,7 @@ string (`with_token`) or nothing (`unauthenticated`, for
 
 | Module | Content |
 |--------|---------|
-| `queries/` | `processes`, `process`, `allowed_commands` |
+| `queries/` | `processes`, `process`, `allowed_commands`, `applications` |
 | `mutations/` | `start_process`, `stop_process`, `restart_process`, `send_signal`, `shutdown` |
 | `subscriptions/` | `process_events` (`event_stream` + `events`) |
 | `ws/` | `graphql-transport-ws` connection, actor, subscribe-send tracking |

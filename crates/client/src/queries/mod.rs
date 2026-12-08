@@ -2,5 +2,6 @@
 //! schema field.
 
 pub(crate) mod allowed_commands;
+pub(crate) mod applications;
 pub(crate) mod process;
 pub(crate) mod processes;

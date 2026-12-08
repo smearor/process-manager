@@ -10,6 +10,7 @@ homepage.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+process-manager-applications.workspace = true
 process-manager-model = { workspace = true, features = ["zbus"] }
 process-manager-runtime.workspace = true
 serde_json.workspace = true

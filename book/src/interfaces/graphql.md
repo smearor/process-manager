@@ -20,7 +20,11 @@ Bound via `interfaces.graphql_listen` / `--graphql-listen`
 
 - **Queries** read the watch-published `EngineSnapshot`: `processes`,
   `process(id: ProcessId, label: Label)` (exactly one selector), and
-  `allowedCommands`.
+  `allowedCommands`. `applications` scans the daemon host's XDG
+  `Type=Application` `.desktop` entries per request — spawnable
+  `name`/`command`/`args`/`icon` records for `startProcess`, so remote
+  clients offer the right machine's programs instead of scanning
+  locally.
 - **Mutations** dispatch `ControlCommand`s: `startProcess(label,
   input: ProcessConfigInput)`, `stopProcess(id | label) → Boolean`,
   `restartProcess(id | label) → [ProcessId!]`, `sendSignal(signal,

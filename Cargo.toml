@@ -14,6 +14,7 @@ homepage = "https://smearor.io/"
 rust-version = "1.98.0"
 
 [workspace.dependencies]
+process-manager-applications = { path = "crates/applications" }
 process-manager-client = { path = "crates/client" }
 process-manager-dbus = { path = "crates/dbus" }
 process-manager-gtk = { path = "crates/gtk" }

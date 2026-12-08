@@ -14,6 +14,7 @@ async-graphql.workspace = true
 async-graphql-axum.workspace = true
 axum.workspace = true
 futures-core.workspace = true
+process-manager-applications.workspace = true
 process-manager-engine.workspace = true
 process-manager-model = { workspace = true, features = ["async-graphql"] }
 process-manager-runtime.workspace = true

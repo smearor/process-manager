@@ -1,6 +1,7 @@
 use async_graphql::Context;
 use async_graphql::Object;
 use async_graphql::Result;
+use process_manager_model::DesktopApplication;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
@@ -42,5 +43,14 @@ impl QueryRoot {
         let mut commands: Vec<String> = auth.allowed_commands.iter().cloned().collect();
         commands.sort();
         Ok(commands)
+    }
+
+    /// Desktop applications installed on the daemon's host - the XDG
+    /// `Type=Application` `.desktop` entries, scanned per request.
+    /// Remote clients use this to offer real programs for
+    /// `startProcess` (local `.desktop` scans would list the wrong
+    /// machine's applications on a remote endpoint).
+    async fn applications(&self) -> Result<Vec<DesktopApplication>> {
+        Ok(process_manager_applications::scan())
     }
 }

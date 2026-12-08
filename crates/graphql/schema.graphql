@@ -1,4 +1,30 @@
 """
+A launchable desktop application discovered on the daemon's host -
+one `Type=Application` `.desktop` entry, reduced to what a remote
+client needs to offer `startProcess` for it.
+"""
+type DesktopApplication {
+	"""
+	Display name from the desktop entry's `Name` key (file stem as
+	fallback).
+	"""
+	name: String!
+	"""
+	Program to spawn - `argv[0]` of the `Exec` line.
+	"""
+	command: String!
+	"""
+	Arguments from `Exec` with field codes (`%f`, `%u`, `%i`, ...)
+	stripped, so `command` + `args` form a spawnable command line.
+	"""
+	args: [String!]!
+	"""
+	Themed icon name from the `Icon` key, when declared.
+	"""
+	icon: String
+}
+
+"""
 The kind of a [`crate::process::DomainEvent`].
 
 Unit enum mirroring the `DomainEvent` variants - lets interface
@@ -423,6 +449,14 @@ type QueryRoot {
 	commands; empty when the allowlist policy is not active.
 	"""
 	allowedCommands: [String!]!
+	"""
+	Desktop applications installed on the daemon's host - the XDG
+	`Type=Application` `.desktop` entries, scanned per request.
+	Remote clients use this to offer real programs for
+	`startProcess` (local `.desktop` scans would list the wrong
+	machine's applications on a remote endpoint).
+	"""
+	applications: [DesktopApplication!]!
 }
 
 """
