@@ -109,6 +109,16 @@ pub struct ProcessConfig {
     #[serde(default)]
     pub rotation: Option<Rotation>,
 
+    /// Optional CLI flag through which the child accepts its rotation,
+    /// e.g. `"--rotation"`. When set together with `rotation`, the daemon
+    /// additionally appends `<rotation_arg> <degrees>` to the spawned
+    /// argv on every (re)start - for wrappers that parse a flag rather
+    /// than the `PROCESS_MANAGER_ROTATION` environment variable.
+    /// `None` (the default) leaves argv untouched.
+    #[builder(default)]
+    #[serde(default)]
+    pub rotation_arg: Option<String>,
+
     /// Supervisor strategy for this process's group.
     ///
     /// Determines which processes are restarted when one process in the

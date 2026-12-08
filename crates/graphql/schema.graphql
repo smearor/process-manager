@@ -292,6 +292,12 @@ input ProcessConfigInput {
 	`PROCESS_MANAGER_ROTATION` degrees on every spawn.
 	"""
 	rotation: Rotation
+	"""
+	CLI flag through which the child accepts its rotation, e.g.
+	`"--rotation"` - the daemon appends `<rotationArg> <degrees>` to
+	the spawned argv when set together with `rotation`.
+	"""
+	rotationArg: String
 }
 
 """

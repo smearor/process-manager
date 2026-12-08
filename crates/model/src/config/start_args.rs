@@ -57,6 +57,10 @@ pub struct StartProcessArgs {
     /// or `Free`). The daemon injects it as `PROCESS_MANAGER_ROTATION`
     /// degrees on every spawn and keeps it across restarts.
     pub rotation: Option<Rotation>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"` - the daemon appends `<rotation_arg> <degrees>` to
+    /// the spawned argv when set together with `rotation`.
+    pub rotation_arg: Option<String>,
 }
 
 impl From<StartProcessArgs> for ProcessConfig {
@@ -102,6 +106,9 @@ impl From<StartProcessArgs> for ProcessConfig {
         }
         if let Some(rotation) = args.rotation {
             config.rotation = Some(rotation);
+        }
+        if let Some(rotation_arg) = args.rotation_arg {
+            config.rotation_arg = Some(rotation_arg);
         }
         config
     }

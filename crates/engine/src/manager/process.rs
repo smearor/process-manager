@@ -226,6 +226,9 @@ impl ProcessManager {
         // 2. Build Command
         let mut command = Command::new(&executable);
         command.args(&args);
+        if let (Some(rotation), Some(rotation_arg)) = (config.rotation, &config.rotation_arg) {
+            command.arg(rotation_arg).arg(rotation.degrees().to_string());
+        }
 
         // 3. Set environment variables
         for (key, value) in &config.env {

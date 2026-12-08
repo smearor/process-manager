@@ -50,6 +50,10 @@ pub struct ProcessConfigInput {
     /// (`{"Free": <radians>}`). The daemon injects it as
     /// `PROCESS_MANAGER_ROTATION` degrees on every spawn.
     pub rotation: Option<Rotation>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"` - the daemon appends `<rotationArg> <degrees>` to
+    /// the spawned argv when set together with `rotation`.
+    pub rotation_arg: Option<String>,
 }
 
 impl From<ProcessConfigInput> for ProcessConfig {
@@ -72,6 +76,7 @@ impl From<ProcessConfigInput> for ProcessConfig {
             stdout: input.stdout,
             stderr: input.stderr,
             rotation: input.rotation,
+            rotation_arg: input.rotation_arg,
         })
     }
 }

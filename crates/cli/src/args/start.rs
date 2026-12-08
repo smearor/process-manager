@@ -59,6 +59,11 @@ pub struct StartArgs {
     /// environment and keeps it across restarts.
     #[arg(long)]
     pub rotation: Option<f64>,
+    /// CLI flag through which the child accepts its rotation (e.g.
+    /// `--rotation-arg "--rotation"`) - appended as `<flag> <degrees>`
+    /// to the spawned argv when `--rotation` is also set.
+    #[arg(long)]
+    pub rotation_arg: Option<String>,
     /// The command plus its arguments (everything after the first
     /// positional goes to the child verbatim - use `--` to separate
     /// flag-looking arguments).
@@ -96,6 +101,7 @@ impl StartArgs {
             stdout: self.stdout,
             stderr: self.stderr,
             rotation: self.rotation.map(Rotation::from_degrees),
+            rotation_arg: self.rotation_arg.clone(),
         }
     }
 }
@@ -122,6 +128,7 @@ mod tests {
             stdout: Some(StdioConfig::Piped),
             stderr: None,
             rotation: None,
+            rotation_arg: None,
             command: vec!["/usr/bin/sleep".into(), "60".into()],
         };
         let mapped = args.to_start_args();
