@@ -14,7 +14,7 @@ default = []
 async-graphql = ["dep:async-graphql"]
 cynic = ["dep:cynic"]
 mcp = ["dep:schemars"]
-zbus = ["dep:zbus"]
+zbus = ["dep:zbus", "zbus/proxy"]
 
 [dependencies]
 async-graphql = { workspace = true, optional = true }

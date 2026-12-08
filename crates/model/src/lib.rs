@@ -19,6 +19,8 @@ pub mod applications;
 pub mod config;
 #[cfg(feature = "cynic")]
 mod cynic_schema;
+#[cfg(feature = "zbus")]
+pub mod dbus;
 pub mod process;
 pub mod signal;
 
