@@ -17,6 +17,7 @@ use process_manager_model::ProcessExitEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
+use process_manager_model::Rotation;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
 use process_manager_model::StdioConfig;
@@ -233,6 +234,9 @@ impl ProcessManager {
         if let Some(socket) = &config.socket {
             command.env("WAYLAND_DISPLAY", socket);
         }
+        if let Some(rotation) = config.rotation {
+            command.env("PROCESS_MANAGER_ROTATION", rotation.degrees().to_string());
+        }
 
         // 4. Set working directory
         if let Some(working_dir) = &config.working_dir {
@@ -406,6 +410,44 @@ impl ProcessManager {
             .map_err(|e| ProcessManagerError::SignalFailed(process.pid, e.to_string()))?;
         debug!("Sent signal {:?} to process {} (pid={})", signal, process.id, process.pid);
         Ok(())
+    }
+
+    /// Sets the view orientation of process `id` - mutates the stored
+    /// [`ProcessConfig`] so the current rotation carries into the next
+    /// incarnation on restart (`PROCESS_MANAGER_ROTATION` env). The
+    /// running child learns about the change via the `RotationChanged`
+    /// domain event.
+    pub fn set_rotation(&self, id: ProcessId, rotation: Rotation) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        let mut config = (*process.config).clone();
+        config.rotation = Some(rotation);
+        process.config = Arc::new(config);
+        debug!("Set rotation of process {} (label='{}') to {} degrees", id, process.label, rotation.degrees());
+        Ok(())
+    }
+
+    /// Sets the view orientation of every process under `label`.
+    /// Returns the affected `ProcessId`s - empty when the label matches
+    /// nothing.
+    pub fn set_rotation_label<L: Into<Label>>(&self, label: L, rotation: Rotation) -> Vec<ProcessId> {
+        let label = label.into();
+        let mut updated = Vec::new();
+        for mut entry in self.processes.iter_mut() {
+            if entry.label == label {
+                let mut config = (*entry.config).clone();
+                config.rotation = Some(rotation);
+                entry.config = Arc::new(config);
+                updated.push(entry.id);
+            }
+        }
+        debug!("Set rotation of {} process(es) under label '{}' to {} degrees", updated.len(), label, rotation.degrees());
+        updated
+    }
+
+    /// The current view orientation of process `id`, `None` when the
+    /// process has no rotation or does not exist.
+    pub fn get_rotation(&self, id: ProcessId) -> Option<Rotation> {
+        self.processes.get(&id).and_then(|process| process.config.rotation)
     }
 
     /// Send a signal to all processes with a given label.
@@ -1551,6 +1593,52 @@ mod tests {
         assert_eq!(id, new_id);
         assert!(manager.get_info(new_id).is_some());
         manager.stop(new_id).unwrap();
+    }
+
+    #[test]
+    fn test_rotation_injects_env_and_carries_into_restart() {
+        let manager = ProcessManager::new();
+        let config = ProcessConfig::builder()
+            .command("sh".to_string())
+            .args(vec!["-c".to_string(), "sleep 10".to_string()])
+            .rotation(Some(Rotation::from_degrees(90.0)))
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .build();
+        let id = manager.start("rot-label", &config).unwrap();
+        assert_eq!(manager.get_rotation(id), Some(Rotation::from_degrees(90.0)));
+        assert_eq!(manager.get_info(id).unwrap().rotation, Some(Rotation::from_degrees(90.0)));
+
+        // SetRotation mutates the stored config - the new incarnation
+        // inherits the updated value.
+        manager.set_rotation(id, Rotation::from_degrees(180.0)).unwrap();
+        let new_id = manager.restart(id).unwrap();
+        assert_eq!(manager.get_rotation(new_id), Some(Rotation::from_degrees(180.0)));
+        manager.stop(new_id).unwrap();
+    }
+
+    #[test]
+    fn test_set_rotation_label_and_not_found() {
+        let manager = ProcessManager::new();
+        let config = ProcessConfig::builder()
+            .command("sleep".to_string())
+            .args(vec!["10".to_string()])
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .build();
+        let id = manager.start("group", &config).unwrap();
+        assert!(manager.get_rotation(id).is_none());
+
+        assert!(matches!(
+            manager.set_rotation(ProcessId::new(999), Rotation::from_degrees(45.0)),
+            Err(ProcessManagerError::NotFound(_))
+        ));
+        assert!(manager.set_rotation_label("missing", Rotation::from_degrees(45.0)).is_empty());
+
+        let updated = manager.set_rotation_label("group", Rotation::from_degrees(45.0));
+        assert_eq!(updated, vec![id]);
+        assert_eq!(manager.get_rotation(id), Some(Rotation::from_degrees(45.0)));
+        manager.stop(id).unwrap();
     }
 
     #[test]

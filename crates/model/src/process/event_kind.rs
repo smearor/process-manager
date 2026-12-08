@@ -24,6 +24,8 @@ pub enum EventKind {
     Failed,
     /// A signal was delivered to a process.
     SignalSent,
+    /// A process's view rotation changed via `SetRotation`.
+    RotationChanged,
     /// A health check reported a process as failed.
     HealthCheckFailed,
     /// Synthetic kind emitted by interfaces when the broadcast stream

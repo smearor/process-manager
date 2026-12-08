@@ -12,7 +12,7 @@
 //!
 //! ```no_run
 //! # async fn example() -> zbus::Result<()> {
-//! use futures_util::StreamExt;
+//! use futures_lite::StreamExt;
 //! use process_manager_model::dbus::ProcessManagerProxy;
 //!
 //! let connection = zbus::Connection::session().await?;
@@ -76,6 +76,18 @@ pub trait ProcessManager {
     /// Restarts every process under `label`; returns the new `ProcessId`s.
     async fn restart_label(&self, label: Label) -> fdo::Result<Vec<ProcessId>>;
 
+    /// Sets the view orientation of process `id` to `degrees`;
+    /// emits `ProcessRotationChanged`.
+    async fn set_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()>;
+
+    /// Sets the view orientation of every process under `label` to
+    /// `degrees`; returns the affected `ProcessId`s.
+    async fn set_rotation_label(&self, label: Label, degrees: f64) -> fdo::Result<Vec<ProcessId>>;
+
+    /// The current view orientation of process `id` in degrees - `None`
+    /// when the process has no rotation or does not exist.
+    async fn get_rotation(&self, id: ProcessId) -> fdo::Result<Option<f64>>;
+
     /// Returns the process table as a JSON array of `ProcessInfo`.
     async fn list_processes(&self) -> fdo::Result<String>;
 
@@ -113,6 +125,11 @@ pub trait ProcessManager {
     /// A signal was delivered to a process via `SendSignal`.
     #[zbus(signal)]
     fn process_signal_sent(&self, data: ProcessEventData) -> zbus::Result<()>;
+
+    /// A process's view rotation changed via `SetRotation` -
+    /// `degrees` is the new orientation.
+    #[zbus(signal)]
+    fn process_rotation_changed(&self, data: ProcessEventData, degrees: f64) -> zbus::Result<()>;
 
     /// A health check reported a running process as failed.
     #[zbus(signal)]

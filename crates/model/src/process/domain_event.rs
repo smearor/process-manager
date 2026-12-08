@@ -6,6 +6,7 @@ use crate::process::ProcessExitEvent;
 use crate::process::ProcessState;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_geometry::Rotation;
 use std::os::unix::process::ExitStatusExt;
 
 /// Lifecycle event published on the runtime's broadcast channel.
@@ -14,7 +15,7 @@ use std::os::unix::process::ExitStatusExt;
 /// [`ProcessEventData`] payload describing the affected process.
 /// Interfaces subscribe to the whole stream and filter by
 /// [`DomainEvent::kind`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[must_use]
 pub enum DomainEvent {
     /// A process was spawned (appears in the snapshot for the first time).
@@ -41,6 +42,18 @@ pub enum DomainEvent {
     /// A signal was delivered to a process via a `SendSignal` command.
     SignalSent(ProcessEventData),
 
+    /// A process's view rotation changed via a `SetRotation` command -
+    /// `rotation` is the new value; `data` carries the process context.
+    /// Rotation is a live attribute: the running child picks it up from
+    /// the event, the next incarnation additionally gets it via the
+    /// `PROCESS_MANAGER_ROTATION` env injected at spawn.
+    RotationChanged {
+        /// The process context.
+        data: ProcessEventData,
+        /// The new view orientation.
+        rotation: Rotation,
+    },
+
     /// A health check reported a running process as failed.
     ///
     /// Reserved for the health check feature - not emitted yet.
@@ -58,6 +71,7 @@ impl DomainEvent {
             Self::Restarted(_) => EventKind::Restarted,
             Self::Failed(_) => EventKind::Failed,
             Self::SignalSent(_) => EventKind::SignalSent,
+            Self::RotationChanged { .. } => EventKind::RotationChanged,
             Self::HealthCheckFailed(_) => EventKind::HealthCheckFailed,
         }
     }
@@ -72,6 +86,7 @@ impl DomainEvent {
             | Self::Restarted(data)
             | Self::Failed(data)
             | Self::SignalSent(data)
+            | Self::RotationChanged { data, .. }
             | Self::HealthCheckFailed(data) => data,
         }
     }

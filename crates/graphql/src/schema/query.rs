@@ -5,6 +5,7 @@ use process_manager_model::DesktopApplication;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
+use process_manager_model::Rotation;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::InterfaceAuth;
 
@@ -31,6 +32,13 @@ impl QueryRoot {
             (None, Some(label)) => Ok(processes.iter().filter(|info| info.label == label).cloned().collect()),
             _ => Err(GraphqlError::SelectorRequired.into_error()),
         }
+    }
+
+    /// The current view orientation of process `id` - `null` when the
+    /// process has no rotation or does not exist.
+    async fn rotation(&self, ctx: &Context<'_>, id: ProcessId) -> Result<Option<Rotation>> {
+        let handle = ctx.data::<EngineHandle>()?;
+        Ok(handle.snapshot().state.iter().find(|info| info.id == id).and_then(|info| info.rotation))
     }
 
     /// Commands the daemon's `security.allowed_commands` allowlist

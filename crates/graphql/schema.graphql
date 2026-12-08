@@ -61,6 +61,10 @@ enum EventKind {
 	"""
 	SIGNAL_SENT
 	"""
+	A process's view rotation changed via `SetRotation`.
+	"""
+	ROTATION_CHANGED
+	"""
 	A health check reported a process as failed.
 	"""
 	HEALTH_CHECK_FAILED
@@ -122,6 +126,12 @@ type MutationRoot {
 	"""
 	restartProcess(id: ProcessId, label: Label): [ProcessId!]!
 	"""
+	Sets the view orientation of the selected process(es); emits a
+	`ROTATION_CHANGED` event per process and returns the affected
+	`ProcessId`s.
+	"""
+	setRotation(rotation: Rotation!, id: ProcessId, label: Label): [ProcessId!]!
+	"""
 	Delivers `signal` to the selected process(es); emits a
 	`SIGNAL_SENT` event per process.
 	"""
@@ -163,6 +173,12 @@ type Process {
 	Whether to terminate this process when the `ProcessManager` is dropped.
 	"""
 	terminateOnExit: Boolean!
+	"""
+	The process's current view orientation - mirrors
+	`config.rotation`, updated by `SetRotation`; `#[serde(default)]`
+	keeps older daemons' responses decodable.
+	"""
+	rotation: Rotation
 	"""
 	The current lifecycle state of this process.
 	
@@ -261,6 +277,13 @@ input ProcessConfigInput {
 	stderr wiring (default `PIPED`).
 	"""
 	stderr: StdioConfig
+	"""
+	Initial view orientation for tabletop applications - a snapped
+	quarter turn (`{"QuarterTurn": "Deg90"}`) or a free angle
+	(`{"Free": <radians>}`). The daemon injects it as
+	`PROCESS_MANAGER_ROTATION` degrees on every spawn.
+	"""
+	rotation: Rotation
 }
 
 """
@@ -285,6 +308,10 @@ type ProcessEvent {
 	The process context; `null` on `LAGGED`.
 	"""
 	data: ProcessEventData
+	"""
+	The new view orientation - set only on `ROTATION_CHANGED`.
+	"""
+	rotation: Rotation
 }
 
 """
@@ -450,6 +477,11 @@ type QueryRoot {
 	"""
 	process(id: ProcessId, label: Label): [Process!]!
 	"""
+	The current view orientation of process `id` - `null` when the
+	process has no rotation or does not exist.
+	"""
+	rotation(id: ProcessId!): Rotation
+	"""
 	Commands the daemon's `security.allowed_commands` allowlist
 	permits for `startProcess` - enforced only under
 	`remote_mutation = "allowlist"`. Clients (e.g. the GTK
@@ -466,6 +498,8 @@ type QueryRoot {
 	"""
 	applications: [DesktopApplication!]!
 }
+
+scalar Rotation
 
 """
 Unix signals that can be sent to a managed process.

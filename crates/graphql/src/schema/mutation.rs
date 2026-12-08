@@ -3,6 +3,7 @@ use async_graphql::Object;
 use async_graphql::Result;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
+use process_manager_model::Rotation;
 use process_manager_model::Signal;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
@@ -87,6 +88,29 @@ impl MutationRoot {
             }
             None => {
                 let (command, reply) = ControlCommand::restart_label(label.ok_or_else(|| GraphqlError::SelectorRequired.into_error())?);
+                dispatch(ctx, command, reply).await
+            }
+        }
+    }
+
+    /// Sets the view orientation of the selected process(es); emits a
+    /// `ROTATION_CHANGED` event per process and returns the affected
+    /// `ProcessId`s.
+    async fn set_rotation(&self, ctx: &Context<'_>, rotation: Rotation, id: Option<ProcessId>, label: Option<Label>) -> Result<Vec<ProcessId>> {
+        ctx.data::<InterfaceAuth>()?
+            .check_mutation()
+            .map_err(|error| GraphqlError::from(error).into_error())?;
+        if id.is_some() && label.is_some() {
+            return Err(GraphqlError::SelectorRequired.into_error());
+        }
+        match id {
+            Some(id) => {
+                let (command, reply) = ControlCommand::set_rotation(id, rotation);
+                dispatch(ctx, command, reply).await?;
+                Ok(vec![id])
+            }
+            None => {
+                let (command, reply) = ControlCommand::set_rotation_label(label.ok_or_else(|| GraphqlError::SelectorRequired.into_error())?, rotation);
                 dispatch(ctx, command, reply).await
             }
         }

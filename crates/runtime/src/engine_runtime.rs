@@ -9,6 +9,7 @@ use process_manager_model::ProcessExitEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
+use process_manager_model::Rotation;
 use process_manager_model::Signal;
 use smearor_commons_daemon::RuntimeHub;
 use smearor_commons_daemon::RuntimeLoop;
@@ -54,7 +55,7 @@ pub struct EngineRuntime {
     hub: RuntimeHub<DomainEvent, EngineSnapshot, ControlCommand>,
     /// Process states of the last published snapshot - diffed against the
     /// next poll to derive transition events.
-    last_states: HashMap<ProcessId, ProcessState>,
+    last_states: HashMap<ProcessId, (ProcessState, Option<Rotation>)>,
     /// Shutdown flag set by [`ControlCommand::Shutdown`].
     shutdown: bool,
 }
@@ -148,6 +149,30 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
+            ControlCommand::SetRotation { id, rotation, reply } => {
+                let result = self.manager.set_rotation(id, rotation);
+                if result.is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::RotationChanged {
+                        data: ProcessEventData::from(&info),
+                        rotation,
+                    });
+                }
+                let _ = reply.send(result);
+            }
+            ControlCommand::SetRotationLabel { label, rotation, reply } => {
+                let ids = self.manager.set_rotation_label(label, rotation);
+                for id in &ids {
+                    if let Some(info) = self.manager.get_info(*id) {
+                        self.hub.publish_event(DomainEvent::RotationChanged {
+                            data: ProcessEventData::from(&info),
+                            rotation,
+                        });
+                    }
+                }
+                let _ = reply.send(Ok(ids));
+            }
             ControlCommand::Shutdown => {
                 self.shutdown = true;
             }
@@ -169,7 +194,7 @@ impl RuntimeLoop for EngineRuntime {
     /// snapshot if the process set changed.
     fn publish_snapshot(&mut self) {
         let processes: Vec<ProcessInfo> = self.manager.ids().iter().filter_map(|id| self.manager.get_info(*id)).collect();
-        let states: HashMap<ProcessId, ProcessState> = processes.iter().map(|info| (info.id, info.state)).collect();
+        let states: HashMap<ProcessId, (ProcessState, Option<Rotation>)> = processes.iter().map(|info| (info.id, (info.state, info.rotation))).collect();
         if states == self.last_states {
             return;
         }
@@ -196,7 +221,7 @@ impl EngineRuntime {
                         self.hub.publish_event(DomainEvent::Running(ProcessEventData::from(info)));
                     }
                 }
-                Some(&previous) if previous != info.state => {
+                Some(&(previous, _)) if previous != info.state => {
                     let event = match info.state {
                         ProcessState::Running => Some(DomainEvent::Running(ProcessEventData::from(info))),
                         ProcessState::Restarting => Some(DomainEvent::Restarted(ProcessEventData::from(info))),
@@ -231,6 +256,7 @@ fn event_kind_name(event: &DomainEvent) -> &'static str {
         DomainEvent::Restarted(_) => "restarted",
         DomainEvent::Failed(_) => "failed",
         DomainEvent::SignalSent(_) => "signal-sent",
+        DomainEvent::RotationChanged { .. } => "rotation-changed",
         DomainEvent::HealthCheckFailed(_) => "health-check-failed",
     }
 }

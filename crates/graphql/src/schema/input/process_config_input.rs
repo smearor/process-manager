@@ -5,6 +5,7 @@ use async_graphql::Json;
 use process_manager_engine::ProcessConfig;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
+use process_manager_model::Rotation;
 use process_manager_model::StartProcessArgs;
 use process_manager_model::StdioConfig;
 
@@ -44,6 +45,11 @@ pub struct ProcessConfigInput {
     pub stdout: Option<StdioConfig>,
     /// stderr wiring (default `PIPED`).
     pub stderr: Option<StdioConfig>,
+    /// Initial view orientation for tabletop applications - a snapped
+    /// quarter turn (`{"QuarterTurn": "Deg90"}`) or a free angle
+    /// (`{"Free": <radians>}`). The daemon injects it as
+    /// `PROCESS_MANAGER_ROTATION` degrees on every spawn.
+    pub rotation: Option<Rotation>,
 }
 
 impl From<ProcessConfigInput> for ProcessConfig {
@@ -65,6 +71,7 @@ impl From<ProcessConfigInput> for ProcessConfig {
             stdin: input.stdin,
             stdout: input.stdout,
             stderr: input.stderr,
+            rotation: input.rotation,
         })
     }
 }

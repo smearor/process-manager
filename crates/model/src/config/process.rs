@@ -7,6 +7,7 @@ use crate::signal::KillSignal;
 use process_manager_socket::Socket;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_geometry::Rotation;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -19,7 +20,7 @@ use typed_builder::TypedBuilder;
 /// `smearor-swipe-launcher/services/app_launcher`.
 ///
 /// Built using `TypedBuilder` for ergonomic construction with defaults.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypedBuilder)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TypedBuilder)]
 #[must_use]
 pub struct ProcessConfig {
     /// The program name or absolute path to execute.
@@ -98,6 +99,16 @@ pub struct ProcessConfig {
     #[builder(default)]
     pub socket: Option<Socket>,
 
+    /// View orientation of the spawned application - the tabletop
+    /// rotation the process runs under. The daemon is the source of
+    /// truth: it injects the current value as `PROCESS_MANAGER_ROTATION`
+    /// (degrees) into the child environment on every spawn, so a
+    /// `SetRotation` during the process's life carries into the next
+    /// incarnation on restart.
+    #[builder(default)]
+    #[serde(default)]
+    pub rotation: Option<Rotation>,
+
     /// Supervisor strategy for this process's group.
     ///
     /// Determines which processes are restarted when one process in the
@@ -157,6 +168,7 @@ mod tests {
         assert_eq!(config.stdout, StdioConfig::Piped);
         assert_eq!(config.stderr, StdioConfig::Piped);
         assert!(config.socket.is_none());
+        assert!(config.rotation.is_none());
     }
 
     #[test]

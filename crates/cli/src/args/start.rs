@@ -4,6 +4,7 @@
 use process_manager_client::model::KillSignal;
 use process_manager_client::model::Label;
 use process_manager_client::model::Namespace;
+use process_manager_client::model::Rotation;
 use process_manager_client::model::StartProcessArgs;
 use process_manager_client::model::StdioConfig;
 
@@ -53,6 +54,11 @@ pub struct StartArgs {
     /// stderr wiring: `NULL`, `INHERIT` or `PIPED`.
     #[arg(long, value_parser = parse::stdio)]
     pub stderr: Option<StdioConfig>,
+    /// View orientation in degrees for tabletop applications - the daemon
+    /// injects it as `PROCESS_MANAGER_ROTATION` into the child
+    /// environment and keeps it across restarts.
+    #[arg(long)]
+    pub rotation: Option<f64>,
     /// The command plus its arguments (everything after the first
     /// positional goes to the child verbatim - use `--` to separate
     /// flag-looking arguments).
@@ -89,6 +95,7 @@ impl StartArgs {
             stdin: self.stdin,
             stdout: self.stdout,
             stderr: self.stderr,
+            rotation: self.rotation.map(Rotation::from_degrees),
         }
     }
 }
@@ -114,6 +121,7 @@ mod tests {
             stdin: None,
             stdout: Some(StdioConfig::Piped),
             stderr: None,
+            rotation: None,
             command: vec!["/usr/bin/sleep".into(), "60".into()],
         };
         let mapped = args.to_start_args();

@@ -20,6 +20,7 @@ pub(crate) async fn emit_signal(emitter: &SignalEmitter<'_>, event: &DomainEvent
         DomainEvent::Restarted(data) => ProcessManagerService::process_restarted(emitter, data).await,
         DomainEvent::Failed(data) => ProcessManagerService::process_failed(emitter, data).await,
         DomainEvent::SignalSent(data) => ProcessManagerService::process_signal_sent(emitter, data).await,
+        DomainEvent::RotationChanged { data, rotation } => ProcessManagerService::process_rotation_changed(emitter, data, rotation.degrees()).await,
         DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
     };
     if let Err(error) = result {

@@ -8,6 +8,8 @@ use crate::server::helpers::json_pretty;
 use crate::tool_args::LabelArgs;
 use crate::tool_args::ProcessIdArgs;
 use crate::tool_args::SendSignalArgs;
+use crate::tool_args::SetRotationArgs;
+use crate::tool_args::SetRotationLabelArgs;
 use crate::tool_args::StartToolArgs;
 use process_manager_model::Label;
 use process_manager_runtime::ControlCommand;
@@ -64,6 +66,50 @@ impl ProcessManagerMcp {
         let (command, reply) = ControlCommand::restart(args.id);
         match self.dispatch(command, reply).await? {
             Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("process restarted with id {}", id.raw()))])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// The current view orientation of process `id` in degrees -
+    /// `null` when the process has no rotation or does not exist.
+    #[tool(description = "Get the view orientation of a managed process in degrees.")]
+    async fn get_rotation(&self, Parameters(args): Parameters<ProcessIdArgs>) -> Result<CallToolResult, ErrorData> {
+        let rotation = self
+            .handle
+            .snapshot()
+            .state
+            .iter()
+            .find(|info| info.id == args.id)
+            .and_then(|info| info.rotation);
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            rotation.map(|rotation| rotation.degrees().to_string()).unwrap_or_else(|| "null".to_string()),
+        )]))
+    }
+
+    /// Sets the view orientation of process `id` - emits a
+    /// `RotationChanged` domain event; the value carries into the next
+    /// incarnation via the `PROCESS_MANAGER_ROTATION` env on restart.
+    #[tool(description = "Set the view orientation of a managed process (tabletop rotation, snapped or free).")]
+    async fn set_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::set_rotation(args.id, args.rotation);
+        match self.dispatch(command, reply).await? {
+            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("rotation set")])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Sets the view orientation of every process under `label`,
+    /// returning the affected `ProcessId`s.
+    #[tool(description = "Set the view orientation of all processes registered under a label.")]
+    async fn set_rotation_label(&self, Parameters(args): Parameters<SetRotationLabelArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::set_rotation_label(args.label, args.rotation);
+        match self.dispatch(command, reply).await? {
+            Ok(ids) => Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+                "rotation set on process ids {}",
+                ids.iter().map(|id| id.raw().to_string()).collect::<Vec<_>>().join(", ")
+            ))])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
         }
     }

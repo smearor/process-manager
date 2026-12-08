@@ -16,6 +16,7 @@ use crate::service::ProcessManagerService;
 use process_manager_model::Label;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
+use process_manager_model::Rotation;
 use process_manager_model::Signal;
 use process_manager_model::StartProcessArgs;
 use process_manager_runtime::ControlCommand;
@@ -74,6 +75,38 @@ impl ProcessManagerService {
         self.dispatch(command, reply).await
     }
 
+    /// Sets the view orientation of process `id` to `degrees` -
+    /// emits a `ProcessRotationChanged` signal and injects the value as
+    /// `PROCESS_MANAGER_ROTATION` into the next incarnation's
+    /// environment. `0`/`90`/`180`/`270` select a table edge; any other
+    /// value is a free rotation.
+    async fn set_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()> {
+        let (command, reply) = ControlCommand::set_rotation(id, Rotation::from_degrees(degrees));
+        self.dispatch(command, reply).await
+    }
+
+    /// Sets the view orientation of every process under `label` to
+    /// `degrees` - one `ProcessRotationChanged` signal per process.
+    /// Returns the affected `ProcessId`s (empty when `label` matched
+    /// nothing).
+    async fn set_rotation_label(&self, label: Label, degrees: f64) -> fdo::Result<Vec<ProcessId>> {
+        let (command, reply) = ControlCommand::set_rotation_label(label, Rotation::from_degrees(degrees));
+        self.dispatch(command, reply).await
+    }
+
+    /// The current view orientation of process `id` in degrees -
+    /// `None` when the process has no rotation or does not exist.
+    async fn get_rotation(&self, id: ProcessId) -> fdo::Result<Option<f64>> {
+        Ok(self
+            .handle()
+            .snapshot()
+            .state
+            .iter()
+            .find(|info| info.id == id)
+            .and_then(|info| info.rotation)
+            .map(|rotation| rotation.degrees()))
+    }
+
     /// All managed processes with their current state, as a JSON array
     /// of `ProcessInfo` documents.
     async fn list_processes(&self) -> fdo::Result<String> {
@@ -127,6 +160,12 @@ impl ProcessManagerService {
     /// A signal was delivered to a process via `SendSignal`.
     #[zbus(signal)]
     pub async fn process_signal_sent(emitter: &SignalEmitter<'_>, data: &ProcessEventData) -> zbus::Result<()>;
+
+    /// A process's view rotation changed via `SetRotation` -
+    /// `degrees` is the new orientation (the `Rotation` wire format is
+    /// `f64` degrees; snap with `Rotation::from_degrees`).
+    #[zbus(signal)]
+    pub async fn process_rotation_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, degrees: f64) -> zbus::Result<()>;
 
     /// A health check reported a running process as failed.
     #[zbus(signal)]

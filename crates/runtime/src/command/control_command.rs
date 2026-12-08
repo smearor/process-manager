@@ -4,6 +4,7 @@ use process_manager_engine::ProcessConfig;
 use process_manager_engine::StopManyError;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
+use process_manager_model::Rotation;
 use process_manager_model::Signal;
 
 /// Control command sent by an interface to the runtime's engine loop.
@@ -72,6 +73,27 @@ pub enum ControlCommand {
         /// Receives the signal result.
         reply: Reply<(), StopManyError>,
     },
+    /// Set the view orientation of a process - emits a
+    /// `RotationChanged` domain event on success.
+    SetRotation {
+        /// The process to rotate.
+        id: ProcessId,
+        /// The new rotation.
+        rotation: Rotation,
+        /// Receives the result.
+        reply: Reply<()>,
+    },
+    /// Set the view orientation of every process under `label` - emits
+    /// one `RotationChanged` domain event per process and replies with
+    /// the affected `ProcessId`s.
+    SetRotationLabel {
+        /// The label whose processes are rotated.
+        label: Label,
+        /// The new rotation.
+        rotation: Rotation,
+        /// Receives the affected `ProcessId`s.
+        reply: Reply<Vec<ProcessId>>,
+    },
     /// Shut the runtime down - the loop exits and the engine drops,
     /// terminating processes marked `terminate_on_exit`.
     Shutdown,
@@ -125,6 +147,27 @@ impl ControlCommand {
     pub fn send_signal(id: ProcessId, signal: Signal) -> (Self, ReplyReceiver<()>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (Self::SendSignal { id, signal, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::SetRotation`] command and the
+    /// receiving half of its reply channel.
+    pub fn set_rotation(id: ProcessId, rotation: Rotation) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::SetRotation { id, rotation, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::SetRotationLabel`] command and the
+    /// receiving half of its reply channel.
+    pub fn set_rotation_label<L: Into<Label>>(label: L, rotation: Rotation) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (
+            Self::SetRotationLabel {
+                label: label.into(),
+                rotation,
+                reply,
+            },
+            receiver,
+        )
     }
 
     /// Creates a [`ControlCommand::SendSignalLabel`] command and the

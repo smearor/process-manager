@@ -4,6 +4,7 @@ use crate::StdioConfig;
 use crate::signal::KillSignal;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_geometry::Rotation;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -16,7 +17,7 @@ use std::time::Duration;
 /// territory and take the engine defaults; every `Option` field that is
 /// `None` keeps the [`ProcessConfig`] builder default. Carried as a JSON
 /// document on transports that cannot express the shape natively (D-Bus).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 pub struct StartProcessArgs {
@@ -51,6 +52,11 @@ pub struct StartProcessArgs {
     pub stdout: Option<StdioConfig>,
     /// stderr wiring.
     pub stderr: Option<StdioConfig>,
+    /// Initial view orientation for tabletop applications - the typed
+    /// commons `Rotation` (snapped `QuarterTurn`/`SixthTurn`/`EighthTurn`
+    /// or `Free`). The daemon injects it as `PROCESS_MANAGER_ROTATION`
+    /// degrees on every spawn and keeps it across restarts.
+    pub rotation: Option<Rotation>,
 }
 
 impl From<StartProcessArgs> for ProcessConfig {
@@ -93,6 +99,9 @@ impl From<StartProcessArgs> for ProcessConfig {
         }
         if let Some(stderr) = args.stderr {
             config.stderr = stderr;
+        }
+        if let Some(rotation) = args.rotation {
+            config.rotation = Some(rotation);
         }
         config
     }

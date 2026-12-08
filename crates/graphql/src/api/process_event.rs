@@ -2,6 +2,7 @@ use async_graphql::SimpleObject;
 use process_manager_model::DomainEvent;
 use process_manager_model::EventKind;
 use process_manager_model::ProcessEventData;
+use process_manager_model::Rotation;
 
 /// A domain event on the `processEvents` subscription stream.
 ///
@@ -18,6 +19,8 @@ pub struct ProcessEvent {
     pub skipped: Option<u64>,
     /// The process context; `null` on `LAGGED`.
     pub data: Option<ProcessEventData>,
+    /// The new view orientation - set only on `ROTATION_CHANGED`.
+    pub rotation: Option<Rotation>,
 }
 
 impl ProcessEvent {
@@ -27,6 +30,7 @@ impl ProcessEvent {
             kind: EventKind::Lagged,
             skipped: Some(skipped),
             data: None,
+            rotation: None,
         }
     }
 }
@@ -37,6 +41,10 @@ impl From<&DomainEvent> for ProcessEvent {
             kind: event.kind(),
             skipped: None,
             data: Some(event.data().clone()),
+            rotation: match event {
+                DomainEvent::RotationChanged { rotation, .. } => Some(*rotation),
+                _ => None,
+            },
         }
     }
 }

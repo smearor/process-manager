@@ -6,6 +6,7 @@ use crate::process::SpawnSequence;
 use crate::process::SpawnedAt;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_commons_geometry::Rotation;
 use std::sync::Arc;
 
 /// A lightweight snapshot of a managed process.
@@ -13,7 +14,7 @@ use std::sync::Arc;
 /// Contains metadata only - no `Child` handle. Returned by inspection methods
 /// like `get_by_label()`. Cannot be used for `is_running()`, `wait()`, or
 /// signal operations; use `stop()` / `stop_label()` for process control.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "async-graphql", derive(async_graphql::SimpleObject), graphql(complex, name = "Process"))]
 #[must_use]
@@ -36,6 +37,12 @@ pub struct ProcessInfo {
     /// The configuration this process was started with.
     #[cfg_attr(feature = "async-graphql", graphql(skip))]
     pub config: Arc<ProcessConfig>,
+
+    /// The process's current view orientation - mirrors
+    /// `config.rotation`, updated by `SetRotation`; `#[serde(default)]`
+    /// keeps older daemons' responses decodable.
+    #[serde(default)]
+    pub rotation: Option<Rotation>,
 
     /// The current lifecycle state of this process.
     ///
