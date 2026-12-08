@@ -3,6 +3,7 @@
 
 use process_manager_client::model::KillSignal;
 use process_manager_client::model::Label;
+use process_manager_client::model::Namespace;
 use process_manager_client::model::StartProcessArgs;
 use process_manager_client::model::StdioConfig;
 
@@ -15,6 +16,10 @@ pub struct StartArgs {
     /// processes for `stop --label`/`events --label`.
     #[arg(long)]
     pub label: Option<String>,
+    /// Label namespace - the daemon registers the process as
+    /// `"<namespace>:<label>"`, isolating this consumer's group.
+    #[arg(long)]
+    pub namespace: Option<Namespace>,
     /// Environment variable `KEY=VALUE` for the child (repeatable).
     #[arg(long, value_parser = parse::env_pair)]
     pub env: Vec<(String, String)>,
@@ -70,6 +75,7 @@ impl StartArgs {
     pub fn to_start_args(&self) -> StartProcessArgs {
         let mut positional = self.command.iter();
         StartProcessArgs {
+            namespace: self.namespace.clone(),
             command: positional.next().cloned().unwrap_or_default(),
             args: Some(positional.cloned().collect()),
             env: parse::env_map(&self.env),
@@ -96,6 +102,7 @@ mod tests {
     fn maps_positional_command_and_flags() {
         let args = StartArgs {
             label: None,
+            namespace: None,
             env: vec![("A".into(), "1".into())],
             cwd: Some("/tmp".into()),
             shell: false,

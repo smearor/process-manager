@@ -62,39 +62,156 @@ fn parse_entry(path: &Path) -> Option<DesktopApplication> {
     if first("Type").is_some_and(|kind| kind != "Application") || first("Hidden").as_deref() == Some("true") || first("NoDisplay").as_deref() == Some("true") {
         return None;
     }
-    let mut parts = exec_parts(&first("Exec")?);
+    let name = first("Name").or_else(|| path.file_stem().map(|stem| stem.to_string_lossy().into_owned()))?;
+    let icon = first("Icon");
+    let mut parts = exec_parts(&first("Exec")?, Some(&name), icon.as_deref(), path);
     let command = (!parts.is_empty()).then(|| parts.remove(0))?;
     Some(DesktopApplication {
-        name: first("Name").or_else(|| path.file_stem().map(|stem| stem.to_string_lossy().into_owned()))?,
+        name,
         command,
         args: parts,
-        icon: first("Icon"),
+        icon,
     })
 }
 
-/// Splits an `Exec` line into words, dropping field-code placeholders
-/// (`%f`, `%u`, `%i`, `%%` becomes a literal `%`).
-fn exec_parts(exec: &str) -> Vec<String> {
-    exec.split_whitespace()
-        .filter_map(|word| {
-            if word.starts_with('%') && word.len() >= 2 {
-                (word == "%%").then(|| "%".to_string())
-            } else {
-                Some(word.to_string())
-            }
-        })
+/// Splits an `Exec` line into argv, resolving the desktop-entry field
+/// codes so the result is spawnable without file/URL arguments
+/// (freedesktop `Exec` key spec):
+///
+/// - `%%` becomes a literal `%`
+/// - `%f`, `%F`, `%u`, `%U` and the deprecated `%d`, `%D`, `%n`, `%N`,
+///   `%v`, `%m` are removed - also when embedded (`--flag=%f` ->
+///   `--flag=`); the launcher never opens documents or URLs
+/// - `%i` expands to `--icon <Icon>` (two arguments) as a standalone
+///   word, to the bare icon path when embedded; dropped without an `Icon` key
+/// - `%c` expands to the entry's `Name`, `%k` to the `.desktop` path
+/// - unknown field codes are dropped
+///
+/// Words are tokenized with double-quote awareness - `Exec=sh -c "a %f"`
+/// keeps `a ` as one argument and still expands `%f` inside quotes.
+fn exec_parts(exec: &str, name: Option<&str>, icon: Option<&str>, desktop_file: &Path) -> Vec<String> {
+    split_exec_words(exec)
+        .into_iter()
+        .flat_map(|word| expand_field_codes(&word, name, icon, desktop_file))
+        .filter(|word| !word.is_empty())
         .collect()
+}
+
+/// Tokenizes an `Exec` line on unquoted whitespace. Double quotes group
+/// words containing spaces; `\x` escapes the next character in- and
+/// outside quotes (also used for literal `%` in some entries).
+fn split_exec_words(exec: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    let mut quoted = false;
+    let mut in_word = false;
+    let mut chars = exec.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                if let Some(next) = chars.next() {
+                    word.push(next);
+                    in_word = true;
+                }
+            }
+            '"' => {
+                quoted = !quoted;
+                in_word = true;
+            }
+            c if c.is_whitespace() && !quoted => {
+                if in_word {
+                    words.push(std::mem::take(&mut word));
+                    in_word = false;
+                }
+            }
+            _ => {
+                word.push(c);
+                in_word = true;
+            }
+        }
+    }
+    if in_word {
+        words.push(word);
+    }
+    words
+}
+
+/// Expands the field codes inside a single word; a word yields zero,
+/// one or two argv entries (`%i` expands to `--icon <icon>`).
+fn expand_field_codes(word: &str, name: Option<&str>, icon: Option<&str>, desktop_file: &Path) -> Vec<String> {
+    if word == "%i" {
+        return icon.map(|icon| vec!["--icon".to_string(), icon.to_string()]).unwrap_or_default();
+    }
+    let mut expanded = String::new();
+    let mut chars = word.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            expanded.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('%') => expanded.push('%'),
+            Some('f' | 'F' | 'u' | 'U' | 'd' | 'D' | 'n' | 'N' | 'v' | 'm') | None => {}
+            Some('i') => {
+                if let Some(icon) = icon {
+                    expanded.push_str(icon);
+                }
+            }
+            Some('c') => {
+                if let Some(name) = name {
+                    expanded.push_str(name);
+                }
+            }
+            Some('k') => expanded.push_str(&desktop_file.to_string_lossy()),
+            Some(_) => {}
+        }
+    }
+    vec![expanded]
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn parts(exec: &str) -> Vec<String> {
+        exec_parts(exec, Some("Test App"), Some("test-icon"), Path::new("/usr/share/applications/test.desktop"))
+    }
+
     #[test]
     fn exec_parts_strips_field_codes() {
-        assert_eq!(exec_parts("firefox %u"), vec!["firefox"]);
-        assert_eq!(exec_parts("env VAR=1 flatpak run org.app %f %%"), vec!["env", "VAR=1", "flatpak", "run", "org.app", "%"]);
-        assert_eq!(exec_parts("app --icon %i"), vec!["app", "--icon"]);
+        assert_eq!(parts("firefox %u"), vec!["firefox"]);
+        assert_eq!(parts("env VAR=1 flatpak run org.app %f %%"), vec!["env", "VAR=1", "flatpak", "run", "org.app", "%"]);
+        assert_eq!(parts("app %i"), vec!["app", "--icon", "test-icon"]);
+    }
+
+    #[test]
+    fn exec_parts_strips_embedded_field_codes() {
+        // FIX_SANITIZER: field codes may appear anywhere inside a word.
+        assert_eq!(parts("stellarium --startup-script=%f"), vec!["stellarium", "--startup-script="]);
+        assert_eq!(parts("app --url=%U --x"), vec!["app", "--url=", "--x"]);
+        assert_eq!(parts("app foo%ubar"), vec!["app", "foobar"]);
+        assert_eq!(parts("app 100%%"), vec!["app", "100%"]);
+        assert_eq!(parts("app %%f"), vec!["app", "%f"]);
+    }
+
+    #[test]
+    fn exec_parts_expands_context_codes() {
+        assert_eq!(parts("app --title=%c"), vec!["app", "--title=Test App"]);
+        assert_eq!(parts("app --file=%k"), vec!["app", "--file=/usr/share/applications/test.desktop"]);
+        assert_eq!(parts("app --icon=%i"), vec!["app", "--icon=test-icon"]);
+    }
+
+    #[test]
+    fn exec_parts_respects_quotes() {
+        assert_eq!(parts(r#"sh -c "echo %f""#), vec!["sh", "-c", "echo "]);
+        assert_eq!(parts(r#"app "two words" --x"#), vec!["app", "two words", "--x"]);
+    }
+
+    #[test]
+    fn exec_parts_drops_codes_without_context() {
+        // No Icon/Name keys available - codes expand to nothing.
+        let bare = exec_parts("app %i %c", None, None, Path::new("/a.desktop"));
+        assert_eq!(bare, vec!["app"]);
     }
 
     #[test]

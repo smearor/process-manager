@@ -1,3 +1,4 @@
+use crate::Namespace;
 use serde::Deserialize;
 use serde::Serialize;
 use std::fmt;
@@ -29,6 +30,21 @@ impl Label {
     /// Consume the `Label` and return the inner `String`.
     pub fn into_inner(self) -> String {
         self.0
+    }
+
+    /// Builds a namespaced label `"<namespace>:<label>"`.
+    ///
+    /// Namespaces isolate the process groups of independent consumers
+    /// inside the daemon's shared process table (e.g. `"app-launcher"`,
+    /// `"terminal-command"`): group operations (`stop_label`,
+    /// `restart_label`) still address one consumer's group exactly while
+    /// `list_processes` stays globally readable. `None` yields the bare
+    /// `label`.
+    pub fn scoped(namespace: Option<&Namespace>, label: impl AsRef<str>) -> Self {
+        match namespace {
+            Some(namespace) => Self::new(format!("{}:{}", namespace.as_str(), label.as_ref())),
+            None => Self::new(label.as_ref()),
+        }
     }
 }
 

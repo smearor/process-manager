@@ -30,6 +30,7 @@ impl ProcessManagerService {
     /// the assigned `ProcessId`.
     async fn start_process(&self, label: Label, config_json: &str) -> fdo::Result<ProcessId> {
         let args: StartProcessArgs = serde_json::from_str(config_json).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
+        let label = Label::scoped(args.namespace.as_ref(), label.as_str());
         let (command, reply) = ControlCommand::start(label, args.into());
         self.dispatch(command, reply).await
     }

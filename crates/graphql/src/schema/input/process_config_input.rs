@@ -4,6 +4,7 @@ use async_graphql::InputObject;
 use async_graphql::Json;
 use process_manager_engine::ProcessConfig;
 use process_manager_model::KillSignal;
+use process_manager_model::Namespace;
 use process_manager_model::StartProcessArgs;
 use process_manager_model::StdioConfig;
 
@@ -13,6 +14,10 @@ use process_manager_model::StdioConfig;
 /// territory and take the engine defaults.
 #[derive(InputObject)]
 pub struct ProcessConfigInput {
+    /// Optional label namespace - the registered process label becomes
+    /// `"<namespace>:<label>"`, isolating a consumer's process groups
+    /// inside the daemon's shared table.
+    pub namespace: Option<Namespace>,
     /// The program to spawn (PATH-resolved or absolute).
     pub command: String,
     /// Command-line arguments.
@@ -46,6 +51,7 @@ impl From<ProcessConfigInput> for ProcessConfig {
         // Delegate to the shared wire-args conversion - `ProcessConfigInput`
         // is the GraphQL shape of the model's `StartProcessArgs`.
         ProcessConfig::from(StartProcessArgs {
+            namespace: input.namespace,
             command: input.command,
             args: input.args,
             env: input.env.map(|env| env.0),

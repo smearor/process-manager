@@ -9,6 +9,7 @@ use crate::tool_args::LabelArgs;
 use crate::tool_args::ProcessIdArgs;
 use crate::tool_args::SendSignalArgs;
 use crate::tool_args::StartToolArgs;
+use process_manager_model::Label;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::PolicyError;
 use process_manager_runtime::ReplyReceiver;
@@ -37,7 +38,8 @@ impl ProcessManagerMcp {
     async fn start_process(&self, Parameters(args): Parameters<StartToolArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         self.auth.check_command_allowed(&args.config.command).map_err(policy_error)?;
-        let (command, reply) = ControlCommand::start(args.label, args.config.into());
+        let label = Label::scoped(args.config.namespace.as_ref(), args.label.as_str());
+        let (command, reply) = ControlCommand::start(label, args.config.into());
         match self.dispatch(command, reply).await? {
             Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("process started with id {}", id.raw()))])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),

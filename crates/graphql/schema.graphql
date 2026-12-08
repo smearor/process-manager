@@ -133,6 +133,8 @@ type MutationRoot {
 	shutdown: Boolean!
 }
 
+scalar Namespace
+
 """
 A lightweight snapshot of a managed process.
 
@@ -201,6 +203,12 @@ wiring, supervisor strategies and dependencies stay config-file
 territory and take the engine defaults.
 """
 input ProcessConfigInput {
+	"""
+	Optional label namespace - the registered process label becomes
+	`"<namespace>:<label>"`, isolating a consumer's process groups
+	inside the daemon's shared table.
+	"""
+	namespace: Namespace
 	"""
 	The program to spawn (PATH-resolved or absolute).
 	"""

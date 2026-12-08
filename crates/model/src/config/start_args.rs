@@ -1,3 +1,4 @@
+use crate::Namespace;
 use crate::ProcessConfig;
 use crate::StdioConfig;
 use crate::signal::KillSignal;
@@ -19,6 +20,11 @@ use std::time::Duration;
 #[serde(default, rename_all = "camelCase")]
 #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 pub struct StartProcessArgs {
+    /// Optional label namespace - interfaces compose the registered
+    /// process label as `"<namespace>:<label>"`, isolating a consumer's
+    /// process groups inside the daemon's shared table. Purely
+    /// label-side metadata: it does not map into [`ProcessConfig`].
+    pub namespace: Option<Namespace>,
     /// The program to spawn (PATH-resolved or absolute).
     pub command: String,
     /// Command-line arguments.

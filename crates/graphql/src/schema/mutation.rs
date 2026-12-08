@@ -45,6 +45,7 @@ impl MutationRoot {
         auth.check_mutation().map_err(|error| GraphqlError::from(error).into_error())?;
         auth.check_command_allowed(&input.command)
             .map_err(|error| GraphqlError::from(error).into_error())?;
+        let label = Label::scoped(input.namespace.as_ref(), label.as_str());
         let (command, reply) = ControlCommand::start(label, input.into());
         dispatch(ctx, command, reply).await
     }
