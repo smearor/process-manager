@@ -18,6 +18,7 @@ use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
 use process_manager_model::Rotation;
 use process_manager_model::Signal;
+use process_manager_model::StartApplicationArgs;
 use process_manager_model::StartProcessArgs;
 use process_manager_runtime::ControlCommand;
 use zbus::fdo;
@@ -33,6 +34,20 @@ impl ProcessManagerService {
         let args: StartProcessArgs = serde_json::from_str(config_json).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
         let label = Label::scoped(args.namespace.as_ref(), label.as_str());
         let (command, reply) = ControlCommand::start(label, args.into());
+        self.dispatch(command, reply).await
+    }
+
+    /// Resolves a `.desktop` entry (`desktop_file` accepts a path, a
+    /// desktop-file id like `"firefox"`, or a display name) and spawns
+    /// it under `label`; `config_json` is a JSON document matching
+    /// `StartApplicationArgs` (all fields optional - the entry supplies
+    /// `command` and the base `args`). Returns the assigned `ProcessId`.
+    async fn start_application(&self, label: Label, desktop_file: &str, config_json: &str) -> fdo::Result<ProcessId> {
+        let args: StartApplicationArgs = serde_json::from_str(config_json).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
+        let application = process_manager_applications::find(desktop_file)
+            .ok_or_else(|| fdo::Error::InvalidArgs(format!("unknown or unlaunchable desktop application: {desktop_file}")))?;
+        let label = Label::scoped(args.namespace.as_ref(), label.as_str());
+        let (command, reply) = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
         self.dispatch(command, reply).await
     }
 

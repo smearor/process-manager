@@ -10,6 +10,7 @@ use crate::tool_args::ProcessIdArgs;
 use crate::tool_args::SendSignalArgs;
 use crate::tool_args::SetRotationArgs;
 use crate::tool_args::SetRotationLabelArgs;
+use crate::tool_args::StartApplicationToolArgs;
 use crate::tool_args::StartToolArgs;
 use process_manager_model::Label;
 use process_manager_runtime::ControlCommand;
@@ -44,6 +45,28 @@ impl ProcessManagerMcp {
         let (command, reply) = ControlCommand::start(label, args.config.into());
         match self.dispatch(command, reply).await? {
             Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("process started with id {}", id.raw()))])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Resolves a `.desktop` entry (path, desktop-file id or display
+    /// name) on the daemon's host and spawns it under `label` - the entry
+    /// supplies `command`/base `args`; `config` carries the same optional
+    /// overrides as `start_process` (incl. `rotation`).
+    #[tool(description = "Launch a desktop application by .desktop path, id or display name (resolved on the daemon's host).")]
+    async fn start_application(&self, Parameters(args): Parameters<StartApplicationToolArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let Some(application) = process_manager_applications::find(&args.desktop_file) else {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(format!(
+                "unknown or unlaunchable desktop application: {}",
+                args.desktop_file
+            ))]));
+        };
+        self.auth.check_command_allowed(&application.command).map_err(policy_error)?;
+        let label = Label::scoped(args.config.namespace.as_ref(), args.label.as_str());
+        let (command, reply) = ControlCommand::start(label, args.config.into_start_args(application.command, application.args).into());
+        match self.dispatch(command, reply).await? {
+            Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("application started with id {}", id.raw()))])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
         }
     }

@@ -58,6 +58,11 @@ pub trait ProcessManager {
     /// `StartProcessArgs`. Returns the assigned `ProcessId`.
     async fn start_process(&self, label: Label, config_json: &str) -> fdo::Result<ProcessId>;
 
+    /// Resolves a `.desktop` entry (path, desktop-file id or display
+    /// name) and spawns it under `label`; `config_json` is the
+    /// serialized `StartApplicationArgs`. Returns the `ProcessId`.
+    async fn start_application(&self, label: Label, desktop_file: &str, config_json: &str) -> fdo::Result<ProcessId>;
+
     /// Stops the process `id` - signals, waits, escalates to `SIGKILL`.
     async fn stop_process(&self, id: ProcessId) -> fdo::Result<()>;
 

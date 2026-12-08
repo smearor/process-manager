@@ -33,6 +33,7 @@ pub use config::ProcessConfig;
 pub use config::ProcessConfigError;
 pub use config::RestartPolicy;
 pub use config::RestartTrigger;
+pub use config::StartApplicationArgs;
 pub use config::StartProcessArgs;
 pub use config::StdioConfig;
 pub use config::SupervisorStrategy;

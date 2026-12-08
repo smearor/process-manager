@@ -10,6 +10,12 @@ use serde::Serialize;
 #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
 #[must_use]
 pub struct DesktopApplication {
+    /// The desktop file's stem (e.g. `"firefox"`) - the identifier
+    /// `StartApplication` resolves; `#[serde(default)]` keeps older
+    /// daemons' `list_applications` responses decodable.
+    #[serde(default)]
+    pub id: String,
+
     /// Display name from the desktop entry's `Name` key (file stem as
     /// fallback).
     pub name: String,

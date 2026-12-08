@@ -34,6 +34,22 @@ pub fn scan() -> Vec<DesktopApplication> {
     applications
 }
 
+/// Resolves `desktop_file` to a [`DesktopApplication`] - accepts a
+/// filesystem path (parsed directly, the launcher's stored form) or a
+/// desktop-file id/display name matched against the scanned inventory.
+/// `None` when the entry does not exist or is not launchable.
+pub fn find(desktop_file: &str) -> Option<DesktopApplication> {
+    let path = PathBuf::from(desktop_file);
+    if path.extension().is_some_and(|ext| ext == "desktop")
+        && let Some(application) = parse_entry(&path)
+    {
+        return Some(application);
+    }
+    scan()
+        .into_iter()
+        .find(|application| application.id == desktop_file || application.name == desktop_file)
+}
+
 /// XDG applications directories - system dirs, flatpak/snap exports
 /// and the user dirs.
 fn search_directories() -> Vec<PathBuf> {
@@ -67,6 +83,7 @@ fn parse_entry(path: &Path) -> Option<DesktopApplication> {
     let mut parts = exec_parts(&first("Exec")?, Some(&name), icon.as_deref(), path);
     let command = (!parts.is_empty()).then(|| parts.remove(0))?;
     Some(DesktopApplication {
+        id: path.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default(),
         name,
         command,
         args: parts,

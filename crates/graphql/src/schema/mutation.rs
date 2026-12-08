@@ -13,6 +13,7 @@ use tokio::sync::Notify;
 
 use crate::GraphqlError;
 use crate::InterfaceAuth;
+use crate::schema::input::ApplicationConfigInput;
 use crate::schema::input::ProcessConfigInput;
 
 /// Control operations forwarded to the engine runtime.
@@ -48,6 +49,26 @@ impl MutationRoot {
             .map_err(|error| GraphqlError::from(error).into_error())?;
         let label = Label::scoped(input.namespace.as_ref(), label.as_str());
         let (command, reply) = ControlCommand::start(label, input.into());
+        dispatch(ctx, command, reply).await
+    }
+
+    /// Resolves a `.desktop` entry (path, desktop-file id or display
+    /// name) on the daemon's host and spawns it under `label` - the
+    /// entry supplies `command` and the base `args`; `input` carries
+    /// the same optional overrides as `startProcess` (incl. `rotation`).
+    /// Under `security.remote_mutation = "allowlist"`, the entry's
+    /// resolved `command` must be declared in
+    /// `security.allowed_commands`.
+    async fn start_application(&self, ctx: &Context<'_>, label: Label, desktop_file: String, input: ApplicationConfigInput) -> Result<ProcessId> {
+        let auth = ctx.data::<InterfaceAuth>()?;
+        auth.check_mutation().map_err(|error| GraphqlError::from(error).into_error())?;
+        let application =
+            process_manager_applications::find(&desktop_file).ok_or_else(|| GraphqlError::ApplicationNotFound(desktop_file.clone()).into_error())?;
+        auth.check_command_allowed(&application.command)
+            .map_err(|error| GraphqlError::from(error).into_error())?;
+        let args = process_manager_model::StartApplicationArgs::from(input);
+        let label = Label::scoped(args.namespace.as_ref(), label.as_str());
+        let (command, reply) = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
         dispatch(ctx, command, reply).await
     }
 

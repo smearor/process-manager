@@ -1,3 +1,4 @@
+mod application_args;
 mod dependency_ref;
 mod duration_millis;
 mod error;
@@ -10,6 +11,7 @@ mod start_args;
 mod stdio;
 mod supervisor_strategy;
 
+pub use application_args::StartApplicationArgs;
 pub use dependency_ref::DependencyRef;
 pub use error::ProcessConfigError;
 pub use label::Label;

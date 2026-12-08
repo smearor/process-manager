@@ -1,9 +1,88 @@
 """
+Spawn parameters for `startApplication` - all optional; the
+`.desktop` entry supplies `command` and the base `args`.
+"""
+input ApplicationConfigInput {
+	"""
+	Optional label namespace - the registered process label becomes
+	`"<namespace>:<label>"`, isolating a consumer's process groups
+	inside the daemon's shared table.
+	"""
+	namespace: Namespace
+	"""
+	Extra arguments appended after the `.desktop` entry's arguments.
+	"""
+	args: [String!]
+	"""
+	Extra environment variables as a JSON object.
+	"""
+	env: JSON
+	"""
+	Working directory for the child.
+	"""
+	workingDir: String
+	"""
+	Spawn through the system shell.
+	"""
+	shell: Boolean
+	"""
+	Double-fork so the process outlives the manager (daemon mode).
+	"""
+	forked: Boolean
+	"""
+	Terminate the process when the owning consumer exits.
+	"""
+	terminateOnExit: Boolean
+	"""
+	Signal used for graceful termination (default `SIGTERM`).
+	"""
+	killSignal: KillSignal
+	"""
+	Grace period in milliseconds before escalating to `SIGKILL`.
+	"""
+	terminateTimeoutMs: Int
+	"""
+	Restart the process automatically when it exits.
+	"""
+	restartOnExit: Boolean
+	"""
+	stdin wiring (default `INHERIT`).
+	"""
+	stdin: StdioConfig
+	"""
+	stdout wiring (default `PIPED`).
+	"""
+	stdout: StdioConfig
+	"""
+	stderr wiring (default `PIPED`).
+	"""
+	stderr: StdioConfig
+	"""
+	Initial view orientation - the typed `Rotation` scalar; the
+	daemon injects it as `PROCESS_MANAGER_ROTATION` degrees on every
+	spawn.
+	"""
+	rotation: Rotation
+	"""
+	CLI flag through which the child accepts its rotation, e.g.
+	`"--rotation"` - appended as `<rotationArg> <degrees>` to the
+	spawned argv when set together with `rotation`.
+	"""
+	rotationArg: String
+}
+
+"""
 A launchable desktop application discovered on the daemon's host -
 one `Type=Application` `.desktop` entry, reduced to what a remote
 client needs to offer `startProcess` for it.
 """
 type DesktopApplication {
+	"""
+	The desktop file's stem (e.g. `"firefox"`) - the identifier
+	`StartApplication` resolves; `#[serde(default)]` keeps older
+	daemons' `list_applications` responses decodable.
+	"""
+	id: String!
 	"""
 	Display name from the desktop entry's `Name` key (file stem as
 	fallback).
@@ -116,6 +195,16 @@ type MutationRoot {
 	`security.allowed_commands`.
 	"""
 	startProcess(label: Label!, input: ProcessConfigInput!): ProcessId!
+	"""
+	Resolves a `.desktop` entry (path, desktop-file id or display
+	name) on the daemon's host and spawns it under `label` - the
+	entry supplies `command` and the base `args`; `input` carries
+	the same optional overrides as `startProcess` (incl. `rotation`).
+	Under `security.remote_mutation = "allowlist"`, the entry's
+	resolved `command` must be declared in
+	`security.allowed_commands`.
+	"""
+	startApplication(label: Label!, desktopFile: String!, input: ApplicationConfigInput!): ProcessId!
 	"""
 	Stops the selected process(es) - signals, waits, escalates.
 	"""

@@ -29,6 +29,11 @@ pub enum GraphqlError {
     #[error("command '{0}' is not in security.allowed_commands")]
     CommandNotAllowed(String),
 
+    /// `startApplication` could not resolve the desktop file - unknown
+    /// path/id/name or a non-launchable entry.
+    #[error("unknown or unlaunchable desktop application: {0}")]
+    ApplicationNotFound(String),
+
     /// The `connection_init` payload missed or carried a wrong
     /// `authToken`.
     #[error("unauthorized: missing or invalid authToken in connection_init payload")]
@@ -61,7 +66,7 @@ impl GraphqlError {
     /// The `extensions.code` clients see in the GraphQL response.
     pub fn code(&self) -> &'static str {
         match self {
-            Self::SelectorRequired | Self::EmptyKindsFilter => "BAD_USER_INPUT",
+            Self::SelectorRequired | Self::EmptyKindsFilter | Self::ApplicationNotFound(_) => "BAD_USER_INPUT",
             Self::MutationsDisabled | Self::CommandNotAllowed(_) => "FORBIDDEN",
             Self::Unauthorized => "UNAUTHENTICATED",
             Self::ChannelClosed | Self::ReplyDropped => "UNAVAILABLE",

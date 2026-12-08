@@ -8,4 +8,5 @@
 
 mod scanner;
 
+pub use scanner::find;
 pub use scanner::scan;
