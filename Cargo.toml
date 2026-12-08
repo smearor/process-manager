@@ -33,7 +33,7 @@ axum = "0.8"
 clap = { version = "4", features = ["derive"] }
 cynic = "3.11"
 dashmap = "6"
-dirs = "6.0"
+dirs = "7.0"
 fluent-bundle = "0.16"
 freedesktop_entry_parser = "2.0"
 futures = "0.3"
