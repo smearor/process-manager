@@ -21,6 +21,7 @@ mod interface_auth;
 mod policy_error;
 mod remote_mutation_policy;
 mod snapshot;
+mod snapshot_fingerprint;
 
 pub use command::ControlCommand;
 pub use command::Reply;

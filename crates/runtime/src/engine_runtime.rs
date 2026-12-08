@@ -1,6 +1,7 @@
 use crate::ControlCommand;
 use crate::EngineHandle;
 use crate::EngineSnapshot;
+use crate::snapshot_fingerprint::SnapshotFingerprint;
 use process_manager_engine::ProcessManager;
 use process_manager_engine::ProcessManagerError;
 use process_manager_model::DomainEvent;
@@ -9,7 +10,6 @@ use process_manager_model::ProcessExitEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
-use process_manager_model::Rotation;
 use process_manager_model::Signal;
 use smearor_commons_daemon::RuntimeHub;
 use smearor_commons_daemon::RuntimeLoop;
@@ -55,7 +55,7 @@ pub struct EngineRuntime {
     hub: RuntimeHub<DomainEvent, EngineSnapshot, ControlCommand>,
     /// Process states of the last published snapshot - diffed against the
     /// next poll to derive transition events.
-    last_states: HashMap<ProcessId, (ProcessState, Option<Rotation>)>,
+    last_states: HashMap<ProcessId, SnapshotFingerprint>,
     /// Shutdown flag set by [`ControlCommand::Shutdown`].
     shutdown: bool,
 }
@@ -194,7 +194,7 @@ impl RuntimeLoop for EngineRuntime {
     /// snapshot if the process set changed.
     fn publish_snapshot(&mut self) {
         let processes: Vec<ProcessInfo> = self.manager.ids().iter().filter_map(|id| self.manager.get_info(*id)).collect();
-        let states: HashMap<ProcessId, (ProcessState, Option<Rotation>)> = processes.iter().map(|info| (info.id, (info.state, info.rotation))).collect();
+        let states: HashMap<ProcessId, SnapshotFingerprint> = processes.iter().map(|info| (info.id, SnapshotFingerprint::from(info))).collect();
         if states == self.last_states {
             return;
         }
@@ -221,7 +221,7 @@ impl EngineRuntime {
                         self.hub.publish_event(DomainEvent::Running(ProcessEventData::from(info)));
                     }
                 }
-                Some(&(previous, _)) if previous != info.state => {
+                Some(&previous) if previous.state != info.state => {
                     let event = match info.state {
                         ProcessState::Running => Some(DomainEvent::Running(ProcessEventData::from(info))),
                         ProcessState::Restarting => Some(DomainEvent::Restarted(ProcessEventData::from(info))),
