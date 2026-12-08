@@ -132,6 +132,14 @@ type MutationRoot {
 	"""
 	setRotation(rotation: Rotation!, id: ProcessId, label: Label): [ProcessId!]!
 	"""
+	A process reports its own view orientation - e.g. a wrapper
+	whose user rotated the window by gesture. Same engine operation
+	as `setRotation` (emits `ROTATION_CHANGED`, carries into the next
+	incarnation), but expresses actual state instead of a requested
+	target.
+	"""
+	reportRotation(rotation: Rotation!, id: ProcessId, label: Label): [ProcessId!]!
+	"""
 	Delivers `signal` to the selected process(es); emits a
 	`SIGNAL_SENT` event per process.
 	"""

@@ -84,6 +84,11 @@ pub trait ProcessManager {
     /// `degrees`; returns the affected `ProcessId`s.
     async fn set_rotation_label(&self, label: Label, degrees: f64) -> fdo::Result<Vec<ProcessId>>;
 
+    /// A process reports its own view orientation (e.g. a wrapper after
+    /// a rotation gesture) - same engine operation as `SetRotation`,
+    /// expressing actual state rather than a requested target.
+    async fn report_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()>;
+
     /// The current view orientation of process `id` in degrees - `None`
     /// when the process has no rotation or does not exist.
     async fn get_rotation(&self, id: ProcessId) -> fdo::Result<Option<f64>>;

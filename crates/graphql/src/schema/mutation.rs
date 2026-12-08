@@ -116,6 +116,31 @@ impl MutationRoot {
         }
     }
 
+    /// A process reports its own view orientation - e.g. a wrapper
+    /// whose user rotated the window by gesture. Same engine operation
+    /// as `setRotation` (emits `ROTATION_CHANGED`, carries into the next
+    /// incarnation), but expresses actual state instead of a requested
+    /// target.
+    async fn report_rotation(&self, ctx: &Context<'_>, rotation: Rotation, id: Option<ProcessId>, label: Option<Label>) -> Result<Vec<ProcessId>> {
+        ctx.data::<InterfaceAuth>()?
+            .check_mutation()
+            .map_err(|error| GraphqlError::from(error).into_error())?;
+        if id.is_some() && label.is_some() {
+            return Err(GraphqlError::SelectorRequired.into_error());
+        }
+        match id {
+            Some(id) => {
+                let (command, reply) = ControlCommand::set_rotation(id, rotation);
+                dispatch(ctx, command, reply).await?;
+                Ok(vec![id])
+            }
+            None => {
+                let (command, reply) = ControlCommand::set_rotation_label(label.ok_or_else(|| GraphqlError::SelectorRequired.into_error())?, rotation);
+                dispatch(ctx, command, reply).await
+            }
+        }
+    }
+
     /// Delivers `signal` to the selected process(es); emits a
     /// `SIGNAL_SENT` event per process.
     async fn send_signal(&self, ctx: &Context<'_>, signal: Signal, id: Option<ProcessId>, label: Option<Label>) -> Result<bool> {

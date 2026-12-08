@@ -94,6 +94,18 @@ impl ProcessManagerService {
         self.dispatch(command, reply).await
     }
 
+    /// A process reports its own view orientation - e.g. a wrapper
+    /// whose user rotated the window by gesture. Same engine operation
+    /// as `SetRotation` (last writer wins on the stored rotation,
+    /// `ProcessRotationChanged` is emitted, the value carries into the
+    /// next incarnation), but expresses actual state instead of a
+    /// requested target: the daemon learns the real orientation, not
+    /// just the intended one.
+    async fn report_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()> {
+        let (command, reply) = ControlCommand::set_rotation(id, Rotation::from_degrees(degrees));
+        self.dispatch(command, reply).await
+    }
+
     /// The current view orientation of process `id` in degrees -
     /// `None` when the process has no rotation or does not exist.
     async fn get_rotation(&self, id: ProcessId) -> fdo::Result<Option<f64>> {

@@ -99,6 +99,20 @@ impl ProcessManagerMcp {
         }
     }
 
+    /// A process reports its own view orientation - e.g. a wrapper
+    /// whose user rotated the window by gesture. Same engine operation
+    /// as `set_rotation`, but expresses actual state instead of a
+    /// requested target: the daemon learns the real orientation.
+    #[tool(description = "Report a process's own view orientation (actual state, e.g. after a user rotation gesture).")]
+    async fn report_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::set_rotation(args.id, args.rotation);
+        match self.dispatch(command, reply).await? {
+            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("rotation reported")])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
     /// Sets the view orientation of every process under `label`,
     /// returning the affected `ProcessId`s.
     #[tool(description = "Set the view orientation of all processes registered under a label.")]
