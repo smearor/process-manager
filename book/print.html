@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-84f97519.js";
+            window.path_to_searchindex_js = "searchindex-44df3fda.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-2a5b3b06.js"></script>
@@ -860,7 +860,11 @@ the runtime.</p>
 <ul>
 <li><strong>Queries</strong> read the watch-published <code>EngineSnapshot</code>: <code>processes</code>,
 <code>process(id: ProcessId, label: Label)</code> (exactly one selector), and
-<code>allowedCommands</code>.</li>
+<code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
+<code>Type=Application</code> <code>.desktop</code> entries per request — spawnable
+<code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code>, so remote
+clients offer the right machine’s programs instead of scanning
+locally.</li>
 <li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>,
 <code>restartProcess(id | label) → [ProcessId!]</code>, <code>sendSignal(signal, id | label)</code>, <code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the
 selector — a label can match several processes.</li>
@@ -914,6 +918,7 @@ daemon instance can coexist.</p>
 <tr><td><code>SendSignal</code></td><td><code>(t id, s signal) → ()</code></td><td><code>SendSignal</code> — emits <code>ProcessSignalSent</code></td></tr>
 <tr><td><code>SendSignalLabel</code></td><td><code>(s label, s signal) → ()</code></td><td><code>SendSignalLabel</code> — one signal per process</td></tr>
 <tr><td><code>ListProcesses</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;ProcessInfo&gt;</code> — no DTO</td></tr>
+<tr><td><code>ListApplications</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;DesktopApplication&gt;</code> — the daemon host’s <code>.desktop</code> entries (GraphQL <code>applications</code> counterpart)</td></tr>
 <tr><td><code>Shutdown</code></td><td><code>() → ()</code></td><td><code>ControlCommand::Shutdown</code> — daemon stops all and exits</td></tr>
 </tbody>
 </table>
@@ -983,6 +988,7 @@ default.</p>
 <tr><td><code>processmanager://processes</code></td><td>the <code>EngineSnapshot</code> process list</td></tr>
 <tr><td><code>processmanager://process/{id}</code></td><td>one <code>ProcessInfo</code></td></tr>
 <tr><td><code>processmanager://allowed-commands</code></td><td>effective start policy — <code>{remote_mutation, allowed_commands}</code>; the allowlist only constrains <code>start_process</code> under <code>remote_mutation = "allowlist"</code></td></tr>
+<tr><td><code>processmanager://applications</code></td><td>desktop applications installed on the daemon’s host — XDG <code>.desktop</code> entries as spawnable <code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records</td></tr>
 </tbody>
 </table>
 </div>
@@ -1067,7 +1073,7 @@ string (<code>with_token</code>) or nothing (<code>unauthenticated</code>, for
 <tr><th>Module</th><th>Content</th></tr>
 </thead>
 <tbody>
-<tr><td><code>queries/</code></td><td><code>processes</code>, <code>process</code>, <code>allowed_commands</code></td></tr>
+<tr><td><code>queries/</code></td><td><code>processes</code>, <code>process</code>, <code>allowed_commands</code>, <code>applications</code></td></tr>
 <tr><td><code>mutations/</code></td><td><code>start_process</code>, <code>stop_process</code>, <code>restart_process</code>, <code>send_signal</code>, <code>shutdown</code></td></tr>
 <tr><td><code>subscriptions/</code></td><td><code>process_events</code> (<code>event_stream</code> + <code>events</code>)</td></tr>
 <tr><td><code>ws/</code></td><td><code>graphql-transport-ws</code> connection, actor, subscribe-send tracking</td></tr>

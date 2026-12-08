@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-84f97519.js";
+            window.path_to_searchindex_js = "../searchindex-44df3fda.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-2a5b3b06.js"></script>
@@ -202,7 +202,11 @@ the runtime.</p>
 <ul>
 <li><strong>Queries</strong> read the watch-published <code>EngineSnapshot</code>: <code>processes</code>,
 <code>process(id: ProcessId, label: Label)</code> (exactly one selector), and
-<code>allowedCommands</code>.</li>
+<code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
+<code>Type=Application</code> <code>.desktop</code> entries per request — spawnable
+<code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code>, so remote
+clients offer the right machine’s programs instead of scanning
+locally.</li>
 <li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>,
 <code>restartProcess(id | label) → [ProcessId!]</code>, <code>sendSignal(signal, id | label)</code>, <code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the
 selector — a label can match several processes.</li>

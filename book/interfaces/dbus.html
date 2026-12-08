@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-84f97519.js";
+            window.path_to_searchindex_js = "../searchindex-44df3fda.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-2a5b3b06.js"></script>
@@ -198,6 +198,7 @@ daemon instance can coexist.</p>
 <tr><td><code>SendSignal</code></td><td><code>(t id, s signal) → ()</code></td><td><code>SendSignal</code> — emits <code>ProcessSignalSent</code></td></tr>
 <tr><td><code>SendSignalLabel</code></td><td><code>(s label, s signal) → ()</code></td><td><code>SendSignalLabel</code> — one signal per process</td></tr>
 <tr><td><code>ListProcesses</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;ProcessInfo&gt;</code> — no DTO</td></tr>
+<tr><td><code>ListApplications</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;DesktopApplication&gt;</code> — the daemon host’s <code>.desktop</code> entries (GraphQL <code>applications</code> counterpart)</td></tr>
 <tr><td><code>Shutdown</code></td><td><code>() → ()</code></td><td><code>ControlCommand::Shutdown</code> — daemon stops all and exits</td></tr>
 </tbody>
 </table>
