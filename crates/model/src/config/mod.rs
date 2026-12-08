@@ -1,4 +1,5 @@
 mod application_args;
+mod command_wrapper;
 mod dependency_ref;
 mod duration_millis;
 mod error;
@@ -12,6 +13,7 @@ mod stdio;
 mod supervisor_strategy;
 
 pub use application_args::StartApplicationArgs;
+pub use command_wrapper::CommandWrapper;
 pub use dependency_ref::DependencyRef;
 pub use error::ProcessConfigError;
 pub use label::Label;

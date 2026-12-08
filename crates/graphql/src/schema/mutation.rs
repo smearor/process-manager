@@ -67,6 +67,10 @@ impl MutationRoot {
         auth.check_command_allowed(&application.command)
             .map_err(|error| GraphqlError::from(error).into_error())?;
         let args = process_manager_model::StartApplicationArgs::from(input);
+        if let Some(wrapper) = &args.wrapper {
+            auth.check_command_allowed(&wrapper.command)
+                .map_err(|error| GraphqlError::from(error).into_error())?;
+        }
         let label = Label::scoped(args.namespace.as_ref(), label.as_str());
         let (command, reply) = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
         dispatch(ctx, command, reply).await

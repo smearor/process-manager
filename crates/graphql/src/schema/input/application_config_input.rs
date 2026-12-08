@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use async_graphql::InputObject;
 use async_graphql::Json;
+use process_manager_model::CommandWrapper;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
 use process_manager_model::Rotation;
@@ -22,6 +23,10 @@ pub struct ApplicationConfigInput {
     pub namespace: Option<Namespace>,
     /// Extra arguments appended after the `.desktop` entry's arguments.
     pub args: Option<Vec<String>>,
+    /// Optional argv wrapper - the daemon spawns
+    /// `wrapper.command <wrapper.args> <entry.command> <entry.args>
+    /// <args>` instead of the bare entry argv.
+    pub wrapper: Option<CommandWrapper>,
     /// Extra environment variables as a JSON object.
     pub env: Option<Json<HashMap<String, String>>>,
     /// Working directory for the child.
@@ -59,6 +64,7 @@ impl From<ApplicationConfigInput> for StartApplicationArgs {
         StartApplicationArgs {
             namespace: input.namespace,
             args: input.args,
+            wrapper: input.wrapper,
             env: input.env.map(|env| env.0),
             working_dir: input.working_dir,
             shell: input.shell,

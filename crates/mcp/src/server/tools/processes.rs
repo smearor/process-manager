@@ -63,6 +63,9 @@ impl ProcessManagerMcp {
             ))]));
         };
         self.auth.check_command_allowed(&application.command).map_err(policy_error)?;
+        if let Some(wrapper) = &args.config.wrapper {
+            self.auth.check_command_allowed(&wrapper.command).map_err(policy_error)?;
+        }
         let label = Label::scoped(args.config.namespace.as_ref(), args.label.as_str());
         let (command, reply) = ControlCommand::start(label, args.config.into_start_args(application.command, application.args).into());
         match self.dispatch(command, reply).await? {

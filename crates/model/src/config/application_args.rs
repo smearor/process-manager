@@ -2,6 +2,7 @@
 //! `StartApplication`, where `command`/base `args` come from the
 //! resolved `.desktop` entry instead of the client.
 
+use crate::CommandWrapper;
 use crate::Namespace;
 use crate::StartProcessArgs;
 use crate::StdioConfig;
@@ -29,6 +30,13 @@ pub struct StartApplicationArgs {
     /// Extra arguments appended after the `.desktop` entry's own
     /// arguments (e.g. a URL or document to open).
     pub args: Option<Vec<String>>,
+    /// Optional argv wrapper - the daemon spawns
+    /// `wrapper.command <wrapper.args> <entry.command> <entry.args>
+    /// <args>` instead of the bare entry argv. Wrapper-specific flags
+    /// (e.g. `smearor-wrot`'s `--rotation`/`--speed`) go into
+    /// `wrapper.args`; the managed `rotation` attribute travels
+    /// independently via `PROCESS_MANAGER_ROTATION`.
+    pub wrapper: Option<CommandWrapper>,
     /// Extra environment variables merged into the child environment.
     pub env: Option<HashMap<String, String>>,
     /// Working directory for the child.
@@ -65,8 +73,30 @@ pub struct StartApplicationArgs {
 impl StartApplicationArgs {
     /// Combines the client overrides with the `.desktop` entry's
     /// `command` and `args` into spawn parameters - client `args`
-    /// append after the entry's arguments.
+    /// append after the entry's arguments, and a [`CommandWrapper`]
+    /// prefixes the whole argv (`wrapper.command <wrapper.args>
+    /// <entry.command> <entry.args> <client args>`).
+    ///
+    /// `rotation_arg` placement: without a wrapper the flag lands at the
+    /// end of argv (`spawn_internal` appends it); **with** a wrapper it
+    /// belongs to the wrapper, so it is inserted right after
+    /// `wrapper.args` - appending it at the end would leak it into the
+    /// inner application's argv.
     pub fn into_start_args(self, command: String, mut args: Vec<String>) -> StartProcessArgs {
+        let mut rotation_arg = self.rotation_arg;
+        let (command, mut args) = match self.wrapper {
+            Some(wrapper) => {
+                let mut wrapped = wrapper.args;
+                if let (Some(rotation), Some(flag)) = (self.rotation, rotation_arg.take()) {
+                    wrapped.push(flag);
+                    wrapped.push(rotation.degrees().to_string());
+                }
+                wrapped.push(command);
+                wrapped.append(&mut args);
+                (wrapper.command, wrapped)
+            }
+            None => (command, args),
+        };
         if let Some(mut extra) = self.args {
             args.append(&mut extra);
         }
@@ -86,7 +116,7 @@ impl StartApplicationArgs {
             stdout: self.stdout,
             stderr: self.stderr,
             rotation: self.rotation,
-            rotation_arg: self.rotation_arg,
+            rotation_arg,
         }
     }
 }

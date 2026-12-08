@@ -14,6 +14,12 @@ input ApplicationConfigInput {
 	"""
 	args: [String!]
 	"""
+	Optional argv wrapper - the daemon spawns
+	`wrapper.command <wrapper.args> <entry.command> <entry.args>
+	<args>` instead of the bare entry argv.
+	"""
+	wrapper: CommandWrapper
+	"""
 	Extra environment variables as a JSON object.
 	"""
 	env: JSON
@@ -69,6 +75,29 @@ input ApplicationConfigInput {
 	spawned argv when set together with `rotation`.
 	"""
 	rotationArg: String
+}
+
+"""
+A command wrapped around another argv - when set on
+[`StartApplicationArgs`](crate::StartApplicationArgs), the daemon
+spawns `wrapper.command <wrapper.args> <entry.command> <entry.args>
+<client args>`: the desktop entry's argv becomes the wrapper's inner
+command.
+
+Wrapper-specific flags (e.g. `smearor-wrot`'s `--rotation`/`--speed`)
+belong in [`Self::args`] - the consumer knows its wrapper's CLI
+contract. The managed `rotation` attribute travels independently via
+the `PROCESS_MANAGER_ROTATION` environment variable.
+"""
+input CommandWrapper {
+	"""
+	The wrapper executable (PATH-resolved or absolute).
+	"""
+	command: String!
+	"""
+	The wrapper's own arguments - followed by the wrapped argv.
+	"""
+	args: [String!]!
 }
 
 """
