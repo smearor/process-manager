@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-5d206650.js";
+            window.path_to_searchindex_js = "../searchindex-1f62910a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29986a9a.js"></script>
@@ -205,9 +205,10 @@ the runtime.</p>
 <code>rotation(id: ProcessId)</code> (the managed rotation, <code>null</code> when unset),
 and <code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
 <code>Type=Application</code> <code>.desktop</code> entries per request — spawnable
-<code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code>, so remote
-clients offer the right machine’s programs instead of scanning
-locally.</li>
+<code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code> plus the
+<code>genericName</code>/<code>comment</code>/<code>keywords</code>/<code>categories</code> search metadata and
+the canonical <code>path</code> — remote clients offer the right machine’s
+programs instead of scanning locally.</li>
 <li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>startApplication(label, desktopFile, input: ApplicationConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>, <code>restartProcess(id | label) → [ProcessId!]</code>,
 <code>sendSignal(signal, id | label)</code>, <code>setRotation(rotation, id | label)</code>/<code>reportRotation</code> (same selector, last-writer-wins),
 <code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the selector — a label

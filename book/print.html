@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-5d206650.js";
+            window.path_to_searchindex_js = "searchindex-1f62910a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29986a9a.js"></script>
@@ -465,7 +465,7 @@ types, no DTO layer.</p>
 <tr><td><code>StartProcessArgs</code></td><td>serializable subset</td><td>the remote-spawn shape — every <code>Option</code> left <code>None</code> keeps the <code>ProcessConfig</code> builder default</td></tr>
 <tr><td><code>StartApplicationArgs</code></td><td><code>StartProcessArgs</code> minus <code>command</code>/base <code>args</code></td><td><code>StartApplication</code> input — the <code>.desktop</code> entry supplies the argv, client <code>args</code> append</td></tr>
 <tr><td><code>CommandWrapper</code></td><td><code>{command, args}</code></td><td>argv prefix wrapped around the entry argv — <code>wrapper.command &lt;wrapper.args&gt; &lt;entry.command&gt; &lt;entry.args&gt; &lt;client args&gt;</code></td></tr>
-<tr><td><code>DesktopApplication</code></td><td>serde</td><td>a launchable <code>.desktop</code> record: <code>id</code> (file stem), <code>name</code>, <code>command</code>, <code>args</code>, <code>icon</code> — spawn-ready, field codes already resolved</td></tr>
+<tr><td><code>DesktopApplication</code></td><td>serde</td><td>a launchable <code>.desktop</code> record: <code>id</code> (file stem), <code>path</code>, <code>name</code>, <code>command</code>, <code>args</code>, <code>icon</code> plus the <code>genericName</code>/<code>comment</code>/<code>keywords</code>/<code>categories</code> search metadata — spawn-ready, field codes already resolved</td></tr>
 <tr><td><code>Signal</code> / <code>KillSignal</code></td><td>enum, wire names</td><td><code>SIGTERM</code>…<code>SIGUSR_2</code> for <code>sendSignal</code>; <code>SIGTERM</code>/<code>SIGKILL</code> for termination config</td></tr>
 <tr><td><code>StdioConfig</code></td><td>enum</td><td><code>INHERIT</code> / <code>NULL</code> / <code>PIPED</code></td></tr>
 <tr><td><code>SpawnSequence</code></td><td>newtype <code>u64</code></td><td>increments per respawn — orders spawn attempts</td></tr>
@@ -868,9 +868,10 @@ the runtime.</p>
 <code>rotation(id: ProcessId)</code> (the managed rotation, <code>null</code> when unset),
 and <code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
 <code>Type=Application</code> <code>.desktop</code> entries per request — spawnable
-<code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code>, so remote
-clients offer the right machine’s programs instead of scanning
-locally.</li>
+<code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code> plus the
+<code>genericName</code>/<code>comment</code>/<code>keywords</code>/<code>categories</code> search metadata and
+the canonical <code>path</code> — remote clients offer the right machine’s
+programs instead of scanning locally.</li>
 <li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>startApplication(label, desktopFile, input: ApplicationConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>, <code>restartProcess(id | label) → [ProcessId!]</code>,
 <code>sendSignal(signal, id | label)</code>, <code>setRotation(rotation, id | label)</code>/<code>reportRotation</code> (same selector, last-writer-wins),
 <code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the selector — a label
