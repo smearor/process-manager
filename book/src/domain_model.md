@@ -19,7 +19,7 @@ types, no DTO layer.
 | `StartProcessArgs` | serializable subset | the remote-spawn shape — every `Option` left `None` keeps the `ProcessConfig` builder default |
 | `StartApplicationArgs` | `StartProcessArgs` minus `command`/base `args` | `StartApplication` input — the `.desktop` entry supplies the argv, client `args` append |
 | `CommandWrapper` | `{command, args}` | argv prefix wrapped around the entry argv — `wrapper.command <wrapper.args> <entry.command> <entry.args> <client args>` |
-| `DesktopApplication` | serde | a launchable `.desktop` record: `id` (file stem), `name`, `command`, `args`, `icon` — spawn-ready, field codes already resolved |
+| `DesktopApplication` | serde | a launchable `.desktop` record: `id` (file stem), `path`, `name`, `command`, `args`, `icon` plus the `genericName`/`comment`/`keywords`/`categories` search metadata — spawn-ready, field codes already resolved |
 | `Signal` / `KillSignal` | enum, wire names | `SIGTERM`…`SIGUSR_2` for `sendSignal`; `SIGTERM`/`SIGKILL` for termination config |
 | `StdioConfig` | enum | `INHERIT` / `NULL` / `PIPED` |
 | `SpawnSequence` | newtype `u64` | increments per respawn — orders spawn attempts |

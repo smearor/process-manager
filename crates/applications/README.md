@@ -9,8 +9,9 @@ XDG desktop-application discovery for the process-manager daemon.
 
 `scan()` walks the applications directories (system dirs, flatpak/snap
 exports, user dirs) and returns `Type=Application` `.desktop` entries
-as `DesktopApplication` records — `name`, spawnable
-`command` + `args` (Exec field codes stripped) and `icon`, sorted by
+as `DesktopApplication` records — `id`, canonical `path`, `name`,
+spawnable `command` + `args` (Exec field codes stripped), `icon` and
+the `GenericName`/`Comment`/`Keywords`/`Categories` metadata, sorted by
 name. `Hidden`/`NoDisplay` entries are skipped.
 
 The daemon serves this over the GraphQL `applications` query and the

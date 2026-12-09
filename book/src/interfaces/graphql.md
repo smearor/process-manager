@@ -23,9 +23,10 @@ Bound via `interfaces.graphql_listen` / `--graphql-listen`
   `rotation(id: ProcessId)` (the managed rotation, `null` when unset),
   and `allowedCommands`. `applications` scans the daemon host's XDG
   `Type=Application` `.desktop` entries per request — spawnable
-  `name`/`command`/`args`/`icon` records for `startProcess`, so remote
-  clients offer the right machine's programs instead of scanning
-  locally.
+  `name`/`command`/`args`/`icon` records for `startProcess` plus the
+  `genericName`/`comment`/`keywords`/`categories` search metadata and
+  the canonical `path` — remote clients offer the right machine's
+  programs instead of scanning locally.
 - **Mutations** dispatch `ControlCommand`s: `startProcess(label,
   input: ProcessConfigInput)`, `startApplication(label, desktopFile,
   input: ApplicationConfigInput)`, `stopProcess(id | label) →

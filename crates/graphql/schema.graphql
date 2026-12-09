@@ -102,8 +102,10 @@ input CommandWrapper {
 
 """
 A launchable desktop application discovered on the daemon's host -
-one `Type=Application` `.desktop` entry, reduced to what a remote
-client needs to offer `startProcess` for it.
+one `Type=Application` `.desktop` entry carrying the spawn argv
+plus the search/display metadata (`GenericName`, `Comment`,
+`Keywords`, `Categories`) a launcher or agent needs to filter and
+present it.
 """
 type DesktopApplication {
 	"""
@@ -112,6 +114,12 @@ type DesktopApplication {
 	daemons' `list_applications` responses decodable.
 	"""
 	id: String!
+	"""
+	Canonical path of the `.desktop` file on the daemon's host -
+	clients that parse or reference the file itself need the
+	location, not just the id.
+	"""
+	path: String!
 	"""
 	Display name from the desktop entry's `Name` key (file stem as
 	fallback).
@@ -130,6 +138,23 @@ type DesktopApplication {
 	Themed icon name from the `Icon` key, when declared.
 	"""
 	icon: String
+	"""
+	Generic description from the `GenericName` key (e.g. `"Web
+	Browser"`), when declared.
+	"""
+	genericName: String
+	"""
+	Tooltip text from the `Comment` key, when declared.
+	"""
+	comment: String
+	"""
+	Search terms from the `Keywords` key (already split on `;`).
+	"""
+	keywords: [String!]!
+	"""
+	Menu categories from the `Categories` key (already split on `;`).
+	"""
+	categories: [String!]!
 }
 
 """

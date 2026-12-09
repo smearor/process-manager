@@ -84,10 +84,15 @@ fn parse_entry(path: &Path) -> Option<DesktopApplication> {
     let command = (!parts.is_empty()).then(|| parts.remove(0))?;
     Some(DesktopApplication {
         id: path.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default(),
+        path: path.to_string_lossy().into_owned(),
         name,
         command,
         args: parts,
         icon,
+        generic_name: first("GenericName"),
+        comment: first("Comment"),
+        keywords: entry.get("Desktop Entry", "Keywords").map(Vec::from).unwrap_or_default(),
+        categories: entry.get("Desktop Entry", "Categories").map(Vec::from).unwrap_or_default(),
     })
 }
 
