@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>CLI - smearor-wrot-process-manager Documentation</title>
+        <title>CLI - Process Manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../smearor-a666861c.css">
+        <link rel="stylesheet" href="../smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "../searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-2a5b3b06.js"></script>
+        <script src="../toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -138,7 +138,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="../print.html" title="Print this book" aria-label="Print this book">
@@ -195,7 +195,7 @@ camelCase serde shape (<code>events</code> streams NDJSON) instead of tables.</p
 <tbody>
 <tr><td><code>list</code></td><td><code>processes</code></td><td>every managed process as a table (ID/PID/Label/Program/State/Uptime/Restarts)</td></tr>
 <tr><td><code>show &lt;id | --label&gt;</code></td><td><code>process</code></td><td>one process’s fields + config JSON</td></tr>
-<tr><td><code>start [--label l] [--env K=V]... [--cwd d] [--shell] [--forked] [--terminate-on-exit] [--kill-signal s] [--terminate-timeout-ms n] [--restart] [--stdin|--stdout|--stderr cfg] -- &lt;command&gt; [args...]</code></td><td><code>startProcess</code></td><td>spawn — prints the bare id</td></tr>
+<tr><td><code>start [--label l] [--namespace ns] [--env K=V]... [--cwd d] [--shell] [--forked] [--terminate-on-exit] [--kill-signal s] [--terminate-timeout-ms n] [--restart] [--rotation deg] [--rotation-arg flag] [--stdin|--stdout|--stderr cfg] -- &lt;command&gt; [args...]</code></td><td><code>startProcess</code></td><td>spawn — prints the bare id</td></tr>
 <tr><td><code>stop &lt;id | --label&gt;</code></td><td><code>stopProcess</code>/<code>stopLabel</code></td><td>terminate</td></tr>
 <tr><td><code>restart &lt;id | --label&gt;</code></td><td><code>restartProcess</code>/<code>restartLabel</code></td><td>respawn — prints the new id</td></tr>
 <tr><td><code>signal &lt;SIGNAL&gt; &lt;id | --label&gt;</code></td><td><code>sendSignal</code>/<code>sendSignalLabel</code></td><td><code>SIGTERM</code> <code>SIGUSR_1</code> <code>signal-sent</code>… all parse case-insensitively</td></tr>
@@ -205,7 +205,11 @@ camelCase serde shape (<code>events</code> streams NDJSON) instead of tables.</p
 </table>
 </div>
 <p>Selectors are one-of positional <code>id</code> or <code>--label</code>; <code>start</code>’s label
-defaults to the command’s base name.</p>
+defaults to the command’s base name, and <code>--namespace</code> scopes it as
+<code>"&lt;ns&gt;:&lt;label&gt;"</code>. <code>--rotation &lt;deg&gt;</code> makes orientation a managed
+attribute (<code>PROCESS_MANAGER_ROTATION</code> env on spawn, survives
+restarts); <code>--rotation-arg "--flag"</code> additionally appends the flag
+and value to the child’s argv.</p>
 <h2 id="exit-codes"><a class="header" href="#exit-codes">Exit codes</a></h2>
 <ul>
 <li><code>0</code> — success (<code>start</code> prints just the id for <code>id=$(...)</code>
@@ -278,7 +282,7 @@ process-manager-cli signal --label workers SIGHUP
         <!-- Custom JS scripts -->
         <script src="../mermaid-eefea253.min.js"></script>
         <script src="../mermaid-init-ccf746f1.js"></script>
-        <script src="../smearor-85661409.js"></script>
+        <script src="../smearor-29f12f2e.js"></script>
 
 
 

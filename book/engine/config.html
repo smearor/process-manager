@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>ProcessConfig - smearor-wrot-process-manager Documentation</title>
+        <title>ProcessConfig - Process Manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../smearor-a666861c.css">
+        <link rel="stylesheet" href="../smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "../searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-2a5b3b06.js"></script>
+        <script src="../toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -138,7 +138,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="../print.html" title="Print this book" aria-label="Print this book">
@@ -218,6 +218,8 @@
 <tr><td><code>stdout</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard output configuration</td></tr>
 <tr><td><code>stderr</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard error configuration</td></tr>
 <tr><td><code>socket</code></td><td><code>Option&lt;Socket&gt;</code></td><td><code>None</code></td><td>Wayland socket - sets <code>WAYLAND_DISPLAY</code> in child environment</td></tr>
+<tr><td><code>rotation</code></td><td><code>Option&lt;Rotation&gt;</code></td><td><code>None</code></td><td>Managed view orientation - injected as <code>PROCESS_MANAGER_ROTATION=&lt;degrees&gt;</code> on every spawn; survives restarts</td></tr>
+<tr><td><code>rotation_arg</code></td><td><code>Option&lt;String&gt;</code></td><td><code>None</code></td><td>CLI flag the child takes its rotation through - appends <code>&lt;flag&gt; &lt;degrees&gt;</code> to argv when <code>rotation</code> is also set</td></tr>
 </tbody>
 </table>
 </div>
@@ -298,6 +300,18 @@ let config = ProcessConfig::builder()
 <li><strong><code>restart_policy = Immediate</code></strong>: By default, restarts happen immediately. Use <code>Backoff(BackoffConfig)</code> for exponential backoff with rate limiting.</li>
 <li><strong><code>stdio = Null</code></strong>: All streams are null by default, suitable for background processes. Use <code>Piped</code> for output capture or <code>Inherit</code> for debugging.</li>
 <li><strong><code>socket = None</code></strong>: No Wayland binding by default. Set when spawning Wayland clients.</li>
+<li><strong><code>rotation = None</code></strong>: No orientation management - the daemon injects
+nothing and <code>GetRotation</code> returns <code>null</code>; the child keeps its own
+default. <code>Some</code> makes rotation a <em>managed</em> attribute:
+<code>PROCESS_MANAGER_ROTATION</code> is set on every spawn, <code>set_rotation</code>
+updates the live value (<code>ROTATION_CHANGED</code> event), and the current
+value rides into the next incarnation on <code>restart</code>/<code>restart_on_exit</code>
+because <code>set_rotation</code> swaps the stored <code>Arc&lt;ProcessConfig&gt;</code>.</li>
+<li><strong><code>rotation_arg = None</code></strong>: Rotation reaches the child via the
+environment only. Set e.g. <code>"--rotation"</code> when the child parses a
+flag instead - the daemon appends it to the spawn argv. Opt-in
+because an unknown flag would break programs that reject extra
+arguments.</li>
 </ul>
 <h2 id="serde"><a class="header" href="#serde">Serde</a></h2>
 <p><code>ProcessConfig</code> implements <code>Serialize</code> and <code>Deserialize</code>, making it suitable for JSON/TOML configuration files. All nested types (<code>StdioConfig</code>, <code>KillSignal</code>, <code>Socket</code>) also implement serde traits.</p>
@@ -355,7 +369,7 @@ let config = ProcessConfig::builder()
         <!-- Custom JS scripts -->
         <script src="../mermaid-eefea253.min.js"></script>
         <script src="../mermaid-init-ccf746f1.js"></script>
-        <script src="../smearor-85661409.js"></script>
+        <script src="../smearor-29f12f2e.js"></script>
 
 
 

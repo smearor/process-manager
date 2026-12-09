@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>smearor-wrot-process-manager Documentation</title>
+        <title>Process Manager Documentation</title>
         <meta name="robots" content="noindex">
 
 
@@ -29,7 +29,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="smearor-a666861c.css">
+        <link rel="stylesheet" href="smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-2a5b3b06.js"></script>
+        <script src="toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -139,7 +139,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="print.html" title="Print this book" aria-label="Print this book">
@@ -457,10 +457,15 @@ types, no DTO layer.</p>
 <tbody>
 <tr><td><code>ProcessId</code></td><td>newtype <code>u64</code></td><td>the manager-assigned id (stable across restarts of the same entry)</td></tr>
 <tr><td><code>Label</code></td><td>newtype <code>String</code>, transparent</td><td>process grouping for label-addressed operations</td></tr>
-<tr><td><code>ProcessInfo</code></td><td><code>SimpleObject</code> + serde</td><td>the snapshot row: <code>id</code>, <code>pid</code>, <code>programName</code>, <code>label</code>, <code>state</code>, <code>terminateOnExit</code>, <code>spawnSequence</code>, <code>spawnedAt</code>, <code>restartCount</code>, <code>config</code></td></tr>
+<tr><td><code>Namespace</code></td><td>validated newtype <code>String</code>, transparent</td><td>label namespace - interfaces compose <code>"&lt;namespace&gt;:&lt;label&gt;"</code>, isolating a consumer’s process groups; <code>Empty</code> and <code>:</code> are rejected at deserialization</td></tr>
+<tr><td><code>Rotation</code></td><td><code>smearor-commons-geometry</code> enum</td><td>managed view orientation: <code>QuarterTurn</code>/<code>SixthTurn</code>/<code>EighthTurn</code> (snapped) or <code>Free(RotationRad)</code>; <code>from_degrees</code> re-quantizes wire values</td></tr>
+<tr><td><code>ProcessInfo</code></td><td><code>SimpleObject</code> + serde</td><td>the snapshot row: <code>id</code>, <code>pid</code>, <code>programName</code>, <code>label</code>, <code>state</code>, <code>terminateOnExit</code>, <code>spawnSequence</code>, <code>spawnedAt</code>, <code>restartCount</code>, <code>rotation</code>, <code>config</code></td></tr>
 <tr><td><code>ProcessState</code></td><td>enum</td><td><code>STARTING</code> / <code>RUNNING</code> / <code>STOPPING</code> / <code>STOPPED</code> / <code>CRASHED</code> / <code>RESTARTING</code> / <code>WAITING</code> / <code>KILLED</code> / <code>FAILED</code></td></tr>
 <tr><td><code>ProcessConfig</code></td><td>builder</td><td>the engine’s full spawn config (command, args, env, working_dir, shell, forked, terminate_on_exit, kill_signal, terminate_timeout, restart, stdio, socket, dependencies, strategies)</td></tr>
 <tr><td><code>StartProcessArgs</code></td><td>serializable subset</td><td>the remote-spawn shape — every <code>Option</code> left <code>None</code> keeps the <code>ProcessConfig</code> builder default</td></tr>
+<tr><td><code>StartApplicationArgs</code></td><td><code>StartProcessArgs</code> minus <code>command</code>/base <code>args</code></td><td><code>StartApplication</code> input — the <code>.desktop</code> entry supplies the argv, client <code>args</code> append</td></tr>
+<tr><td><code>CommandWrapper</code></td><td><code>{command, args}</code></td><td>argv prefix wrapped around the entry argv — <code>wrapper.command &lt;wrapper.args&gt; &lt;entry.command&gt; &lt;entry.args&gt; &lt;client args&gt;</code></td></tr>
+<tr><td><code>DesktopApplication</code></td><td>serde</td><td>a launchable <code>.desktop</code> record: <code>id</code> (file stem), <code>name</code>, <code>command</code>, <code>args</code>, <code>icon</code> — spawn-ready, field codes already resolved</td></tr>
 <tr><td><code>Signal</code> / <code>KillSignal</code></td><td>enum, wire names</td><td><code>SIGTERM</code>…<code>SIGUSR_2</code> for <code>sendSignal</code>; <code>SIGTERM</code>/<code>SIGKILL</code> for termination config</td></tr>
 <tr><td><code>StdioConfig</code></td><td>enum</td><td><code>INHERIT</code> / <code>NULL</code> / <code>PIPED</code></td></tr>
 <tr><td><code>SpawnSequence</code></td><td>newtype <code>u64</code></td><td>increments per respawn — orders spawn attempts</td></tr>
@@ -476,8 +481,8 @@ types, no DTO layer.</p>
 <tr><th>Type</th><th>Purpose</th></tr>
 </thead>
 <tbody>
-<tr><td><code>DomainEvent</code></td><td><code>{ kind: EventKind, data: ProcessEventData }</code> — the broadcast payload</td></tr>
-<tr><td><code>EventKind</code></td><td><code>SPAWNED</code> / <code>RUNNING</code> / <code>STOPPED</code> / <code>CRASHED</code> / <code>RESTARTED</code> / <code>EXITED</code> / <code>DEPENDENCY_WAITING</code> / <code>DEPENDENCY_TIMEOUT</code> / <code>SIGNAL_SENT</code> / <code>HEALTH_CHECK_FAILED</code> / <code>LAGGED</code></td></tr>
+<tr><td><code>DomainEvent</code></td><td>enum - most variants wrap <code>ProcessEventData</code>; <code>RotationChanged</code> additionally carries the new <code>rotation</code></td></tr>
+<tr><td><code>EventKind</code></td><td><code>SPAWNED</code> / <code>RUNNING</code> / <code>STOPPED</code> / <code>CRASHED</code> / <code>RESTARTED</code> / <code>EXITED</code> / <code>DEPENDENCY_WAITING</code> / <code>DEPENDENCY_TIMEOUT</code> / <code>SIGNAL_SENT</code> / <code>ROTATION_CHANGED</code> / <code>HEALTH_CHECK_FAILED</code> / <code>LAGGED</code></td></tr>
 <tr><td><code>ProcessEventData</code></td><td>the carried fields: <code>id</code>, <code>pid</code>, <code>label</code>, <code>programName</code>, <code>state</code>, <code>exitCode</code>/<code>exitSignal</code>, <code>restartCount</code>, …</td></tr>
 </tbody>
 </table>
@@ -496,7 +501,7 @@ named after its dependency:</p>
 <tr><td><code>async-graphql</code></td><td><code>Enum</code> on the enums, <code>scalar!</code> on the newtypes, <code>SimpleObject</code>/<code>ComplexObject</code> on <code>ProcessInfo</code>/<code>ProcessEventData</code></td></tr>
 <tr><td><code>cynic</code></td><td><code>schema</code> module (<code>use_schema!</code> against <code>crates/graphql/schema.graphql</code>), <code>impl_scalar!</code> for the newtypes, manual <code>Enum</code>/<code>Variable</code> impls</td></tr>
 <tr><td><code>zbus</code></td><td><code>zbus::Type</code> impls for the D-Bus-carried types (<code>option-as-array</code>)</td></tr>
-<tr><td><code>mcp</code></td><td><code>schemars::JsonSchema</code> on tool-arg types (<code>StartProcessArgs</code>, <code>ProcessId</code>, <code>Label</code>, <code>Signal</code>, <code>KillSignal</code>, <code>StdioConfig</code>)</td></tr>
+<tr><td><code>mcp</code></td><td><code>schemars::JsonSchema</code> on tool-arg types (<code>StartProcessArgs</code>, <code>StartApplicationArgs</code>, <code>CommandWrapper</code>, <code>ProcessId</code>, <code>Label</code>, <code>Namespace</code>, <code>Rotation</code>, <code>Signal</code>, <code>KillSignal</code>, <code>StdioConfig</code>)</td></tr>
 </tbody>
 </table>
 </div>
@@ -859,15 +864,17 @@ the runtime.</p>
 <h2 id="shape"><a class="header" href="#shape">Shape</a></h2>
 <ul>
 <li><strong>Queries</strong> read the watch-published <code>EngineSnapshot</code>: <code>processes</code>,
-<code>process(id: ProcessId, label: Label)</code> (exactly one selector), and
-<code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
+<code>process(id: ProcessId, label: Label)</code> (exactly one selector),
+<code>rotation(id: ProcessId)</code> (the managed rotation, <code>null</code> when unset),
+and <code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
 <code>Type=Application</code> <code>.desktop</code> entries per request — spawnable
 <code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code>, so remote
 clients offer the right machine’s programs instead of scanning
 locally.</li>
-<li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>,
-<code>restartProcess(id | label) → [ProcessId!]</code>, <code>sendSignal(signal, id | label)</code>, <code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the
-selector — a label can match several processes.</li>
+<li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>startApplication(label, desktopFile, input: ApplicationConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>, <code>restartProcess(id | label) → [ProcessId!]</code>,
+<code>sendSignal(signal, id | label)</code>, <code>setRotation(rotation, id | label)</code>/<code>reportRotation</code> (same selector, last-writer-wins),
+<code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the selector — a label
+can match several processes.</li>
 <li><strong>Subscription</strong> <code>processEvents(kinds, label)</code> streams
 <code>ProcessEvent</code> objects over <code>graphql-transport-ws</code> — <code>LAGGED</code>
 arrives as a synthetic <code>EventKind</code> with <code>skipped</code> set and <code>data</code>
@@ -876,7 +883,11 @@ null after broadcast drops (<a href="#events--subscriptions">Events</a>).</li>
 <p><code>ProcessConfigInput</code> is a dedicated <code>InputObject</code> on the server side
 that converts through <code>StartProcessArgs</code> — both keep every field
 optional so omitted inputs fall back to the <code>ProcessConfig</code> builder
-defaults. <code>Process.config</code> is <code>#[graphql(skip)]</code>’d on the model and
+defaults; <code>namespace</code> composes the registered label as
+<code>"&lt;namespace&gt;:&lt;label&gt;"</code>, <code>rotation</code>/<code>rotationArg</code> carry the managed
+view orientation. <code>startApplication</code> takes <code>ApplicationConfigInput</code>
+(the same surface minus <code>command</code>/base <code>args</code>, plus <code>wrapper: CommandWrapperInput</code>) — the daemon resolves the <code>.desktop</code> entry’s
+argv itself. <code>Process.config</code> is <code>#[graphql(skip)]</code>’d on the model and
 served as serialized <code>JSON</code> via a <code>ComplexObject</code> resolver — the
 query layer returns the model type without a hand-maintained
 projection.</p>
@@ -911,12 +922,17 @@ daemon instance can coexist.</p>
 </thead>
 <tbody>
 <tr><td><code>StartProcess</code></td><td><code>(s label, s config_json) → t</code></td><td><code>ControlCommand::Start</code> — <code>config_json</code> deserializes into <code>StartProcessArgs</code></td></tr>
+<tr><td><code>StartApplication</code></td><td><code>(s label, s desktop_file, s config_json) → t</code></td><td>resolves the <code>.desktop</code> entry daemon-side (path, desktop-file id or display name), <code>config_json</code> deserializes into <code>StartApplicationArgs</code></td></tr>
 <tr><td><code>StopProcess</code></td><td><code>(t id) → ()</code></td><td><code>Stop</code> — signals, waits, escalates to <code>SIGKILL</code></td></tr>
 <tr><td><code>StopLabel</code></td><td><code>(s label) → ()</code></td><td><code>StopLabel</code></td></tr>
 <tr><td><code>RestartProcess</code></td><td><code>(t id) → t</code></td><td><code>Restart</code> — returns the new <code>ProcessId</code></td></tr>
 <tr><td><code>RestartLabel</code></td><td><code>(s label) → at</code></td><td><code>RestartLabel</code> — the new <code>ProcessId</code>s</td></tr>
 <tr><td><code>SendSignal</code></td><td><code>(t id, s signal) → ()</code></td><td><code>SendSignal</code> — emits <code>ProcessSignalSent</code></td></tr>
 <tr><td><code>SendSignalLabel</code></td><td><code>(s label, s signal) → ()</code></td><td><code>SendSignalLabel</code> — one signal per process</td></tr>
+<tr><td><code>SetRotation</code></td><td><code>(t id, d degrees) → ()</code></td><td><code>SetRotation</code> — updates the live rotation, emits <code>ProcessRotationChanged</code></td></tr>
+<tr><td><code>SetRotationLabel</code></td><td><code>(s label, d degrees) → at</code></td><td><code>SetRotationLabel</code> — all processes under the label</td></tr>
+<tr><td><code>ReportRotation</code></td><td><code>(t id, d degrees) → ()</code></td><td>same engine op as <code>SetRotation</code>, semantically the child reporting its actual orientation (e.g. user gesture) — last-writer-wins on the managed value</td></tr>
+<tr><td><code>GetRotation</code></td><td><code>(t id) → v</code></td><td>the current managed rotation as <code>d</code> degrees — <code>None</code> variant when unset</td></tr>
 <tr><td><code>ListProcesses</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;ProcessInfo&gt;</code> — no DTO</td></tr>
 <tr><td><code>ListApplications</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;DesktopApplication&gt;</code> — the daemon host’s <code>.desktop</code> entries (GraphQL <code>applications</code> counterpart)</td></tr>
 <tr><td><code>Shutdown</code></td><td><code>() → ()</code></td><td><code>ControlCommand::Shutdown</code> — daemon stops all and exits</td></tr>
@@ -929,12 +945,19 @@ the <code>ProcessManagerError</code> text.</p>
 <p><code>ProcessSpawned</code>, <code>ProcessRunning</code>, <code>ProcessStopped</code>,
 <code>ProcessCrashed</code>, <code>ProcessRestarted</code>, <code>ProcessFailed</code>,
 <code>ProcessSignalSent</code>, <code>ProcessHealthCheckFailed</code> — each carrying a
-<code>ProcessEventData</code> struct <code>(tusssaiaias)</code>. Broadcast drops emit the
-synthetic <code>ProcessLagged(t skipped)</code> — re-read <code>ListProcesses</code>.</p>
+<code>ProcessEventData</code> struct <code>(tusssaiaias)</code>.
+<code>ProcessRotationChanged(data, d degrees)</code> carries the new rotation as
+a second argument — <code>ProcessEventData</code>’s signature stays stable.
+Broadcast drops emit the synthetic <code>ProcessLagged(t skipped)</code> —
+re-read <code>ListProcesses</code>.</p>
 <h2 id="wire-conventions"><a class="header" href="#wire-conventions">Wire conventions</a></h2>
 <ul>
 <li>Primitives cross typed: <code>ProcessId</code> = <code>t</code>, <code>Label</code>/<code>Signal</code>/
-<code>ProcessState</code> = <code>s</code> (enum variants serialize their wire names).</li>
+<code>ProcessState</code> = <code>s</code> (enum variants serialize their wire names),
+rotation = <code>d</code> degrees — <code>Rotation</code> deliberately has no <code>zbus::Type</code>
+(enum variants with different payloads share no signature), so
+degrees cross raw and <code>Rotation::from_degrees</code> re-quantizes at the
+receiver (<code>90</code> → <code>QuarterTurn(Deg90)</code>, <code>91.5</code> → <code>Free</code>).</li>
 <li>Complex payloads travel as JSON strings — <code>StartProcessArgs</code> in,
 <code>ProcessInfo[]</code> out — because they can’t be D-Bus structs.</li>
 <li>No token: the session bus already enforces the same-UID boundary;
@@ -971,9 +994,12 @@ is exact).</p>
 <h2 id="tools"><a class="header" href="#tools">Tools</a></h2>
 <p>Tools mirror the command surface in snake_case, with <code>schemars</code>-derived
 input schemas on the model types:</p>
-<p><code>start_process(label, config: StartProcessArgs)</code>, <code>stop_process(id)</code>,
-<code>restart_process(id)</code>, <code>send_signal(id, signal)</code>, <code>stop_label(label)</code>,
-<code>restart_label(label)</code>, <code>list_processes</code>.</p>
+<p><code>start_process(label, config: StartProcessArgs)</code>,
+<code>start_application(label, desktop_file, config: StartApplicationArgs)</code>,
+<code>stop_process(id)</code>, <code>restart_process(id)</code>, <code>send_signal(id, signal)</code>,
+<code>stop_label(label)</code>, <code>restart_label(label)</code>, <code>set_rotation(id, rotation)</code>,
+<code>set_rotation_label(label, rotation)</code>, <code>report_rotation(id, rotation)</code>,
+<code>get_rotation(id)</code>, <code>list_processes</code>.</p>
 <p>Domain rejections (unknown id, policy <code>FORBIDDEN</code>) return as tool-error
 content; transport faults surface as <code>ErrorData</code>. <code>remote_mutation</code>
 applies on both transports — a spawned stdio daemon is not trusted by
@@ -1124,7 +1150,7 @@ camelCase serde shape (<code>events</code> streams NDJSON) instead of tables.</p
 <tbody>
 <tr><td><code>list</code></td><td><code>processes</code></td><td>every managed process as a table (ID/PID/Label/Program/State/Uptime/Restarts)</td></tr>
 <tr><td><code>show &lt;id | --label&gt;</code></td><td><code>process</code></td><td>one process’s fields + config JSON</td></tr>
-<tr><td><code>start [--label l] [--env K=V]... [--cwd d] [--shell] [--forked] [--terminate-on-exit] [--kill-signal s] [--terminate-timeout-ms n] [--restart] [--stdin|--stdout|--stderr cfg] -- &lt;command&gt; [args...]</code></td><td><code>startProcess</code></td><td>spawn — prints the bare id</td></tr>
+<tr><td><code>start [--label l] [--namespace ns] [--env K=V]... [--cwd d] [--shell] [--forked] [--terminate-on-exit] [--kill-signal s] [--terminate-timeout-ms n] [--restart] [--rotation deg] [--rotation-arg flag] [--stdin|--stdout|--stderr cfg] -- &lt;command&gt; [args...]</code></td><td><code>startProcess</code></td><td>spawn — prints the bare id</td></tr>
 <tr><td><code>stop &lt;id | --label&gt;</code></td><td><code>stopProcess</code>/<code>stopLabel</code></td><td>terminate</td></tr>
 <tr><td><code>restart &lt;id | --label&gt;</code></td><td><code>restartProcess</code>/<code>restartLabel</code></td><td>respawn — prints the new id</td></tr>
 <tr><td><code>signal &lt;SIGNAL&gt; &lt;id | --label&gt;</code></td><td><code>sendSignal</code>/<code>sendSignalLabel</code></td><td><code>SIGTERM</code> <code>SIGUSR_1</code> <code>signal-sent</code>… all parse case-insensitively</td></tr>
@@ -1134,7 +1160,11 @@ camelCase serde shape (<code>events</code> streams NDJSON) instead of tables.</p
 </table>
 </div>
 <p>Selectors are one-of positional <code>id</code> or <code>--label</code>; <code>start</code>’s label
-defaults to the command’s base name.</p>
+defaults to the command’s base name, and <code>--namespace</code> scopes it as
+<code>"&lt;ns&gt;:&lt;label&gt;"</code>. <code>--rotation &lt;deg&gt;</code> makes orientation a managed
+attribute (<code>PROCESS_MANAGER_ROTATION</code> env on spawn, survives
+restarts); <code>--rotation-arg "--flag"</code> additionally appends the flag
+and value to the child’s argv.</p>
 <h2 id="exit-codes"><a class="header" href="#exit-codes">Exit codes</a></h2>
 <ul>
 <li><code>0</code> — success (<code>start</code> prints just the id for <code>id=$(...)</code>
@@ -1222,13 +1252,18 @@ title subtitle; identical failures toast once, not per attempt.</li>
 hub; every interface projects it onto its transport. Clients that need
 live state subscribe instead of polling.</p>
 <h2 id="shape-1"><a class="header" href="#shape-1">Shape</a></h2>
-<pre><code class="language-rust ignore">pub struct DomainEvent {
-    pub kind: EventKind,
-    pub data: ProcessEventData,
+<pre><code class="language-rust ignore">pub enum DomainEvent {
+    Spawned(ProcessEventData),
+    Running(ProcessEventData),
+    // … one variant per lifecycle transition …
+    RotationChanged { data: ProcessEventData, rotation: Rotation },
+    HealthCheckFailed(ProcessEventData),
 }</code></pre>
 <p><code>ProcessEventData</code> carries the process’s fields at event time (<code>id</code>,
 <code>pid</code>, <code>label</code>, <code>programName</code>, <code>state</code>, <code>exitCode</code>/<code>exitSignal</code>,
-<code>restartCount</code>, …) — enough to render a row without a follow-up query.</p>
+<code>restartCount</code>, …) — enough to render a row without a follow-up query.
+<code>RotationChanged</code> is the one variant with extra payload: the new
+<code>rotation</code> travels alongside the usual <code>data</code> context.</p>
 <h2 id="eventkind"><a class="header" href="#eventkind"><code>EventKind</code></a></h2>
 <div class="table-wrapper">
 <table>
@@ -1245,11 +1280,31 @@ live state subscribe instead of polling.</p>
 <tr><td><code>DEPENDENCY_WAITING</code></td><td>the entry parks until a dependency resolves</td></tr>
 <tr><td><code>DEPENDENCY_TIMEOUT</code></td><td>the wait timed out</td></tr>
 <tr><td><code>SIGNAL_SENT</code></td><td>a <code>sendSignal</code> landed</td></tr>
+<tr><td><code>ROTATION_CHANGED</code></td><td>a <code>setRotation</code>/<code>reportRotation</code> landed — carries the new <code>rotation</code></td></tr>
 <tr><td><code>HEALTH_CHECK_FAILED</code></td><td>a health check tripped</td></tr>
 <tr><td><code>LAGGED</code></td><td><strong>synthetic</strong> — the broadcast receiver dropped <code>n</code> events</td></tr>
 </tbody>
 </table>
 </div>
+<h2 id="rotation-events"><a class="header" href="#rotation-events">Rotation events</a></h2>
+<p><code>setRotation</code>/<code>reportRotation</code> don’t replace the process — they mutate
+live view state, so <code>ROTATION_CHANGED</code> projects with the new value
+attached:</p>
+<ul>
+<li><strong>GraphQL</strong>: <code>ProcessEvent.rotation</code> (typed <code>Rotation</code>, null on
+other kinds) on the <code>processEvents</code> stream.</li>
+<li><strong>D-Bus</strong>: a dedicated <code>ProcessRotationChanged(data, d degrees)</code>
+signal — <code>ProcessEventData</code>’s <code>(tusssaiaias)</code> signature stays
+stable, degrees cross as <code>f64</code>.</li>
+<li><strong>Clients</strong>: <code>ProcessEvent::Domain { kind: ROTATION_CHANGED, .. }</code>
+— the client’s <code>ProcessEvent</code> does not project the value yet; re-read
+<code>processes()</code> for the new <code>rotation</code> (as with any event, the snapshot
+is authoritative).</li>
+</ul>
+<p>The running child picks the value up from the event; the next
+incarnation additionally gets <code>PROCESS_MANAGER_ROTATION</code> injected at
+spawn — the rotation survives <code>restart</code>/<code>restart_on_exit</code> (<a href="#processconfig">Rotation
+in ProcessConfig</a>).</p>
 <h2 id="lagged-semantics"><a class="header" href="#lagged-semantics"><code>LAGGED</code> semantics</a></h2>
 <p><code>broadcast</code> is bounded — a slow subscriber can miss events. Instead of
 silently dropping, the receiver surfaces <code>Lagged(dropped)</code>:</p>
@@ -1409,6 +1464,8 @@ first.</p>
 <tr><td><code>stdout</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard output configuration</td></tr>
 <tr><td><code>stderr</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard error configuration</td></tr>
 <tr><td><code>socket</code></td><td><code>Option&lt;Socket&gt;</code></td><td><code>None</code></td><td>Wayland socket - sets <code>WAYLAND_DISPLAY</code> in child environment</td></tr>
+<tr><td><code>rotation</code></td><td><code>Option&lt;Rotation&gt;</code></td><td><code>None</code></td><td>Managed view orientation - injected as <code>PROCESS_MANAGER_ROTATION=&lt;degrees&gt;</code> on every spawn; survives restarts</td></tr>
+<tr><td><code>rotation_arg</code></td><td><code>Option&lt;String&gt;</code></td><td><code>None</code></td><td>CLI flag the child takes its rotation through - appends <code>&lt;flag&gt; &lt;degrees&gt;</code> to argv when <code>rotation</code> is also set</td></tr>
 </tbody>
 </table>
 </div>
@@ -1489,6 +1546,18 @@ let config = ProcessConfig::builder()
 <li><strong><code>restart_policy = Immediate</code></strong>: By default, restarts happen immediately. Use <code>Backoff(BackoffConfig)</code> for exponential backoff with rate limiting.</li>
 <li><strong><code>stdio = Null</code></strong>: All streams are null by default, suitable for background processes. Use <code>Piped</code> for output capture or <code>Inherit</code> for debugging.</li>
 <li><strong><code>socket = None</code></strong>: No Wayland binding by default. Set when spawning Wayland clients.</li>
+<li><strong><code>rotation = None</code></strong>: No orientation management - the daemon injects
+nothing and <code>GetRotation</code> returns <code>null</code>; the child keeps its own
+default. <code>Some</code> makes rotation a <em>managed</em> attribute:
+<code>PROCESS_MANAGER_ROTATION</code> is set on every spawn, <code>set_rotation</code>
+updates the live value (<code>ROTATION_CHANGED</code> event), and the current
+value rides into the next incarnation on <code>restart</code>/<code>restart_on_exit</code>
+because <code>set_rotation</code> swaps the stored <code>Arc&lt;ProcessConfig&gt;</code>.</li>
+<li><strong><code>rotation_arg = None</code></strong>: Rotation reaches the child via the
+environment only. Set e.g. <code>"--rotation"</code> when the child parses a
+flag instead - the daemon appends it to the spawn argv. Opt-in
+because an unknown flag would break programs that reject extra
+arguments.</li>
 </ul>
 <h2 id="serde"><a class="header" href="#serde">Serde</a></h2>
 <p><code>ProcessConfig</code> implements <code>Serialize</code> and <code>Deserialize</code>, making it suitable for JSON/TOML configuration files. All nested types (<code>StdioConfig</code>, <code>KillSignal</code>, <code>Socket</code>) also implement serde traits.</p>
@@ -3292,6 +3361,7 @@ crate.</li>
 <li><a href="restart.html">Restart</a> - Restart a process preserving its config and label</li>
 <li><a href="wayland.html">Wayland Socket Binding</a> - Bind a child process to a Wayland socket by setting <code>WAYLAND_DISPLAY</code></li>
 <li><a href="send_signal.html">Send Signal</a> - Send arbitrary signals (SIGHUP, SIGUSR1, etc.) to running processes</li>
+<li><a href="applications.html">Desktop Applications</a> - <code>startApplication</code>: daemon-side <code>.desktop</code> resolution plus <code>CommandWrapper</code> (smearor-wrot, firejail, ssh, flatpak-spawn, env)</li>
 </ul>
 <h2 id="common-patterns"><a class="header" href="#common-patterns">Common Patterns</a></h2>
 <p>All examples share these common patterns:</p>
@@ -3803,6 +3873,98 @@ manager.start("wallpaper-HDMI-1", &amp;wallpaper_config)?;
 </ol>
 <p>If <code>config.socket</code> is <code>None</code>, <code>WAYLAND_DISPLAY</code> is not set - the child inherits the parent’s <code>WAYLAND_DISPLAY</code> if present.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="desktop-applications"><a class="header" href="#desktop-applications">Desktop Applications</a></h1>
+<p><code>startApplication</code> moves <code>.desktop</code> handling into the daemon: it
+resolves the entry (filesystem path, desktop-file id or display name),
+expands the spec’s <code>Exec</code> field codes (<code>%f</code>/<code>%u</code>/<code>%i</code>/<code>%c</code>/… — quoting
+aware), and spawns the result like <code>startProcess</code> would.</p>
+<h2 id="surface"><a class="header" href="#surface">Surface</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Interface</th><th>Call</th></tr>
+</thead>
+<tbody>
+<tr><td>GraphQL</td><td><code>startApplication(label: Label!, desktopFile: String!, input: ApplicationConfigInput!) → ProcessId!</code></td></tr>
+<tr><td>D-Bus</td><td><code>StartApplication(s label, s desktop_file, s config_json) → t</code> — <code>config_json</code> is <code>StartApplicationArgs</code></td></tr>
+<tr><td>MCP</td><td><code>start_application(label, desktop_file, config)</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>ApplicationConfigInput</code>/<code>StartApplicationArgs</code> is the <code>startProcess</code>
+surface minus <code>command</code>/base <code>args</code> — the entry supplies those; client
+<code>args</code> <strong>append</strong> after the entry’s own arguments (e.g. a URL to open).
+Everything else is identical: <code>namespace</code>, <code>env</code>, <code>forked</code>,
+<code>terminateOnExit</code>, <code>restartOnExit</code>, <code>rotation</code>/<code>rotationArg</code>, stdio,
+plus <code>wrapper</code> below. <code>allowed_commands</code> under
+<code>remote_mutation = "allowlist"</code> checks the <strong>resolved</strong> entry command —
+the allowlist can’t be bypassed via <code>.desktop</code> files.</p>
+<pre><code class="language-graphql">mutation {
+  startApplication(
+    label: "mail"
+    desktopFile: "thunderbird"
+    input: { namespace: "launcher", forked: true, args: ["--compose"] }
+  )
+}
+</code></pre>
+<h2 id="commandwrapper"><a class="header" href="#commandwrapper"><code>CommandWrapper</code></a></h2>
+<p><code>input.wrapper: {command, args}</code> puts an argv prefix around the entry
+argv — the daemon composes:</p>
+<pre><code>wrapper.command &lt;wrapper.args&gt; [&lt;rotation_arg&gt; &lt;deg&gt;] &lt;entry.command&gt; &lt;entry.args&gt; &lt;client args&gt;
+</code></pre>
+<p>The inner argv always lands last — wrapper CLIs that take the wrapped
+command mid-arguments don’t fit (a <code>--</code> terminator in <code>wrapper.args</code>
+does). One wrapper level; the wrapper binary itself is also checked
+against <code>allowed_commands</code>.</p>
+<h3 id="smearor-wrot--rotatable-window"><a class="header" href="#smearor-wrot--rotatable-window">smearor-wrot — rotatable window</a></h3>
+<pre><code class="language-json">"wrapper": {"command": "smearor-wrot", "args": ["--rotation", "180", "--speed", "1.5"]},
+"rotation": {"QuarterTurn": "Deg180"}
+</code></pre>
+<p><code>Rotation</code> serializes as the serde enum — snapped <code>{"QuarterTurn": "Deg180"}</code> (also <code>SixthTurn</code>/<code>EighthTurn</code>) or continuous
+<code>{"Free": &lt;radians&gt;}</code>.</p>
+<p>The wrapper’s own flags live in <code>wrapper.args</code> (the consumer knows its
+wrapper’s CLI contract); the managed <code>rotation</code> travels independently
+via <code>PROCESS_MANAGER_ROTATION</code> and updates live through
+<code>setRotation</code>/<code>ROTATION_CHANGED</code>.</p>
+<h3 id="firejail--sandboxed-launch"><a class="header" href="#firejail--sandboxed-launch">firejail — sandboxed launch</a></h3>
+<pre><code class="language-json">"wrapper": {"command": "firejail", "args": ["--private", "--net=none"]}
+</code></pre>
+<p>→ <code>firejail --private --net=none &lt;entry argv&gt;</code>.</p>
+<h3 id="ssh--launch-on-another-host"><a class="header" href="#ssh--launch-on-another-host">ssh — launch on another host</a></h3>
+<pre><code class="language-json">"wrapper": {"command": "ssh", "args": ["user@table2", "--"]}
+</code></pre>
+<p>→ <code>ssh user@table2 -- &lt;entry argv&gt;</code> — the entry command executes on the
+remote side; the daemon still tracks the local <code>ssh</code> process (exit,
+signal, restart).</p>
+<h3 id="flatpak-spawn--escape-a-sandboxed-caller"><a class="header" href="#flatpak-spawn--escape-a-sandboxed-caller">flatpak-spawn — escape a sandboxed caller</a></h3>
+<pre><code class="language-json">"wrapper": {"command": "flatpak-spawn", "args": ["--host"]}
+</code></pre>
+<p>→ <code>flatpak-spawn --host &lt;entry argv&gt;</code> — spawns outside the consumer’s
+sandbox back on the session host.</p>
+<h3 id="env--ad-hoc-variable-injection"><a class="header" href="#env--ad-hoc-variable-injection">env — ad-hoc variable injection</a></h3>
+<pre><code class="language-json">"wrapper": {"command": "env", "args": ["GDK_BACKEND=wayland", "GTK_THEME=Adwaita:dark"]}
+</code></pre>
+<p>→ <code>env GDK_BACKEND=wayland GTK_THEME=Adwaita:dark &lt;entry argv&gt;</code> —
+shorthand when a dedicated <code>env</code> map already exists but the wrapper
+shape is what’s at hand.</p>
+<h2 id="rotation_arg-placement"><a class="header" href="#rotation_arg-placement"><code>rotation_arg</code> placement</a></h2>
+<p>Without a wrapper the daemon appends <code>&lt;rotation_arg&gt; &lt;degrees&gt;</code> at the
+end of argv. <strong>With</strong> a wrapper the flag belongs to the wrapper and is
+inserted right after <code>wrapper.args</code> — appending at the end would leak
+it into the inner application’s argv.</p>
+<h2 id="resolution-rules"><a class="header" href="#resolution-rules">Resolution rules</a></h2>
+<p><code>desktopFile</code> accepts three forms:</p>
+<ol>
+<li><strong>Path</strong> — <code>/usr/share/applications/firefox.desktop</code> (parsed
+directly; what a launcher typically stores)</li>
+<li><strong>Desktop-file id</strong> — <code>firefox</code> (matched against the scanned
+inventory’s <code>DesktopApplication.id</code>, the file stem)</li>
+<li><strong>Display name</strong> — <code>Firefox</code> (matched against <code>Name=</code>)</li>
+</ol>
+<p><code>applications</code>/<code>ListApplications</code>/<code>processmanager://applications</code>
+return the inventory the daemon resolved from, so clients can offer
+exactly the launchable set instead of scanning locally.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="send-signal"><a class="header" href="#send-signal">Send Signal</a></h1>
 <p>Send arbitrary Unix signals to running processes without stopping them.</p>
 <h2 id="overview-18"><a class="header" href="#overview-18">Overview</a></h2>
@@ -4196,7 +4358,7 @@ available at https://www.contributor-covenant.org/version/1/4/code-of-conduct.ht
         <!-- Custom JS scripts -->
         <script src="mermaid-eefea253.min.js"></script>
         <script src="mermaid-init-ccf746f1.js"></script>
-        <script src="smearor-85661409.js"></script>
+        <script src="smearor-29f12f2e.js"></script>
 
         <script>
         window.addEventListener('load', function() {

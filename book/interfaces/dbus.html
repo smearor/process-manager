@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>D-Bus - smearor-wrot-process-manager Documentation</title>
+        <title>D-Bus - Process Manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../smearor-a666861c.css">
+        <link rel="stylesheet" href="../smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "../searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-2a5b3b06.js"></script>
+        <script src="../toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -138,7 +138,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="../print.html" title="Print this book" aria-label="Print this book">
@@ -191,12 +191,17 @@ daemon instance can coexist.</p>
 </thead>
 <tbody>
 <tr><td><code>StartProcess</code></td><td><code>(s label, s config_json) → t</code></td><td><code>ControlCommand::Start</code> — <code>config_json</code> deserializes into <code>StartProcessArgs</code></td></tr>
+<tr><td><code>StartApplication</code></td><td><code>(s label, s desktop_file, s config_json) → t</code></td><td>resolves the <code>.desktop</code> entry daemon-side (path, desktop-file id or display name), <code>config_json</code> deserializes into <code>StartApplicationArgs</code></td></tr>
 <tr><td><code>StopProcess</code></td><td><code>(t id) → ()</code></td><td><code>Stop</code> — signals, waits, escalates to <code>SIGKILL</code></td></tr>
 <tr><td><code>StopLabel</code></td><td><code>(s label) → ()</code></td><td><code>StopLabel</code></td></tr>
 <tr><td><code>RestartProcess</code></td><td><code>(t id) → t</code></td><td><code>Restart</code> — returns the new <code>ProcessId</code></td></tr>
 <tr><td><code>RestartLabel</code></td><td><code>(s label) → at</code></td><td><code>RestartLabel</code> — the new <code>ProcessId</code>s</td></tr>
 <tr><td><code>SendSignal</code></td><td><code>(t id, s signal) → ()</code></td><td><code>SendSignal</code> — emits <code>ProcessSignalSent</code></td></tr>
 <tr><td><code>SendSignalLabel</code></td><td><code>(s label, s signal) → ()</code></td><td><code>SendSignalLabel</code> — one signal per process</td></tr>
+<tr><td><code>SetRotation</code></td><td><code>(t id, d degrees) → ()</code></td><td><code>SetRotation</code> — updates the live rotation, emits <code>ProcessRotationChanged</code></td></tr>
+<tr><td><code>SetRotationLabel</code></td><td><code>(s label, d degrees) → at</code></td><td><code>SetRotationLabel</code> — all processes under the label</td></tr>
+<tr><td><code>ReportRotation</code></td><td><code>(t id, d degrees) → ()</code></td><td>same engine op as <code>SetRotation</code>, semantically the child reporting its actual orientation (e.g. user gesture) — last-writer-wins on the managed value</td></tr>
+<tr><td><code>GetRotation</code></td><td><code>(t id) → v</code></td><td>the current managed rotation as <code>d</code> degrees — <code>None</code> variant when unset</td></tr>
 <tr><td><code>ListProcesses</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;ProcessInfo&gt;</code> — no DTO</td></tr>
 <tr><td><code>ListApplications</code></td><td><code>() → s</code></td><td>JSON <code>Vec&lt;DesktopApplication&gt;</code> — the daemon host’s <code>.desktop</code> entries (GraphQL <code>applications</code> counterpart)</td></tr>
 <tr><td><code>Shutdown</code></td><td><code>() → ()</code></td><td><code>ControlCommand::Shutdown</code> — daemon stops all and exits</td></tr>
@@ -209,12 +214,19 @@ the <code>ProcessManagerError</code> text.</p>
 <p><code>ProcessSpawned</code>, <code>ProcessRunning</code>, <code>ProcessStopped</code>,
 <code>ProcessCrashed</code>, <code>ProcessRestarted</code>, <code>ProcessFailed</code>,
 <code>ProcessSignalSent</code>, <code>ProcessHealthCheckFailed</code> — each carrying a
-<code>ProcessEventData</code> struct <code>(tusssaiaias)</code>. Broadcast drops emit the
-synthetic <code>ProcessLagged(t skipped)</code> — re-read <code>ListProcesses</code>.</p>
+<code>ProcessEventData</code> struct <code>(tusssaiaias)</code>.
+<code>ProcessRotationChanged(data, d degrees)</code> carries the new rotation as
+a second argument — <code>ProcessEventData</code>’s signature stays stable.
+Broadcast drops emit the synthetic <code>ProcessLagged(t skipped)</code> —
+re-read <code>ListProcesses</code>.</p>
 <h2 id="wire-conventions"><a class="header" href="#wire-conventions">Wire conventions</a></h2>
 <ul>
 <li>Primitives cross typed: <code>ProcessId</code> = <code>t</code>, <code>Label</code>/<code>Signal</code>/
-<code>ProcessState</code> = <code>s</code> (enum variants serialize their wire names).</li>
+<code>ProcessState</code> = <code>s</code> (enum variants serialize their wire names),
+rotation = <code>d</code> degrees — <code>Rotation</code> deliberately has no <code>zbus::Type</code>
+(enum variants with different payloads share no signature), so
+degrees cross raw and <code>Rotation::from_degrees</code> re-quantizes at the
+receiver (<code>90</code> → <code>QuarterTurn(Deg90)</code>, <code>91.5</code> → <code>Free</code>).</li>
 <li>Complex payloads travel as JSON strings — <code>StartProcessArgs</code> in,
 <code>ProcessInfo[]</code> out — because they can’t be D-Bus structs.</li>
 <li>No token: the session bus already enforces the same-UID boundary;
@@ -279,7 +291,7 @@ busctl --user monitor io.smearor.ProcessManager   # watch Process* signals
         <!-- Custom JS scripts -->
         <script src="../mermaid-eefea253.min.js"></script>
         <script src="../mermaid-init-ccf746f1.js"></script>
-        <script src="../smearor-85661409.js"></script>
+        <script src="../smearor-29f12f2e.js"></script>
 
 
 

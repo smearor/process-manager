@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>GraphQL - smearor-wrot-process-manager Documentation</title>
+        <title>GraphQL - Process Manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../smearor-a666861c.css">
+        <link rel="stylesheet" href="../smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "../searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-2a5b3b06.js"></script>
+        <script src="../toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -138,7 +138,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="../print.html" title="Print this book" aria-label="Print this book">
@@ -201,15 +201,17 @@ the runtime.</p>
 <h2 id="shape"><a class="header" href="#shape">Shape</a></h2>
 <ul>
 <li><strong>Queries</strong> read the watch-published <code>EngineSnapshot</code>: <code>processes</code>,
-<code>process(id: ProcessId, label: Label)</code> (exactly one selector), and
-<code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
+<code>process(id: ProcessId, label: Label)</code> (exactly one selector),
+<code>rotation(id: ProcessId)</code> (the managed rotation, <code>null</code> when unset),
+and <code>allowedCommands</code>. <code>applications</code> scans the daemon host’s XDG
 <code>Type=Application</code> <code>.desktop</code> entries per request — spawnable
 <code>name</code>/<code>command</code>/<code>args</code>/<code>icon</code> records for <code>startProcess</code>, so remote
 clients offer the right machine’s programs instead of scanning
 locally.</li>
-<li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>,
-<code>restartProcess(id | label) → [ProcessId!]</code>, <code>sendSignal(signal, id | label)</code>, <code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the
-selector — a label can match several processes.</li>
+<li><strong>Mutations</strong> dispatch <code>ControlCommand</code>s: <code>startProcess(label, input: ProcessConfigInput)</code>, <code>startApplication(label, desktopFile, input: ApplicationConfigInput)</code>, <code>stopProcess(id | label) → Boolean</code>, <code>restartProcess(id | label) → [ProcessId!]</code>,
+<code>sendSignal(signal, id | label)</code>, <code>setRotation(rotation, id | label)</code>/<code>reportRotation</code> (same selector, last-writer-wins),
+<code>shutdown</code>. The <code>id</code>/<code>label</code> arguments are the selector — a label
+can match several processes.</li>
 <li><strong>Subscription</strong> <code>processEvents(kinds, label)</code> streams
 <code>ProcessEvent</code> objects over <code>graphql-transport-ws</code> — <code>LAGGED</code>
 arrives as a synthetic <code>EventKind</code> with <code>skipped</code> set and <code>data</code>
@@ -218,7 +220,11 @@ null after broadcast drops (<a href="../events.html">Events</a>).</li>
 <p><code>ProcessConfigInput</code> is a dedicated <code>InputObject</code> on the server side
 that converts through <code>StartProcessArgs</code> — both keep every field
 optional so omitted inputs fall back to the <code>ProcessConfig</code> builder
-defaults. <code>Process.config</code> is <code>#[graphql(skip)]</code>’d on the model and
+defaults; <code>namespace</code> composes the registered label as
+<code>"&lt;namespace&gt;:&lt;label&gt;"</code>, <code>rotation</code>/<code>rotationArg</code> carry the managed
+view orientation. <code>startApplication</code> takes <code>ApplicationConfigInput</code>
+(the same surface minus <code>command</code>/base <code>args</code>, plus <code>wrapper: CommandWrapperInput</code>) — the daemon resolves the <code>.desktop</code> entry’s
+argv itself. <code>Process.config</code> is <code>#[graphql(skip)]</code>’d on the model and
 served as serialized <code>JSON</code> via a <code>ComplexObject</code> resolver — the
 query layer returns the model type without a hand-maintained
 projection.</p>
@@ -293,7 +299,7 @@ documents, rustls HTTP, a <code>graphql-transport-ws</code> socket on
         <!-- Custom JS scripts -->
         <script src="../mermaid-eefea253.min.js"></script>
         <script src="../mermaid-init-ccf746f1.js"></script>
-        <script src="../smearor-85661409.js"></script>
+        <script src="../smearor-29f12f2e.js"></script>
 
 
 

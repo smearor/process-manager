@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Domain Model - smearor-wrot-process-manager Documentation</title>
+        <title>Domain Model - Process Manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="smearor-a666861c.css">
+        <link rel="stylesheet" href="smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-2a5b3b06.js"></script>
+        <script src="toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -138,7 +138,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="print.html" title="Print this book" aria-label="Print this book">
@@ -192,10 +192,15 @@ types, no DTO layer.</p>
 <tbody>
 <tr><td><code>ProcessId</code></td><td>newtype <code>u64</code></td><td>the manager-assigned id (stable across restarts of the same entry)</td></tr>
 <tr><td><code>Label</code></td><td>newtype <code>String</code>, transparent</td><td>process grouping for label-addressed operations</td></tr>
-<tr><td><code>ProcessInfo</code></td><td><code>SimpleObject</code> + serde</td><td>the snapshot row: <code>id</code>, <code>pid</code>, <code>programName</code>, <code>label</code>, <code>state</code>, <code>terminateOnExit</code>, <code>spawnSequence</code>, <code>spawnedAt</code>, <code>restartCount</code>, <code>config</code></td></tr>
+<tr><td><code>Namespace</code></td><td>validated newtype <code>String</code>, transparent</td><td>label namespace - interfaces compose <code>"&lt;namespace&gt;:&lt;label&gt;"</code>, isolating a consumer’s process groups; <code>Empty</code> and <code>:</code> are rejected at deserialization</td></tr>
+<tr><td><code>Rotation</code></td><td><code>smearor-commons-geometry</code> enum</td><td>managed view orientation: <code>QuarterTurn</code>/<code>SixthTurn</code>/<code>EighthTurn</code> (snapped) or <code>Free(RotationRad)</code>; <code>from_degrees</code> re-quantizes wire values</td></tr>
+<tr><td><code>ProcessInfo</code></td><td><code>SimpleObject</code> + serde</td><td>the snapshot row: <code>id</code>, <code>pid</code>, <code>programName</code>, <code>label</code>, <code>state</code>, <code>terminateOnExit</code>, <code>spawnSequence</code>, <code>spawnedAt</code>, <code>restartCount</code>, <code>rotation</code>, <code>config</code></td></tr>
 <tr><td><code>ProcessState</code></td><td>enum</td><td><code>STARTING</code> / <code>RUNNING</code> / <code>STOPPING</code> / <code>STOPPED</code> / <code>CRASHED</code> / <code>RESTARTING</code> / <code>WAITING</code> / <code>KILLED</code> / <code>FAILED</code></td></tr>
 <tr><td><code>ProcessConfig</code></td><td>builder</td><td>the engine’s full spawn config (command, args, env, working_dir, shell, forked, terminate_on_exit, kill_signal, terminate_timeout, restart, stdio, socket, dependencies, strategies)</td></tr>
 <tr><td><code>StartProcessArgs</code></td><td>serializable subset</td><td>the remote-spawn shape — every <code>Option</code> left <code>None</code> keeps the <code>ProcessConfig</code> builder default</td></tr>
+<tr><td><code>StartApplicationArgs</code></td><td><code>StartProcessArgs</code> minus <code>command</code>/base <code>args</code></td><td><code>StartApplication</code> input — the <code>.desktop</code> entry supplies the argv, client <code>args</code> append</td></tr>
+<tr><td><code>CommandWrapper</code></td><td><code>{command, args}</code></td><td>argv prefix wrapped around the entry argv — <code>wrapper.command &lt;wrapper.args&gt; &lt;entry.command&gt; &lt;entry.args&gt; &lt;client args&gt;</code></td></tr>
+<tr><td><code>DesktopApplication</code></td><td>serde</td><td>a launchable <code>.desktop</code> record: <code>id</code> (file stem), <code>name</code>, <code>command</code>, <code>args</code>, <code>icon</code> — spawn-ready, field codes already resolved</td></tr>
 <tr><td><code>Signal</code> / <code>KillSignal</code></td><td>enum, wire names</td><td><code>SIGTERM</code>…<code>SIGUSR_2</code> for <code>sendSignal</code>; <code>SIGTERM</code>/<code>SIGKILL</code> for termination config</td></tr>
 <tr><td><code>StdioConfig</code></td><td>enum</td><td><code>INHERIT</code> / <code>NULL</code> / <code>PIPED</code></td></tr>
 <tr><td><code>SpawnSequence</code></td><td>newtype <code>u64</code></td><td>increments per respawn — orders spawn attempts</td></tr>
@@ -211,8 +216,8 @@ types, no DTO layer.</p>
 <tr><th>Type</th><th>Purpose</th></tr>
 </thead>
 <tbody>
-<tr><td><code>DomainEvent</code></td><td><code>{ kind: EventKind, data: ProcessEventData }</code> — the broadcast payload</td></tr>
-<tr><td><code>EventKind</code></td><td><code>SPAWNED</code> / <code>RUNNING</code> / <code>STOPPED</code> / <code>CRASHED</code> / <code>RESTARTED</code> / <code>EXITED</code> / <code>DEPENDENCY_WAITING</code> / <code>DEPENDENCY_TIMEOUT</code> / <code>SIGNAL_SENT</code> / <code>HEALTH_CHECK_FAILED</code> / <code>LAGGED</code></td></tr>
+<tr><td><code>DomainEvent</code></td><td>enum - most variants wrap <code>ProcessEventData</code>; <code>RotationChanged</code> additionally carries the new <code>rotation</code></td></tr>
+<tr><td><code>EventKind</code></td><td><code>SPAWNED</code> / <code>RUNNING</code> / <code>STOPPED</code> / <code>CRASHED</code> / <code>RESTARTED</code> / <code>EXITED</code> / <code>DEPENDENCY_WAITING</code> / <code>DEPENDENCY_TIMEOUT</code> / <code>SIGNAL_SENT</code> / <code>ROTATION_CHANGED</code> / <code>HEALTH_CHECK_FAILED</code> / <code>LAGGED</code></td></tr>
 <tr><td><code>ProcessEventData</code></td><td>the carried fields: <code>id</code>, <code>pid</code>, <code>label</code>, <code>programName</code>, <code>state</code>, <code>exitCode</code>/<code>exitSignal</code>, <code>restartCount</code>, …</td></tr>
 </tbody>
 </table>
@@ -231,7 +236,7 @@ named after its dependency:</p>
 <tr><td><code>async-graphql</code></td><td><code>Enum</code> on the enums, <code>scalar!</code> on the newtypes, <code>SimpleObject</code>/<code>ComplexObject</code> on <code>ProcessInfo</code>/<code>ProcessEventData</code></td></tr>
 <tr><td><code>cynic</code></td><td><code>schema</code> module (<code>use_schema!</code> against <code>crates/graphql/schema.graphql</code>), <code>impl_scalar!</code> for the newtypes, manual <code>Enum</code>/<code>Variable</code> impls</td></tr>
 <tr><td><code>zbus</code></td><td><code>zbus::Type</code> impls for the D-Bus-carried types (<code>option-as-array</code>)</td></tr>
-<tr><td><code>mcp</code></td><td><code>schemars::JsonSchema</code> on tool-arg types (<code>StartProcessArgs</code>, <code>ProcessId</code>, <code>Label</code>, <code>Signal</code>, <code>KillSignal</code>, <code>StdioConfig</code>)</td></tr>
+<tr><td><code>mcp</code></td><td><code>schemars::JsonSchema</code> on tool-arg types (<code>StartProcessArgs</code>, <code>StartApplicationArgs</code>, <code>CommandWrapper</code>, <code>ProcessId</code>, <code>Label</code>, <code>Namespace</code>, <code>Rotation</code>, <code>Signal</code>, <code>KillSignal</code>, <code>StdioConfig</code>)</td></tr>
 </tbody>
 </table>
 </div>
@@ -294,7 +299,7 @@ strings alike.</p>
         <!-- Custom JS scripts -->
         <script src="mermaid-eefea253.min.js"></script>
         <script src="mermaid-init-ccf746f1.js"></script>
-        <script src="smearor-85661409.js"></script>
+        <script src="smearor-29f12f2e.js"></script>
 
 
 

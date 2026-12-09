@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Events &amp; Subscriptions - smearor-wrot-process-manager Documentation</title>
+        <title>Events &amp; Subscriptions - Process Manager Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="smearor-a666861c.css">
+        <link rel="stylesheet" href="smearor-e64202b9.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-44df3fda.js";
+            window.path_to_searchindex_js = "searchindex-5d206650.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-2a5b3b06.js"></script>
+        <script src="toc-29986a9a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -138,7 +138,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">smearor-wrot-process-manager Documentation</h1>
+                    <h1 class="menu-title">Process Manager Documentation</h1>
 
                     <div class="right-buttons">
                         <a href="print.html" title="Print this book" aria-label="Print this book">
@@ -183,13 +183,18 @@
 hub; every interface projects it onto its transport. Clients that need
 live state subscribe instead of polling.</p>
 <h2 id="shape"><a class="header" href="#shape">Shape</a></h2>
-<pre><code class="language-rust ignore">pub struct DomainEvent {
-    pub kind: EventKind,
-    pub data: ProcessEventData,
+<pre><code class="language-rust ignore">pub enum DomainEvent {
+    Spawned(ProcessEventData),
+    Running(ProcessEventData),
+    // … one variant per lifecycle transition …
+    RotationChanged { data: ProcessEventData, rotation: Rotation },
+    HealthCheckFailed(ProcessEventData),
 }</code></pre>
 <p><code>ProcessEventData</code> carries the process’s fields at event time (<code>id</code>,
 <code>pid</code>, <code>label</code>, <code>programName</code>, <code>state</code>, <code>exitCode</code>/<code>exitSignal</code>,
-<code>restartCount</code>, …) — enough to render a row without a follow-up query.</p>
+<code>restartCount</code>, …) — enough to render a row without a follow-up query.
+<code>RotationChanged</code> is the one variant with extra payload: the new
+<code>rotation</code> travels alongside the usual <code>data</code> context.</p>
 <h2 id="eventkind"><a class="header" href="#eventkind"><code>EventKind</code></a></h2>
 <div class="table-wrapper">
 <table>
@@ -206,11 +211,31 @@ live state subscribe instead of polling.</p>
 <tr><td><code>DEPENDENCY_WAITING</code></td><td>the entry parks until a dependency resolves</td></tr>
 <tr><td><code>DEPENDENCY_TIMEOUT</code></td><td>the wait timed out</td></tr>
 <tr><td><code>SIGNAL_SENT</code></td><td>a <code>sendSignal</code> landed</td></tr>
+<tr><td><code>ROTATION_CHANGED</code></td><td>a <code>setRotation</code>/<code>reportRotation</code> landed — carries the new <code>rotation</code></td></tr>
 <tr><td><code>HEALTH_CHECK_FAILED</code></td><td>a health check tripped</td></tr>
 <tr><td><code>LAGGED</code></td><td><strong>synthetic</strong> — the broadcast receiver dropped <code>n</code> events</td></tr>
 </tbody>
 </table>
 </div>
+<h2 id="rotation-events"><a class="header" href="#rotation-events">Rotation events</a></h2>
+<p><code>setRotation</code>/<code>reportRotation</code> don’t replace the process — they mutate
+live view state, so <code>ROTATION_CHANGED</code> projects with the new value
+attached:</p>
+<ul>
+<li><strong>GraphQL</strong>: <code>ProcessEvent.rotation</code> (typed <code>Rotation</code>, null on
+other kinds) on the <code>processEvents</code> stream.</li>
+<li><strong>D-Bus</strong>: a dedicated <code>ProcessRotationChanged(data, d degrees)</code>
+signal — <code>ProcessEventData</code>’s <code>(tusssaiaias)</code> signature stays
+stable, degrees cross as <code>f64</code>.</li>
+<li><strong>Clients</strong>: <code>ProcessEvent::Domain { kind: ROTATION_CHANGED, .. }</code>
+— the client’s <code>ProcessEvent</code> does not project the value yet; re-read
+<code>processes()</code> for the new <code>rotation</code> (as with any event, the snapshot
+is authoritative).</li>
+</ul>
+<p>The running child picks the value up from the event; the next
+incarnation additionally gets <code>PROCESS_MANAGER_ROTATION</code> injected at
+spawn — the rotation survives <code>restart</code>/<code>restart_on_exit</code> (<a href="engine/config.html">Rotation
+in ProcessConfig</a>).</p>
 <h2 id="lagged-semantics"><a class="header" href="#lagged-semantics"><code>LAGGED</code> semantics</a></h2>
 <p><code>broadcast</code> is bounded — a slow subscriber can miss events. Instead of
 silently dropping, the receiver surfaces <code>Lagged(dropped)</code>:</p>
@@ -286,7 +311,7 @@ first.</p>
         <!-- Custom JS scripts -->
         <script src="mermaid-eefea253.min.js"></script>
         <script src="mermaid-init-ccf746f1.js"></script>
-        <script src="smearor-85661409.js"></script>
+        <script src="smearor-29f12f2e.js"></script>
 
 
 
