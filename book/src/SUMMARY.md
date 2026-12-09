@@ -47,6 +47,7 @@
   - [Stop Escalation](./examples/stop_escalation.md)
   - [Restart](./examples/restart.md)
   - [Wayland Socket Binding](./examples/wayland.md)
+  - [Desktop Applications](./examples/applications.md)
   - [Send Signal](./examples/send_signal.md)
   - [Supervisor Strategies](./examples/supervisor_strategies.md)
   - [Dependencies](./examples/dependencies.md)

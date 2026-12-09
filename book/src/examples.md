@@ -12,6 +12,7 @@ This section provides practical examples for common use cases of `smearor-wrot-p
 - [Restart](restart.md) - Restart a process preserving its config and label
 - [Wayland Socket Binding](wayland.md) - Bind a child process to a Wayland socket by setting `WAYLAND_DISPLAY`
 - [Send Signal](send_signal.md) - Send arbitrary signals (SIGHUP, SIGUSR1, etc.) to running processes
+- [Desktop Applications](applications.md) - `startApplication`: daemon-side `.desktop` resolution plus `CommandWrapper` (smearor-wrot, firejail, ssh, flatpak-spawn, env)
 
 ## Common Patterns
 

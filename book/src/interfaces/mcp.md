@@ -23,9 +23,12 @@ is exact).
 Tools mirror the command surface in snake_case, with `schemars`-derived
 input schemas on the model types:
 
-`start_process(label, config: StartProcessArgs)`, `stop_process(id)`,
-`restart_process(id)`, `send_signal(id, signal)`, `stop_label(label)`,
-`restart_label(label)`, `list_processes`.
+`start_process(label, config: StartProcessArgs)`,
+`start_application(label, desktop_file, config: StartApplicationArgs)`,
+`stop_process(id)`, `restart_process(id)`, `send_signal(id, signal)`,
+`stop_label(label)`, `restart_label(label)`, `set_rotation(id, rotation)`,
+`set_rotation_label(label, rotation)`, `report_rotation(id, rotation)`,
+`get_rotation(id)`, `list_processes`.
 
 Domain rejections (unknown id, policy `FORBIDDEN`) return as tool-error
 content; transport faults surface as `ErrorData`. `remote_mutation`

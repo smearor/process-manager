@@ -7,15 +7,20 @@ live state subscribe instead of polling.
 ## Shape
 
 ```rust,ignore
-pub struct DomainEvent {
-    pub kind: EventKind,
-    pub data: ProcessEventData,
+pub enum DomainEvent {
+    Spawned(ProcessEventData),
+    Running(ProcessEventData),
+    // … one variant per lifecycle transition …
+    RotationChanged { data: ProcessEventData, rotation: Rotation },
+    HealthCheckFailed(ProcessEventData),
 }
 ```
 
 `ProcessEventData` carries the process's fields at event time (`id`,
 `pid`, `label`, `programName`, `state`, `exitCode`/`exitSignal`,
 `restartCount`, …) — enough to render a row without a follow-up query.
+`RotationChanged` is the one variant with extra payload: the new
+`rotation` travels alongside the usual `data` context.
 
 ## `EventKind`
 
@@ -30,8 +35,30 @@ pub struct DomainEvent {
 | `DEPENDENCY_WAITING` | the entry parks until a dependency resolves |
 | `DEPENDENCY_TIMEOUT` | the wait timed out |
 | `SIGNAL_SENT` | a `sendSignal` landed |
+| `ROTATION_CHANGED` | a `setRotation`/`reportRotation` landed — carries the new `rotation` |
 | `HEALTH_CHECK_FAILED` | a health check tripped |
 | `LAGGED` | **synthetic** — the broadcast receiver dropped `n` events |
+
+## Rotation events
+
+`setRotation`/`reportRotation` don't replace the process — they mutate
+live view state, so `ROTATION_CHANGED` projects with the new value
+attached:
+
+- **GraphQL**: `ProcessEvent.rotation` (typed `Rotation`, null on
+  other kinds) on the `processEvents` stream.
+- **D-Bus**: a dedicated `ProcessRotationChanged(data, d degrees)`
+  signal — `ProcessEventData`'s `(tusssaiaias)` signature stays
+  stable, degrees cross as `f64`.
+- **Clients**: `ProcessEvent::Domain { kind: ROTATION_CHANGED, .. }`
+  — the client's `ProcessEvent` does not project the value yet; re-read
+  `processes()` for the new `rotation` (as with any event, the snapshot
+  is authoritative).
+
+The running child picks the value up from the event; the next
+incarnation additionally gets `PROCESS_MANAGER_ROTATION` injected at
+spawn — the rotation survives `restart`/`restart_on_exit` ([Rotation
+in ProcessConfig](engine/config.md)).
 
 ## `LAGGED` semantics
 

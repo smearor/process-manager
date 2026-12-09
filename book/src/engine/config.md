@@ -39,6 +39,8 @@ The `TypedBuilder` pattern enforces required fields at compile time - only `comm
 | `stdout` | `StdioConfig` | `Null` | Standard output configuration |
 | `stderr` | `StdioConfig` | `Null` | Standard error configuration |
 | `socket` | `Option<Socket>` | `None` | Wayland socket - sets `WAYLAND_DISPLAY` in child environment |
+| `rotation` | `Option<Rotation>` | `None` | Managed view orientation - injected as `PROCESS_MANAGER_ROTATION=<degrees>` on every spawn; survives restarts |
+| `rotation_arg` | `Option<String>` | `None` | CLI flag the child takes its rotation through - appends `<flag> <degrees>` to argv when `rotation` is also set |
 
 ## Builder Flow
 
@@ -122,6 +124,18 @@ let config = ProcessConfig::builder()
 - **`restart_policy = Immediate`**: By default, restarts happen immediately. Use `Backoff(BackoffConfig)` for exponential backoff with rate limiting.
 - **`stdio = Null`**: All streams are null by default, suitable for background processes. Use `Piped` for output capture or `Inherit` for debugging.
 - **`socket = None`**: No Wayland binding by default. Set when spawning Wayland clients.
+- **`rotation = None`**: No orientation management - the daemon injects
+  nothing and `GetRotation` returns `null`; the child keeps its own
+  default. `Some` makes rotation a *managed* attribute:
+  `PROCESS_MANAGER_ROTATION` is set on every spawn, `set_rotation`
+  updates the live value (`ROTATION_CHANGED` event), and the current
+  value rides into the next incarnation on `restart`/`restart_on_exit`
+  because `set_rotation` swaps the stored `Arc<ProcessConfig>`.
+- **`rotation_arg = None`**: Rotation reaches the child via the
+  environment only. Set e.g. `"--rotation"` when the child parses a
+  flag instead - the daemon appends it to the spawn argv. Opt-in
+  because an unknown flag would break programs that reject extra
+  arguments.
 
 ## Serde
 

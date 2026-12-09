@@ -1,11 +1,11 @@
-/* tangible-objects book — injects the Smearor tile brand into the menu bar
+/* process-manager book — injects the Smearor tile brand into the menu bar
  * and a link back to the documentation landing page. */
 (() => {
     'use strict';
 
     const COLORS = ['t-green', 't-yellow', 't-blue', 't-pink', 't-lime', 't-green', 't-yellow'];
 
-    /* ---------- brand: mini tiles + / tangible-objects ---------- */
+    /* ---------- brand: mini tiles + / process-manager ---------- */
     const title = document.querySelector('#mdbook-menu-bar .menu-title');
     if (title) {
         const tiles = 'SMEAROR'
@@ -13,11 +13,11 @@
             .map((ch, i) => `<span class="mini-tile ${COLORS[i]}">${ch}</span>`)
             .join('');
         title.innerHTML =
-            `<a class="nav-brand" href="../index.html" title="tangible-objects">` +
+            `<a class="nav-brand" href="../index.html" title="process-manager">` +
             `<span class="mini-tiles" aria-hidden="true">${tiles}</span>` +
-            `<span class="nav-sub">/ tangible-objects</span>` +
+            `<span class="nav-sub">/ process-manager</span>` +
             `</a>` +
-            `<span class="menu-title-text">${title.textContent.replace(/^tangible-objects\s*/i, '')}</span>`;
+            `<span class="menu-title-text">${title.textContent.replace(/^process-manager\s*/i, '')}</span>`;
     }
 
     /* ---------- home button: back to the landing page ---------- */
@@ -26,8 +26,8 @@
         const home = document.createElement('a');
         home.className = 'icon-button';
         home.href = '../index.html';
-        home.title = 'tangible-objects site';
-        home.setAttribute('aria-label', 'tangible-objects site');
+        home.title = 'process-manager site';
+        home.setAttribute('aria-label', 'process-manager site');
         home.innerHTML =
             '<span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512" fill="currentColor">' +
             '<path d="M575.8 255.5c0 18-15 32.1-32 32.1h-32l.7 160.2c0 2.7-.2 5.4-.5 8.1V472c0 22.1-17.9 40-40 40H456' +
