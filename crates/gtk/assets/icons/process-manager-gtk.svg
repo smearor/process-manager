@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Process Manager</title>
+  <desc>Stylized process table: rows of processes with load bars, one busy process highlighted in Mexican pink on a dark panel.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b3a63"/>
+      <stop offset="1" stop-color="#0e2140"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Icon backdrop -->
+  <rect width="512" height="512" rx="112" fill="#050812"/>
+
+  <!-- Panel -->
+  <rect x="56" y="56" width="400" height="400" rx="48" fill="url(#panel)" stroke="#d9e6ff" stroke-width="9"/>
+
+  <!-- Title bar: window dots + title line -->
+  <circle cx="104" cy="112" r="11" fill="#dc0073"/>
+  <circle cx="138" cy="112" r="11" fill="#00a1e4"/>
+  <circle cx="172" cy="112" r="11" fill="#d9e6ff" opacity="0.5"/>
+  <rect x="212" y="102" width="180" height="20" rx="10" fill="#d9e6ff" opacity="0.35"/>
+  <line x1="88" y1="150" x2="424" y2="150" stroke="#d9e6ff" stroke-width="4" opacity="0.35"/>
+
+  <!-- Process rows: status dot + name bar + load bar -->
+  <g>
+    <!-- Row 1 -->
+    <circle cx="104" cy="196" r="12" fill="#00a1e4"/>
+    <rect x="132" y="184" width="128" height="24" rx="12" fill="#d9e6ff" opacity="0.7"/>
+    <rect x="300" y="184" width="112" height="24" rx="12" fill="#00a1e4"/>
+    <!-- Row 2 - busy process, Mexican pink -->
+    <circle cx="104" cy="262" r="12" fill="#dc0073"/>
+    <rect x="132" y="250" width="104" height="24" rx="12" fill="#d9e6ff" opacity="0.7"/>
+    <rect x="260" y="250" width="152" height="24" rx="12" fill="#dc0073"/>
+    <!-- Row 3 -->
+    <circle cx="104" cy="328" r="12" fill="#00a1e4"/>
+    <rect x="132" y="316" width="140" height="24" rx="12" fill="#d9e6ff" opacity="0.7"/>
+    <rect x="296" y="316" width="88" height="24" rx="12" fill="#00a1e4"/>
+    <!-- Row 4 -->
+    <circle cx="104" cy="394" r="12" fill="#00a1e4"/>
+    <rect x="132" y="382" width="112" height="24" rx="12" fill="#d9e6ff" opacity="0.7"/>
+    <rect x="276" y="382" width="124" height="24" rx="12" fill="#00a1e4"/>
+  </g>
+
+  <!-- Vignette -->
+  <rect width="512" height="512" rx="112" fill="url(#vignette)"/>
+</svg>
