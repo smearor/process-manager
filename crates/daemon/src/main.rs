@@ -114,8 +114,18 @@ async fn main() -> miette::Result<()> {
     });
 
     if !cli.mcp_stdio {
+        // Like D-Bus/MCP below: a failed serve (e.g. address in use) is
+        // logged, not propagated - the daemon keeps running with its
+        // remaining interfaces.
         let graphql_addr = config.interfaces.graphql_listen;
-        tokio::spawn(serve(handle.clone(), graphql_addr, interface_auth.clone(), remote_shutdown.clone()));
+        let graphql_handle = handle.clone();
+        let graphql_auth = interface_auth.clone();
+        let graphql_shutdown = remote_shutdown.clone();
+        tokio::spawn(async move {
+            if let Err(error) = serve(graphql_handle, graphql_addr, graphql_auth, graphql_shutdown).await {
+                warn!(%error, "GraphQL server failed");
+            }
+        });
 
         // D-Bus is session-bus scoped - a missing bus (headless) must not
         // kill the daemon, so a failed serve is logged, not propagated.
