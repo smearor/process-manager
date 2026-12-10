@@ -41,6 +41,7 @@ extended-description = """\
  entries plus the daemon's allowed_commands allowlist."""
 assets = [
     ["target/release/process-manager-gtk", "usr/bin/process-manager-gtk", "755"],
+    ["assets/icons/process-manager-gtk.svg", "usr/share/icons/hicolor/scalable/apps/process-manager-gtk.svg", "644"],
     ["packaging/process-manager-gtk.desktop", "usr/share/applications/process-manager-gtk.desktop", "644"],
     ["README.md", "usr/share/doc/process-manager-gtk/README.md", "644"],
 ]
