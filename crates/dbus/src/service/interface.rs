@@ -92,7 +92,7 @@ impl ProcessManagerService {
 
     /// Sets the view orientation of process `id` to `degrees` -
     /// emits a `ProcessRotationChanged` signal and injects the value as
-    /// `PROCESS_MANAGER_ROTATION` into the next incarnation's
+    /// `IO_SMEAROR_ROTATION_ROTATION` into the next incarnation's
     /// environment. `0`/`90`/`180`/`270` select a table edge; any other
     /// value is a free rotation.
     async fn set_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()> {

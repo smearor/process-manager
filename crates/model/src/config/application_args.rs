@@ -35,7 +35,7 @@ pub struct StartApplicationArgs {
     /// <args>` instead of the bare entry argv. Wrapper-specific flags
     /// (e.g. `smearor-wrot`'s `--rotation`/`--speed`) go into
     /// `wrapper.args`; the managed `rotation` attribute travels
-    /// independently via `PROCESS_MANAGER_ROTATION`.
+    /// independently via `IO_SMEAROR_ROTATION_ROTATION`.
     pub wrapper: Option<CommandWrapper>,
     /// Extra environment variables merged into the child environment.
     pub env: Option<HashMap<String, String>>,
@@ -61,7 +61,7 @@ pub struct StartApplicationArgs {
     pub stderr: Option<StdioConfig>,
     /// Initial view orientation for tabletop applications - the typed
     /// commons `Rotation` (snapped `QuarterTurn`/`SixthTurn`/`EighthTurn`
-    /// or `Free`). The daemon injects it as `PROCESS_MANAGER_ROTATION`
+    /// or `Free`). The daemon injects it as `IO_SMEAROR_ROTATION_ROTATION`
     /// degrees on every spawn and keeps it across restarts.
     pub rotation: Option<Rotation>,
     /// CLI flag through which the child accepts its rotation, e.g.

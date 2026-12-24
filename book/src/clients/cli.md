@@ -27,7 +27,7 @@ camelCase serde shape (`events` streams NDJSON) instead of tables.
 Selectors are one-of positional `id` or `--label`; `start`'s label
 defaults to the command's base name, and `--namespace` scopes it as
 `"<ns>:<label>"`. `--rotation <deg>` makes orientation a managed
-attribute (`PROCESS_MANAGER_ROTATION` env on spawn, survives
+attribute (`IO_SMEAROR_ROTATION_ROTATION` env on spawn, survives
 restarts); `--rotation-arg "--flag"` additionally appends the flag
 and value to the child's argv.
 

@@ -59,7 +59,7 @@ against `allowed_commands`.
 
 The wrapper's own flags live in `wrapper.args` (the consumer knows its
 wrapper's CLI contract); the managed `rotation` travels independently
-via `PROCESS_MANAGER_ROTATION` and updates live through
+via `IO_SMEAROR_ROTATION_ROTATION` and updates live through
 `setRotation`/`ROTATION_CHANGED`.
 
 ### firejail — sandboxed launch

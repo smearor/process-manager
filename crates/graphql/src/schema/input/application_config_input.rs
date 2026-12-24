@@ -50,7 +50,7 @@ pub struct ApplicationConfigInput {
     /// stderr wiring (default `PIPED`).
     pub stderr: Option<StdioConfig>,
     /// Initial view orientation - the typed `Rotation` scalar; the
-    /// daemon injects it as `PROCESS_MANAGER_ROTATION` degrees on every
+    /// daemon injects it as `IO_SMEAROR_ROTATION_ROTATION` degrees on every
     /// spawn.
     pub rotation: Option<Rotation>,
     /// CLI flag through which the child accepts its rotation, e.g.

@@ -238,7 +238,7 @@ impl ProcessManager {
             command.env("WAYLAND_DISPLAY", socket);
         }
         if let Some(rotation) = config.rotation {
-            command.env("PROCESS_MANAGER_ROTATION", rotation.degrees().to_string());
+            command.env("IO_SMEAROR_ROTATION_ROTATION", rotation.degrees().to_string());
         }
 
         // 4. Set working directory
@@ -417,7 +417,7 @@ impl ProcessManager {
 
     /// Sets the view orientation of process `id` - mutates the stored
     /// [`ProcessConfig`] so the current rotation carries into the next
-    /// incarnation on restart (`PROCESS_MANAGER_ROTATION` env). The
+    /// incarnation on restart (`IO_SMEAROR_ROTATION_ROTATION` env). The
     /// running child learns about the change via the `RotationChanged`
     /// domain event.
     pub fn set_rotation(&self, id: ProcessId, rotation: Rotation) -> Result<(), ProcessManagerError> {

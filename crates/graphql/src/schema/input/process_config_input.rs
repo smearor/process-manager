@@ -48,7 +48,7 @@ pub struct ProcessConfigInput {
     /// Initial view orientation for tabletop applications - a snapped
     /// quarter turn (`{"QuarterTurn": "Deg90"}`) or a free angle
     /// (`{"Free": <radians>}`). The daemon injects it as
-    /// `PROCESS_MANAGER_ROTATION` degrees on every spawn.
+    /// `IO_SMEAROR_ROTATION_ROTATION` degrees on every spawn.
     pub rotation: Option<Rotation>,
     /// CLI flag through which the child accepts its rotation, e.g.
     /// `"--rotation"` - the daemon appends `<rotationArg> <degrees>` to

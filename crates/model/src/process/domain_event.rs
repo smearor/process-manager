@@ -46,7 +46,7 @@ pub enum DomainEvent {
     /// `rotation` is the new value; `data` carries the process context.
     /// Rotation is a live attribute: the running child picks it up from
     /// the event, the next incarnation additionally gets it via the
-    /// `PROCESS_MANAGER_ROTATION` env injected at spawn.
+    /// `IO_SMEAROR_ROTATION_ROTATION` env injected at spawn.
     RotationChanged {
         /// The process context.
         data: ProcessEventData,

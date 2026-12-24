@@ -101,7 +101,7 @@ pub struct ProcessConfig {
 
     /// View orientation of the spawned application - the tabletop
     /// rotation the process runs under. The daemon is the source of
-    /// truth: it injects the current value as `PROCESS_MANAGER_ROTATION`
+    /// truth: it injects the current value as `IO_SMEAROR_ROTATION_ROTATION`
     /// (degrees) into the child environment on every spawn, so a
     /// `SetRotation` during the process's life carries into the next
     /// incarnation on restart.
@@ -113,7 +113,7 @@ pub struct ProcessConfig {
     /// e.g. `"--rotation"`. When set together with `rotation`, the daemon
     /// additionally appends `<rotation_arg> <degrees>` to the spawned
     /// argv on every (re)start - for wrappers that parse a flag rather
-    /// than the `PROCESS_MANAGER_ROTATION` environment variable.
+    /// than the `IO_SMEAROR_ROTATION_ROTATION` environment variable.
     /// `None` (the default) leaves argv untouched.
     #[builder(default)]
     #[serde(default)]

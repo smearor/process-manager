@@ -114,7 +114,7 @@ impl ProcessManagerMcp {
 
     /// Sets the view orientation of process `id` - emits a
     /// `RotationChanged` domain event; the value carries into the next
-    /// incarnation via the `PROCESS_MANAGER_ROTATION` env on restart.
+    /// incarnation via the `IO_SMEAROR_ROTATION_ROTATION` env on restart.
     #[tool(description = "Set the view orientation of a managed process (tabletop rotation, snapped or free).")]
     async fn set_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;

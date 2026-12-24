@@ -55,7 +55,7 @@ pub struct StartArgs {
     #[arg(long, value_parser = parse::stdio)]
     pub stderr: Option<StdioConfig>,
     /// View orientation in degrees for tabletop applications - the daemon
-    /// injects it as `PROCESS_MANAGER_ROTATION` into the child
+    /// injects it as `IO_SMEAROR_ROTATION_ROTATION` into the child
     /// environment and keeps it across restarts.
     #[arg(long)]
     pub rotation: Option<f64>,

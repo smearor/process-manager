@@ -56,7 +56,7 @@ attached:
   is authoritative).
 
 The running child picks the value up from the event; the next
-incarnation additionally gets `PROCESS_MANAGER_ROTATION` injected at
+incarnation additionally gets `IO_SMEAROR_ROTATION_ROTATION` injected at
 spawn — the rotation survives `restart`/`restart_on_exit` ([Rotation
 in ProcessConfig](engine/config.md)).
 

@@ -54,7 +54,7 @@ pub struct StartProcessArgs {
     pub stderr: Option<StdioConfig>,
     /// Initial view orientation for tabletop applications - the typed
     /// commons `Rotation` (snapped `QuarterTurn`/`SixthTurn`/`EighthTurn`
-    /// or `Free`). The daemon injects it as `PROCESS_MANAGER_ROTATION`
+    /// or `Free`). The daemon injects it as `IO_SMEAROR_ROTATION_ROTATION`
     /// degrees on every spawn and keeps it across restarts.
     pub rotation: Option<Rotation>,
     /// CLI flag through which the child accepts its rotation, e.g.
