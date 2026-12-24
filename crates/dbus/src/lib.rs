@@ -13,10 +13,14 @@
 //! not apply. [`serve`] runs the service; the daemon spawns it on the
 //! shared tokio runtime next to the GraphQL interface.
 
+pub mod discovery;
 mod error;
 mod serve;
 mod service;
 
+pub use discovery::ChildServices;
+pub use discovery::Discovery;
+pub use discovery::ServiceMap;
 pub use error::DbusError;
 pub use serve::BUS_NAME;
 pub use serve::OBJECT_PATH;

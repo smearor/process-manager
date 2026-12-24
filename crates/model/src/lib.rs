@@ -49,6 +49,7 @@ pub use process::ProcessExitEvent;
 pub use process::ProcessId;
 pub use process::ProcessInfo;
 pub use process::ProcessState;
+pub use process::SmearorInterface;
 pub use process::SpawnSequence;
 pub use process::SpawnedAt;
 pub use signal::KillSignal;

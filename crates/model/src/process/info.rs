@@ -2,6 +2,7 @@ use crate::config::Label;
 use crate::config::ProcessConfig;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
+use crate::process::SmearorInterface;
 use crate::process::SpawnSequence;
 use crate::process::SpawnedAt;
 use serde::Deserialize;
@@ -67,6 +68,14 @@ pub struct ProcessInfo {
     /// decodable.
     #[serde(default)]
     pub restart_count: u32,
+
+    /// The `io.smearor.*` contracts the process currently serves on its
+    /// own bus name - populated by the D-Bus discovery, empty for
+    /// non-integrating processes and in snapshots taken below the
+    /// interface layer (the engine builds `ProcessInfo` without bus
+    /// knowledge). `default` keeps older daemons' responses decodable.
+    #[serde(default)]
+    pub capabilities: Vec<SmearorInterface>,
 }
 
 /// `config` is skipped by the `SimpleObject` derive (`Arc` and the

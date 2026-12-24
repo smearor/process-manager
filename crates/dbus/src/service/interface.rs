@@ -137,7 +137,11 @@ impl ProcessManagerService {
     /// All managed processes with their current state, as a JSON array
     /// of `ProcessInfo` documents.
     async fn list_processes(&self) -> fdo::Result<String> {
-        serde_json::to_string(&self.handle().snapshot().state).map_err(|error| DbusError::EngineRejected(error.to_string()).into())
+        let mut processes = self.handle().snapshot().state;
+        for info in &mut processes {
+            info.capabilities = self.services().capabilities(info.id);
+        }
+        serde_json::to_string(&processes).map_err(|error| DbusError::EngineRejected(error.to_string()).into())
     }
 
     /// Desktop applications installed on the daemon's host - the XDG

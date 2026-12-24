@@ -10,12 +10,14 @@ homepage.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+dashmap.workspace = true
+futures-lite.workspace = true
 process-manager-applications.workspace = true
 process-manager-model = { workspace = true, features = ["zbus"] }
 process-manager-runtime.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["macros", "rt"] }
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
 tracing.workspace = true
 zbus = { workspace = true, features = ["service", "tokio"] }
 

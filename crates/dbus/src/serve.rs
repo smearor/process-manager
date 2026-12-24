@@ -1,6 +1,8 @@
 //! `serve` - runs the D-Bus service on the session bus and forwards
 //! domain events as signals until the engine runtime stops.
 
+use crate::discovery::Discovery;
+use crate::discovery::ServiceMap;
 use crate::service::ProcessManagerService;
 use crate::service::signals::emit_lagged;
 use crate::service::signals::emit_signal;
@@ -33,12 +35,17 @@ pub const OBJECT_PATH: &str = "/io/smearor/ProcessManager";
 /// already owned); an engine shutdown only stops the signal forwarder -
 /// methods stay callable while the daemon lives.
 pub async fn serve(handle: EngineHandle, bus_name: &str, remote_shutdown: Arc<Notify>) -> zbus::Result<()> {
+    let services = ServiceMap::default();
     let connection = connection::Builder::session()
         .name(bus_name)
-        .serve_at(OBJECT_PATH, ProcessManagerService::new(handle.clone(), remote_shutdown))
+        .serve_at(OBJECT_PATH, ProcessManagerService::new(handle.clone(), remote_shutdown, services.clone()))
         .build()
         .await?;
     info!(bus = bus_name, path = OBJECT_PATH, "D-Bus service listening");
+
+    // Child-service discovery shares the session connection - it only
+    // ever calls `org.freedesktop.DBus`/`Introspectable` on it.
+    tokio::spawn(Discovery::new(connection.clone(), handle.clone(), services).run());
 
     let emitter = SignalEmitter::new(&connection, OBJECT_PATH)?;
     let mut events = handle.subscribe();

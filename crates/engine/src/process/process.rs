@@ -257,6 +257,7 @@ impl From<&Process> for ProcessInfo {
             spawn_sequence: process.spawn_sequence,
             spawned_at: process.spawned_at,
             restart_count: process.restart_state.as_ref().map(RestartState::restart_count).unwrap_or(0),
+            capabilities: Vec::new(),
         }
     }
 }

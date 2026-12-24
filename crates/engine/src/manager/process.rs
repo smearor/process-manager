@@ -134,7 +134,7 @@ impl ProcessManager {
 
         if deps_ready || config.depends_on.is_empty() {
             // All deps Running (or no deps) - spawn immediately
-            let spawn = self.spawn_internal(&label, config)?;
+            let spawn = self.spawn_internal(id, &label, config)?;
             let pid = spawn.child.id();
             let process = Process {
                 id,
@@ -198,8 +198,11 @@ impl ProcessManager {
     /// Internal helper: spawn a child process from config and label.
     ///
     /// Returns the `Child`, stdout reader handle, and stderr reader handle.
-    /// Does not insert into the `DashMap` or assign a `ProcessId`.
-    fn spawn_internal(&self, label: &Label, config: &ProcessConfig) -> Result<SpawnResult, ProcessManagerError> {
+    /// Does not insert into the `DashMap` or assign a `ProcessId` - the
+    /// caller's `id` is forwarded to the child via
+    /// `IO_SMEAROR_PROCESS_ID` so integrating apps can name themselves in
+    /// `Report*` calls even after a `forked` re-parenting.
+    fn spawn_internal(&self, id: ProcessId, label: &Label, config: &ProcessConfig) -> Result<SpawnResult, ProcessManagerError> {
         ProcessConfigError::validate(config).map_err(ProcessManagerError::from)?;
         let program_name = config.command.clone();
 
@@ -240,6 +243,7 @@ impl ProcessManager {
         if let Some(rotation) = config.rotation {
             command.env("IO_SMEAROR_ROTATION_ROTATION", rotation.degrees().to_string());
         }
+        command.env("IO_SMEAROR_PROCESS_ID", id.to_string());
 
         // 4. Set working directory
         if let Some(working_dir) = &config.working_dir {
@@ -814,7 +818,7 @@ impl ProcessManager {
         }
 
         // Spawn the new process
-        let spawn = self.spawn_internal(&label, &config)?;
+        let spawn = self.spawn_internal(id, &label, &config)?;
 
         // Update the entry in-place (or re-insert with same ID)
         let process = Process {
