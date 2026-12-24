@@ -18,6 +18,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::Rotation;
+use process_manager_model::RotationConfig;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
 use process_manager_model::StdioConfig;
@@ -229,8 +230,10 @@ impl ProcessManager {
         // 2. Build Command
         let mut command = Command::new(&executable);
         command.args(&args);
-        if let (Some(rotation), Some(rotation_arg)) = (config.rotation, &config.rotation_arg) {
-            command.arg(rotation_arg).arg(rotation.degrees().to_string());
+        if let Some(rotation) = &config.rotation
+            && let (Some(value), Some(flag)) = (rotation.rotation, &rotation.rotation_arg)
+        {
+            command.arg(flag).arg(value.degrees().to_string());
         }
 
         // 3. Set environment variables
@@ -240,8 +243,20 @@ impl ProcessManager {
         if let Some(socket) = &config.socket {
             command.env("WAYLAND_DISPLAY", socket);
         }
-        if let Some(rotation) = config.rotation {
-            command.env("IO_SMEAROR_ROTATION_ROTATION", rotation.degrees().to_string());
+        if let Some(rotation) = &config.rotation {
+            for (name, value) in rotation.env_pairs() {
+                command.env(name, value);
+            }
+        }
+        if let Some(surface) = &config.surface {
+            for (name, value) in surface.env_pairs() {
+                command.env(name, value);
+            }
+        }
+        if let Some(style) = &config.style {
+            for (name, value) in style.env_pairs() {
+                command.env(name, value);
+            }
         }
         command.env("IO_SMEAROR_PROCESS_ID", id.to_string());
 
@@ -427,7 +442,7 @@ impl ProcessManager {
     pub fn set_rotation(&self, id: ProcessId, rotation: Rotation) -> Result<(), ProcessManagerError> {
         let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
         let mut config = (*process.config).clone();
-        config.rotation = Some(rotation);
+        config.rotation.get_or_insert_with(RotationConfig::default).rotation = Some(rotation);
         process.config = Arc::new(config);
         debug!("Set rotation of process {} (label='{}') to {} degrees", id, process.label, rotation.degrees());
         Ok(())
@@ -442,7 +457,7 @@ impl ProcessManager {
         for mut entry in self.processes.iter_mut() {
             if entry.label == label {
                 let mut config = (*entry.config).clone();
-                config.rotation = Some(rotation);
+                config.rotation.get_or_insert_with(RotationConfig::default).rotation = Some(rotation);
                 entry.config = Arc::new(config);
                 updated.push(entry.id);
             }
@@ -454,7 +469,9 @@ impl ProcessManager {
     /// The current view orientation of process `id`, `None` when the
     /// process has no rotation or does not exist.
     pub fn get_rotation(&self, id: ProcessId) -> Option<Rotation> {
-        self.processes.get(&id).and_then(|process| process.config.rotation)
+        self.processes
+            .get(&id)
+            .and_then(|process| process.config.rotation.as_ref().and_then(|rotation| rotation.rotation))
     }
 
     /// Send a signal to all processes with a given label.
@@ -1608,7 +1625,10 @@ mod tests {
         let config = ProcessConfig::builder()
             .command("sh".to_string())
             .args(vec!["-c".to_string(), "sleep 10".to_string()])
-            .rotation(Some(Rotation::from_degrees(90.0)))
+            .rotation(Some(RotationConfig {
+                rotation: Some(Rotation::from_degrees(90.0)),
+                ..Default::default()
+            }))
             .stdout(StdioConfig::Null)
             .stderr(StdioConfig::Null)
             .build();

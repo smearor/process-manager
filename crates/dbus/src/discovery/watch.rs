@@ -1,4 +1,3 @@
-use std::time::Duration;
 use crate::discovery::ChildServices;
 use crate::discovery::ServiceMap;
 use futures_lite::StreamExt;
@@ -6,6 +5,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::SmearorInterface;
 use process_manager_runtime::EngineHandle;
+use std::time::Duration;
 use tracing::debug;
 use tracing::warn;
 use zbus::Connection;

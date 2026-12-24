@@ -27,6 +27,9 @@ process-manager-socket = { path = "crates/socket" }
 smearor-commons-daemon = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-geometry = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-xdg = { git = "https://github.com/smearor/smearor-commons.git" }
+smearor-rotation-model = { path = "../smearor-wrot-rotation/crates/model" }
+smearor-theme-model = { path = "../smearor-theme/crates/model" }
+smearor-translucency-model = { path = "../smearor-translucency/crates/model" }
 async-channel = "2"
 async-graphql = "7"
 async-graphql-axum = "7"

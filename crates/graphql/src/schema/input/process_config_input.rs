@@ -5,9 +5,11 @@ use async_graphql::Json;
 use process_manager_engine::ProcessConfig;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
-use process_manager_model::Rotation;
+use process_manager_model::RotationConfig;
 use process_manager_model::StartProcessArgs;
 use process_manager_model::StdioConfig;
+use process_manager_model::StyleConfig;
+use process_manager_model::SurfaceConfig;
 
 /// Spawn parameters for `startProcess` - a subset of [`ProcessConfig`]
 /// covering the fields a remote client can meaningfully set; socket
@@ -45,15 +47,22 @@ pub struct ProcessConfigInput {
     pub stdout: Option<StdioConfig>,
     /// stderr wiring (default `PIPED`).
     pub stderr: Option<StdioConfig>,
-    /// Initial view orientation for tabletop applications - a snapped
-    /// quarter turn (`{"QuarterTurn": "Deg90"}`) or a free angle
-    /// (`{"Free": <radians>}`). The daemon injects it as
-    /// `IO_SMEAROR_ROTATION_ROTATION` degrees on every spawn.
-    pub rotation: Option<Rotation>,
-    /// CLI flag through which the child accepts its rotation, e.g.
-    /// `"--rotation"` - the daemon appends `<rotationArg> <degrees>` to
-    /// the spawned argv when set together with `rotation`.
-    pub rotation_arg: Option<String>,
+    /// Spawn-time rotation contract as a `RotationConfig` JSON object -
+    /// injected as `IO_SMEAROR_ROTATION_*` environment variables; the
+    /// desired-state seed for the child's `io.smearor.Rotation1`
+    /// contract. `rotation` inside the group takes a snapped quarter
+    /// turn (`{"QuarterTurn": "Deg90"}`) or a free angle
+    /// (`{"Free": <radians>}`); `rotationArg` is argv mechanics.
+    pub rotation: Option<Json<RotationConfig>>,
+    /// Spawn-time surface styling as a `SurfaceConfig` JSON object -
+    /// injected as `IO_SMEAROR_SURFACE_*` environment variables; the
+    /// desired-state seed for the child's `io.smearor.Surface1`
+    /// contract.
+    pub surface: Option<Json<SurfaceConfig>>,
+    /// Spawn-time theme styling as a `StyleConfig` JSON object -
+    /// injected as `IO_SMEAROR_STYLE_*` environment variables; the
+    /// desired-state seed for the child's `io.smearor.Style1` contract.
+    pub style: Option<Json<StyleConfig>>,
 }
 
 impl From<ProcessConfigInput> for ProcessConfig {
@@ -75,8 +84,9 @@ impl From<ProcessConfigInput> for ProcessConfig {
             stdin: input.stdin,
             stdout: input.stdout,
             stderr: input.stderr,
-            rotation: input.rotation,
-            rotation_arg: input.rotation_arg,
+            rotation: input.rotation.map(|rotation| rotation.0),
+            surface: input.surface.map(|surface| surface.0),
+            style: input.style.map(|style| style.0),
         })
     }
 }

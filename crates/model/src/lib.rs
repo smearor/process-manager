@@ -34,10 +34,13 @@ pub use config::ProcessConfig;
 pub use config::ProcessConfigError;
 pub use config::RestartPolicy;
 pub use config::RestartTrigger;
+pub use config::RotationConfig;
 pub use config::StartApplicationArgs;
 pub use config::StartProcessArgs;
 pub use config::StdioConfig;
+pub use config::StyleConfig;
 pub use config::SupervisorStrategy;
+pub use config::SurfaceConfig;
 #[cfg(feature = "cynic")]
 pub use cynic_schema::schema;
 pub use process::DomainEvent;

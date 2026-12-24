@@ -1,13 +1,15 @@
 use crate::config::DependencyRef;
 use crate::config::RestartPolicy;
 use crate::config::RestartTrigger;
+use crate::config::RotationConfig;
 use crate::config::StdioConfig;
+use crate::config::StyleConfig;
 use crate::config::SupervisorStrategy;
+use crate::config::SurfaceConfig;
 use crate::signal::KillSignal;
 use process_manager_socket::Socket;
 use serde::Deserialize;
 use serde::Serialize;
-use smearor_commons_geometry::Rotation;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -99,25 +101,31 @@ pub struct ProcessConfig {
     #[builder(default)]
     pub socket: Option<Socket>,
 
-    /// View orientation of the spawned application - the tabletop
-    /// rotation the process runs under. The daemon is the source of
-    /// truth: it injects the current value as `IO_SMEAROR_ROTATION_ROTATION`
-    /// (degrees) into the child environment on every spawn, so a
-    /// `SetRotation` during the process's life carries into the next
-    /// incarnation on restart.
+    /// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
+    /// environment variables on every (re)start; the desired-state seed
+    /// for the child's `io.smearor.Rotation1` contract. The daemon is
+    /// the source of truth: a `SetRotation` during the process's life
+    /// updates `rotation.rotation`, so the value carries into the next
+    /// incarnation on restart. `None` (the default) injects nothing.
     #[builder(default)]
     #[serde(default)]
-    pub rotation: Option<Rotation>,
+    pub rotation: Option<RotationConfig>,
 
-    /// Optional CLI flag through which the child accepts its rotation,
-    /// e.g. `"--rotation"`. When set together with `rotation`, the daemon
-    /// additionally appends `<rotation_arg> <degrees>` to the spawned
-    /// argv on every (re)start - for wrappers that parse a flag rather
-    /// than the `IO_SMEAROR_ROTATION_ROTATION` environment variable.
-    /// `None` (the default) leaves argv untouched.
+    /// Spawn-time surface styling - injected as `IO_SMEAROR_SURFACE_*`
+    /// environment variables on every (re)start; the desired-state seed
+    /// for the child's `io.smearor.Surface1` contract. `None` (the
+    /// default) injects nothing.
     #[builder(default)]
     #[serde(default)]
-    pub rotation_arg: Option<String>,
+    pub surface: Option<SurfaceConfig>,
+
+    /// Spawn-time theme styling - injected as `IO_SMEAROR_STYLE_*`
+    /// environment variables on every (re)start; the desired-state seed
+    /// for the child's `io.smearor.Style1` contract. `None` (the
+    /// default) injects nothing.
+    #[builder(default)]
+    #[serde(default)]
+    pub style: Option<StyleConfig>,
 
     /// Supervisor strategy for this process's group.
     ///

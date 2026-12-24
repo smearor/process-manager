@@ -1,10 +1,12 @@
 use crate::Namespace;
 use crate::ProcessConfig;
+use crate::RotationConfig;
 use crate::StdioConfig;
+use crate::StyleConfig;
+use crate::SurfaceConfig;
 use crate::signal::KillSignal;
 use serde::Deserialize;
 use serde::Serialize;
-use smearor_commons_geometry::Rotation;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -52,15 +54,20 @@ pub struct StartProcessArgs {
     pub stdout: Option<StdioConfig>,
     /// stderr wiring.
     pub stderr: Option<StdioConfig>,
-    /// Initial view orientation for tabletop applications - the typed
-    /// commons `Rotation` (snapped `QuarterTurn`/`SixthTurn`/`EighthTurn`
-    /// or `Free`). The daemon injects it as `IO_SMEAROR_ROTATION_ROTATION`
-    /// degrees on every spawn and keeps it across restarts.
-    pub rotation: Option<Rotation>,
-    /// CLI flag through which the child accepts its rotation, e.g.
-    /// `"--rotation"` - the daemon appends `<rotation_arg> <degrees>` to
-    /// the spawned argv when set together with `rotation`.
-    pub rotation_arg: Option<String>,
+    /// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
+    /// environment variables on every (re)start; the desired-state seed
+    /// for the child's `io.smearor.Rotation1` contract. `rotation_arg`
+    /// inside the group is argv mechanics: the daemon appends
+    /// `<rotationArg> <degrees>` when both fields are set.
+    pub rotation: Option<RotationConfig>,
+    /// Spawn-time surface styling - injected as `IO_SMEAROR_SURFACE_*`
+    /// environment variables; the desired-state seed for the child's
+    /// `io.smearor.Surface1` contract.
+    pub surface: Option<SurfaceConfig>,
+    /// Spawn-time theme styling - injected as `IO_SMEAROR_STYLE_*`
+    /// environment variables; the desired-state seed for the child's
+    /// `io.smearor.Style1` contract.
+    pub style: Option<StyleConfig>,
 }
 
 impl From<StartProcessArgs> for ProcessConfig {
@@ -107,8 +114,11 @@ impl From<StartProcessArgs> for ProcessConfig {
         if let Some(rotation) = args.rotation {
             config.rotation = Some(rotation);
         }
-        if let Some(rotation_arg) = args.rotation_arg {
-            config.rotation_arg = Some(rotation_arg);
+        if let Some(surface) = args.surface {
+            config.surface = Some(surface);
+        }
+        if let Some(style) = args.style {
+            config.style = Some(style);
         }
         config
     }

@@ -1,0 +1,160 @@
+use serde::Deserialize;
+use serde::Serialize;
+use smearor_commons_geometry::Rotation;
+use smearor_rotation_model::AnimationKind;
+use smearor_rotation_model::FillStrategy;
+use smearor_rotation_model::env;
+
+/// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
+/// environment variables on every (re)start; the desired-state seed
+/// for the child's `io.smearor.Rotation1` contract. `None` fields emit
+/// no variable, leaving the child's own defaults in place.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+pub struct RotationConfig {
+    /// View orientation - the typed commons `Rotation` (snapped
+    /// `QuarterTurn`/`SixthTurn`/`EighthTurn` or `Free`), injected as
+    /// `IO_SMEAROR_ROTATION_ROTATION` degrees.
+    pub rotation: Option<Rotation>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"`. Spawn mechanics rather than a contract property:
+    /// when set together with `rotation`, the daemon additionally
+    /// appends `<rotationArg> <degrees>` to the spawned argv.
+    pub rotation_arg: Option<String>,
+    /// `IO_SMEAROR_ROTATION_FILL` - grow the child to fill the rotated
+    /// allocation.
+    pub fill: Option<bool>,
+    /// `IO_SMEAROR_ROTATION_FILL_STRATEGY` - how `fill` resolves angles
+    /// whose exact rotated-bounds solve is infeasible.
+    pub fill_strategy: Option<FillStrategy>,
+    /// `IO_SMEAROR_ROTATION_NATURAL_CHILD_SIZE` - measure the child at
+    /// its natural size.
+    pub natural_child_size: Option<bool>,
+    /// `IO_SMEAROR_ROTATION_MEASURE_ROTATED_BOUNDS` - report rotated
+    /// bounds to the layout.
+    pub measure_rotated_bounds: Option<bool>,
+    /// `IO_SMEAROR_ROTATION_GESTURE_ROTATION` - enable touch rotation
+    /// gestures.
+    pub gesture_rotation: Option<bool>,
+    /// `IO_SMEAROR_ROTATION_ANIMATIONS` - animate rotation transitions.
+    pub animations: Option<bool>,
+    /// `IO_SMEAROR_ROTATION_ANIMATION_SPEED_MS` - transition duration in
+    /// milliseconds.
+    pub animation_speed_ms: Option<u64>,
+    /// `IO_SMEAROR_ROTATION_ANIMATION_OVERSHOOT` - overshoot factor of
+    /// the rotation spring.
+    pub animation_overshoot: Option<f64>,
+    /// `IO_SMEAROR_ROTATION_ANIMATION_ZOOM` - zoom-out scale during
+    /// animated rotations.
+    pub animation_zoom: Option<f64>,
+    /// `IO_SMEAROR_ROTATION_ANIMATION_KIND` - `rotation-zoom` or plain
+    /// `rotation`.
+    pub animation_kind: Option<AnimationKind>,
+    /// `IO_SMEAROR_ROTATION_INPUT_REGION` - rotate the input region
+    /// along with the view.
+    pub input_region: Option<bool>,
+}
+
+impl RotationConfig {
+    /// The `IO_SMEAROR_ROTATION_*` environment pairs for every set
+    /// field, in contract order; `rotation_arg` is argv mechanics and
+    /// emits nothing.
+    pub fn env_pairs(&self) -> Vec<(&'static str, String)> {
+        let mut pairs = Vec::new();
+        if let Some(rotation) = self.rotation {
+            pairs.push((env::IO_SMEAROR_ROTATION_ROTATION, rotation.degrees().to_string()));
+        }
+        if let Some(fill) = self.fill {
+            pairs.push((env::IO_SMEAROR_ROTATION_FILL, fill.to_string()));
+        }
+        if let Some(strategy) = self.fill_strategy {
+            pairs.push((env::IO_SMEAROR_ROTATION_FILL_STRATEGY, strategy.to_string()));
+        }
+        if let Some(natural_child_size) = self.natural_child_size {
+            pairs.push((env::IO_SMEAROR_ROTATION_NATURAL_CHILD_SIZE, natural_child_size.to_string()));
+        }
+        if let Some(measure_rotated_bounds) = self.measure_rotated_bounds {
+            pairs.push((env::IO_SMEAROR_ROTATION_MEASURE_ROTATED_BOUNDS, measure_rotated_bounds.to_string()));
+        }
+        if let Some(gesture_rotation) = self.gesture_rotation {
+            pairs.push((env::IO_SMEAROR_ROTATION_GESTURE_ROTATION, gesture_rotation.to_string()));
+        }
+        if let Some(animations) = self.animations {
+            pairs.push((env::IO_SMEAROR_ROTATION_ANIMATIONS, animations.to_string()));
+        }
+        if let Some(speed) = self.animation_speed_ms {
+            pairs.push((env::IO_SMEAROR_ROTATION_ANIMATION_SPEED_MS, speed.to_string()));
+        }
+        if let Some(overshoot) = self.animation_overshoot {
+            pairs.push((env::IO_SMEAROR_ROTATION_ANIMATION_OVERSHOOT, overshoot.to_string()));
+        }
+        if let Some(zoom) = self.animation_zoom {
+            pairs.push((env::IO_SMEAROR_ROTATION_ANIMATION_ZOOM, zoom.to_string()));
+        }
+        if let Some(kind) = self.animation_kind {
+            pairs.push((env::IO_SMEAROR_ROTATION_ANIMATION_KIND, kind.to_string()));
+        }
+        if let Some(input_region) = self.input_region {
+            pairs.push((env::IO_SMEAROR_ROTATION_INPUT_REGION, input_region.to_string()));
+        }
+        pairs
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An empty group emits no environment variables.
+    #[test]
+    fn test_env_pairs_empty() {
+        assert!(RotationConfig::default().env_pairs().is_empty());
+        assert!(
+            RotationConfig {
+                rotation_arg: Some("--rotation".to_string()),
+                ..Default::default()
+            }
+            .env_pairs()
+            .is_empty()
+        );
+    }
+
+    /// Every field maps to its `IO_SMEAROR_ROTATION_*` name in contract
+    /// order; `rotation_arg` emits nothing.
+    #[test]
+    fn test_env_pairs_full() {
+        let config = RotationConfig {
+            rotation: Some(Rotation::from_degrees(90.0)),
+            rotation_arg: Some("--rotation".to_string()),
+            fill: Some(true),
+            fill_strategy: Some(FillStrategy::Cover),
+            natural_child_size: Some(true),
+            measure_rotated_bounds: Some(false),
+            gesture_rotation: Some(true),
+            animations: Some(true),
+            animation_speed_ms: Some(500),
+            animation_overshoot: Some(1.5),
+            animation_zoom: Some(0.8),
+            animation_kind: Some(AnimationKind::Rotation),
+            input_region: Some(false),
+        };
+        assert_eq!(
+            config.env_pairs(),
+            vec![
+                ("IO_SMEAROR_ROTATION_ROTATION", "90".to_string()),
+                ("IO_SMEAROR_ROTATION_FILL", "true".to_string()),
+                ("IO_SMEAROR_ROTATION_FILL_STRATEGY", "cover".to_string()),
+                ("IO_SMEAROR_ROTATION_NATURAL_CHILD_SIZE", "true".to_string()),
+                ("IO_SMEAROR_ROTATION_MEASURE_ROTATED_BOUNDS", "false".to_string()),
+                ("IO_SMEAROR_ROTATION_GESTURE_ROTATION", "true".to_string()),
+                ("IO_SMEAROR_ROTATION_ANIMATIONS", "true".to_string()),
+                ("IO_SMEAROR_ROTATION_ANIMATION_SPEED_MS", "500".to_string()),
+                ("IO_SMEAROR_ROTATION_ANIMATION_OVERSHOOT", "1.5".to_string()),
+                ("IO_SMEAROR_ROTATION_ANIMATION_ZOOM", "0.8".to_string()),
+                ("IO_SMEAROR_ROTATION_ANIMATION_KIND", "rotation".to_string()),
+                ("IO_SMEAROR_ROTATION_INPUT_REGION", "false".to_string()),
+            ]
+        );
+    }
+}

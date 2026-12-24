@@ -252,7 +252,7 @@ impl From<&Process> for ProcessInfo {
             label: process.label.clone(),
             terminate_on_exit: process.terminate_on_exit,
             config: Arc::clone(&process.config),
-            rotation: process.config.rotation,
+            rotation: process.config.rotation.as_ref().and_then(|rotation| rotation.rotation),
             state: process.state,
             spawn_sequence: process.spawn_sequence,
             spawned_at: process.spawned_at,

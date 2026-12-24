@@ -64,17 +64,25 @@ input ApplicationConfigInput {
 	"""
 	stderr: StdioConfig
 	"""
-	Initial view orientation - the typed `Rotation` scalar; the
-	daemon injects it as `PROCESS_MANAGER_ROTATION` degrees on every
-	spawn.
+	Spawn-time rotation contract as a `RotationConfig` JSON object -
+	injected as `IO_SMEAROR_ROTATION_*` environment variables; the
+	desired-state seed for the child's `io.smearor.Rotation1`
+	contract. `rotationArg` inside the group is argv mechanics.
 	"""
-	rotation: Rotation
+	rotation: JSON
 	"""
-	CLI flag through which the child accepts its rotation, e.g.
-	`"--rotation"` - appended as `<rotationArg> <degrees>` to the
-	spawned argv when set together with `rotation`.
+	Spawn-time surface styling as a `SurfaceConfig` JSON object -
+	injected as `IO_SMEAROR_SURFACE_*` environment variables; the
+	desired-state seed for the child's `io.smearor.Surface1`
+	contract.
 	"""
-	rotationArg: String
+	surface: JSON
+	"""
+	Spawn-time theme styling as a `StyleConfig` JSON object -
+	injected as `IO_SMEAROR_STYLE_*` environment variables; the
+	desired-state seed for the child's `io.smearor.Style1` contract.
+	"""
+	style: JSON
 }
 
 """
@@ -87,7 +95,7 @@ command.
 Wrapper-specific flags (e.g. `smearor-wrot`'s `--rotation`/`--speed`)
 belong in [`Self::args`] - the consumer knows its wrapper's CLI
 contract. The managed `rotation` attribute travels independently via
-the `PROCESS_MANAGER_ROTATION` environment variable.
+the `IO_SMEAROR_ROTATION_ROTATION` environment variable.
 """
 input CommandWrapper {
 	"""
@@ -358,6 +366,14 @@ type Process {
 	"""
 	restartCount: Int!
 	"""
+	The `io.smearor.*` contracts the process currently serves on its
+	own bus name - populated by the D-Bus discovery, empty for
+	non-integrating processes and in snapshots taken below the
+	interface layer (the engine builds `ProcessInfo` without bus
+	knowledge). `default` keeps older daemons' responses decodable.
+	"""
+	capabilities: [SmearorInterface!]!
+	"""
 	The configuration the process was spawned with, as JSON.
 	"""
 	config: JSON!
@@ -429,18 +445,27 @@ input ProcessConfigInput {
 	"""
 	stderr: StdioConfig
 	"""
-	Initial view orientation for tabletop applications - a snapped
-	quarter turn (`{"QuarterTurn": "Deg90"}`) or a free angle
-	(`{"Free": <radians>}`). The daemon injects it as
-	`PROCESS_MANAGER_ROTATION` degrees on every spawn.
+	Spawn-time rotation contract as a `RotationConfig` JSON object -
+	injected as `IO_SMEAROR_ROTATION_*` environment variables; the
+	desired-state seed for the child's `io.smearor.Rotation1`
+	contract. `rotation` inside the group takes a snapped quarter
+	turn (`{"QuarterTurn": "Deg90"}`) or a free angle
+	(`{"Free": <radians>}`); `rotationArg` is argv mechanics.
 	"""
-	rotation: Rotation
+	rotation: JSON
 	"""
-	CLI flag through which the child accepts its rotation, e.g.
-	`"--rotation"` - the daemon appends `<rotationArg> <degrees>` to
-	the spawned argv when set together with `rotation`.
+	Spawn-time surface styling as a `SurfaceConfig` JSON object -
+	injected as `IO_SMEAROR_SURFACE_*` environment variables; the
+	desired-state seed for the child's `io.smearor.Surface1`
+	contract.
 	"""
-	rotationArg: String
+	surface: JSON
+	"""
+	Spawn-time theme styling as a `StyleConfig` JSON object -
+	injected as `IO_SMEAROR_STYLE_*` environment variables; the
+	desired-state seed for the child's `io.smearor.Style1` contract.
+	"""
+	style: JSON
 }
 
 """
@@ -710,6 +735,32 @@ enum Signal {
 	`SIGALRM` - timer alarm.
 	"""
 	SIGALRM
+}
+
+"""
+One `io.smearor.*` contract a managed process can serve on its own
+bus name.
+
+The D-Bus discovery resolves which of these a child actually
+exposes by introspecting the fixed object paths; clients read the
+result from [`ProcessInfo::capabilities`](crate::ProcessInfo::capabilities).
+"""
+enum SmearorInterface {
+	"""
+	`io.smearor.Rotation1` - view rotation, fill mode and animation
+	control served by smearor-rotation.
+	"""
+	rotation
+	"""
+	`io.smearor.Surface1` - background opacity/color, click-through
+	and child-surface variants served by smearor-translucency.
+	"""
+	surface
+	"""
+	`io.smearor.Style1` - color scheme, theme name and named colors
+	served by smearor-theme.
+	"""
+	style
 }
 
 scalar SpawnSequence

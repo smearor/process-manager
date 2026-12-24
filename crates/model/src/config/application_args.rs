@@ -4,12 +4,14 @@
 
 use crate::CommandWrapper;
 use crate::Namespace;
+use crate::RotationConfig;
 use crate::StartProcessArgs;
 use crate::StdioConfig;
+use crate::StyleConfig;
+use crate::SurfaceConfig;
 use crate::signal::KillSignal;
 use serde::Deserialize;
 use serde::Serialize;
-use smearor_commons_geometry::Rotation;
 use std::collections::HashMap;
 
 /// Spawn parameters accepted by `StartApplication` - the
@@ -59,15 +61,20 @@ pub struct StartApplicationArgs {
     pub stdout: Option<StdioConfig>,
     /// stderr wiring.
     pub stderr: Option<StdioConfig>,
-    /// Initial view orientation for tabletop applications - the typed
-    /// commons `Rotation` (snapped `QuarterTurn`/`SixthTurn`/`EighthTurn`
-    /// or `Free`). The daemon injects it as `IO_SMEAROR_ROTATION_ROTATION`
-    /// degrees on every spawn and keeps it across restarts.
-    pub rotation: Option<Rotation>,
-    /// CLI flag through which the child accepts its rotation, e.g.
-    /// `"--rotation"` - the daemon appends `<rotation_arg> <degrees>` to
-    /// the spawned argv when set together with `rotation`.
-    pub rotation_arg: Option<String>,
+    /// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
+    /// environment variables on every (re)start; the desired-state seed
+    /// for the child's `io.smearor.Rotation1` contract. `rotation_arg`
+    /// inside the group is argv mechanics: the daemon appends
+    /// `<rotationArg> <degrees>` when both fields are set.
+    pub rotation: Option<RotationConfig>,
+    /// Spawn-time surface styling - injected as `IO_SMEAROR_SURFACE_*`
+    /// environment variables; the desired-state seed for the child's
+    /// `io.smearor.Surface1` contract.
+    pub surface: Option<SurfaceConfig>,
+    /// Spawn-time theme styling - injected as `IO_SMEAROR_STYLE_*`
+    /// environment variables; the desired-state seed for the child's
+    /// `io.smearor.Style1` contract.
+    pub style: Option<StyleConfig>,
 }
 
 impl StartApplicationArgs {
@@ -77,19 +84,21 @@ impl StartApplicationArgs {
     /// prefixes the whole argv (`wrapper.command <wrapper.args>
     /// <entry.command> <entry.args> <client args>`).
     ///
-    /// `rotation_arg` placement: without a wrapper the flag lands at the
-    /// end of argv (`spawn_internal` appends it); **with** a wrapper it
-    /// belongs to the wrapper, so it is inserted right after
-    /// `wrapper.args` - appending it at the end would leak it into the
-    /// inner application's argv.
+    /// `rotation.rotation_arg` placement: without a wrapper the flag
+    /// lands at the end of argv (`spawn_internal` appends it); **with**
+    /// a wrapper it belongs to the wrapper, so it is inserted right
+    /// after `wrapper.args` - appending it at the end would leak it
+    /// into the inner application's argv.
     pub fn into_start_args(self, command: String, mut args: Vec<String>) -> StartProcessArgs {
-        let mut rotation_arg = self.rotation_arg;
+        let mut rotation = self.rotation;
         let (command, mut args) = match self.wrapper {
             Some(wrapper) => {
                 let mut wrapped = wrapper.args;
-                if let (Some(rotation), Some(flag)) = (self.rotation, rotation_arg.take()) {
+                if let Some(config) = &mut rotation
+                    && let (Some(value), Some(flag)) = (config.rotation, config.rotation_arg.take())
+                {
                     wrapped.push(flag);
-                    wrapped.push(rotation.degrees().to_string());
+                    wrapped.push(value.degrees().to_string());
                 }
                 wrapped.push(command);
                 wrapped.append(&mut args);
@@ -115,8 +124,9 @@ impl StartApplicationArgs {
             stdin: self.stdin,
             stdout: self.stdout,
             stderr: self.stderr,
-            rotation: self.rotation,
-            rotation_arg,
+            rotation,
+            surface: self.surface,
+            style: self.style,
         }
     }
 }
