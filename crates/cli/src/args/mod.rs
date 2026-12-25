@@ -2,23 +2,35 @@
 //! each subcommand's args type sits in a matching file.
 
 mod events;
+mod report;
 mod restart;
+mod rotation;
 mod selector;
 mod show;
 mod signal;
 mod start;
 mod stop;
+mod style;
+mod surface;
 
 use clap::Parser;
 use clap::Subcommand;
 
 pub use events::EventsArgs;
+pub use report::ReportArgs;
 pub use restart::RestartArgs;
+pub use rotation::RotationArgs;
+pub use rotation::RotationCommand;
 pub use selector::SelectorArgs;
+pub use selector::SelectorFlags;
 pub use show::ShowArgs;
 pub use signal::SignalArgs;
 pub use start::StartArgs;
 pub use stop::StopArgs;
+pub use style::StyleArgs;
+pub use style::StyleCommand;
+pub use surface::SurfaceArgs;
+pub use surface::SurfaceCommand;
 
 /// CLI client for the process-manager daemon's GraphQL endpoint.
 #[derive(Debug, Parser)]
@@ -54,6 +66,12 @@ pub enum Command {
     Signal(SignalArgs),
     /// Follow the live domain-event stream until Ctrl+C.
     Events(EventsArgs),
+    /// `io.smearor.Rotation1` contract operations.
+    Rotation(RotationArgs),
+    /// `io.smearor.Style1` contract operations.
+    Style(StyleArgs),
+    /// `io.smearor.Surface1` contract operations.
+    Surface(SurfaceArgs),
     /// Shut the daemon down (stops all managed processes first).
     Shutdown,
 }

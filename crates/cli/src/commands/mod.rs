@@ -5,11 +5,14 @@
 mod events;
 mod list;
 mod restart;
+mod rotation;
 mod show;
 mod shutdown;
 mod signal;
 mod start;
 mod stop;
+mod style;
+mod surface;
 
 use process_manager_client::ClientError;
 use process_manager_client::ProcessManagerClient;
@@ -27,6 +30,9 @@ pub async fn run(client: &ProcessManagerClient, args: &Cli) -> Result<(), Client
         Command::Restart(restart) => restart::run(client, restart, args.json).await,
         Command::Signal(signal) => signal::run(client, signal, args.json).await,
         Command::Events(events) => events::run(client, events, args.json).await,
+        Command::Rotation(rotation) => rotation::run(client, rotation, args.json).await,
+        Command::Style(style) => style::run(client, style, args.json).await,
+        Command::Surface(surface) => surface::run(client, surface, args.json).await,
         Command::Shutdown => shutdown::run(client, args.json).await,
     }
 }
