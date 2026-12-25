@@ -25,3 +25,16 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+section = "utils"
+priority = "optional"
+depends = "$auto"
+extended-description = """\
+ Scriptable remote client for the daemon's GraphQL endpoint:
+ list/show/start/stop/restart/signal/events plus the
+ Rotation1/Style1/Surface1 contract setters and report batches."""
+assets = [
+    ["target/release/process-manager-cli", "usr/bin/process-manager-cli", "755"],
+    ["README.md", "usr/share/doc/process-manager-cli/README.md", "644"],
+]
