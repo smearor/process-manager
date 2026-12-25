@@ -26,6 +26,12 @@ pub enum EventKind {
     SignalSent,
     /// A process's view rotation changed via `SetRotation`.
     RotationChanged,
+    /// An `io.smearor.Style1` property changed via a `Set*`/`ReportStyle`
+    /// command.
+    StyleChanged,
+    /// An `io.smearor.Surface1` property changed via a `Set*`/
+    /// `ReportSurface` command.
+    SurfaceChanged,
     /// A health check reported a process as failed.
     HealthCheckFailed,
     /// Synthetic kind emitted by interfaces when the broadcast stream

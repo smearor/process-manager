@@ -15,6 +15,7 @@
 
 pub mod discovery;
 mod error;
+mod forward;
 mod serve;
 mod service;
 

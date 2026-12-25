@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::NamedColors;
+use smearor_theme_model::StyleProperty;
 use smearor_theme_model::env;
 
 /// Spawn-time theme styling injected through `IO_SMEAROR_STYLE_*`
@@ -49,6 +50,16 @@ impl StyleConfig {
         }
         pairs
     }
+
+    /// Applies one `io.smearor.Style1` property to the desired state -
+    /// the typed inverse of [`Self::env_pairs`].
+    pub fn apply(&mut self, property: StyleProperty) {
+        match property {
+            StyleProperty::ColorScheme(scheme) => self.color_scheme = Some(scheme),
+            StyleProperty::ThemeName(name) => self.theme_name = Some(name),
+            StyleProperty::NamedColors(colors) => self.named_colors = Some(colors),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -95,6 +106,27 @@ mod tests {
             ..StyleConfig::default()
         };
         assert_eq!(config.env_pairs(), vec![("IO_SMEAROR_STYLE_NAMED_COLORS", String::new())]);
+    }
+
+    #[test]
+    fn test_apply() {
+        let mut config = StyleConfig::default();
+        config.apply(StyleProperty::ColorScheme(ColorScheme::PreferLight));
+        assert_eq!(config.color_scheme, Some(ColorScheme::PreferLight));
+        config.apply(StyleProperty::NamedColors(NamedColors::from_str("a=#fff;b=#000").expect("valid named colors")));
+        assert_eq!(config.named_colors.as_ref().map(|colors| colors.as_map().len()), Some(2));
+        config.apply(StyleProperty::ThemeName("Adwaita".to_string()));
+        assert_eq!(config.theme_name.as_deref(), Some("Adwaita"));
+    }
+
+    /// `apply` round-trips with the contract's wire codec: a property
+    /// parsed from `from_wire` lands in the matching config field.
+    #[test]
+    fn test_apply_from_wire() {
+        let mut config = StyleConfig::default();
+        let property = StyleProperty::from_wire("ColorScheme", "force-dark").expect("parses");
+        config.apply(property);
+        assert_eq!(config.env_pairs(), vec![("IO_SMEAROR_STYLE_COLOR_SCHEME", "force-dark".to_string())]);
     }
 
     #[test]

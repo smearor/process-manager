@@ -1,18 +1,45 @@
 //! Process-control tools - `list_processes`, `start_process`,
 //! `stop_process`, `restart_process`, `send_signal`, `stop_label`,
-//! `restart_label`. Mutating tools check `security.remote_mutation` via
-//! the shared [`InterfaceAuth`] policy.
+//! `restart_label`, plus the named contract setters mirroring the
+//! D-Bus methods (`set_rotation`, `set_fill`, `set_color_scheme`,
+//! `set_background`, ...) and the `report_*` batch tools. Setter
+//! tools take the `id`/`label` selector (exactly one must be set).
+//! Mutating tools check `security.remote_mutation` via the shared
+//! [`InterfaceAuth`] policy.
 
 use crate::server::ProcessManagerMcp;
 use crate::server::helpers::json_pretty;
 use crate::tool_args::LabelArgs;
 use crate::tool_args::ProcessIdArgs;
+use crate::tool_args::ReportRotationArgs;
+use crate::tool_args::ReportStyleArgs;
+use crate::tool_args::ReportSurfaceArgs;
 use crate::tool_args::SendSignalArgs;
+use crate::tool_args::SetAnimationKindArgs;
+use crate::tool_args::SetAnimationOvershootArgs;
+use crate::tool_args::SetAnimationSpeedMsArgs;
+use crate::tool_args::SetAnimationZoomArgs;
+use crate::tool_args::SetAnimationsArgs;
+use crate::tool_args::SetBackgroundArgs;
+use crate::tool_args::SetChildBackgroundArgs;
+use crate::tool_args::SetClickThroughArgs;
+use crate::tool_args::SetColorSchemeArgs;
+use crate::tool_args::SetFillArgs;
+use crate::tool_args::SetFillStrategyArgs;
+use crate::tool_args::SetGestureRotationArgs;
+use crate::tool_args::SetInputRegionArgs;
+use crate::tool_args::SetMeasureRotatedBoundsArgs;
+use crate::tool_args::SetNamedColorsArgs;
+use crate::tool_args::SetNaturalChildSizeArgs;
 use crate::tool_args::SetRotationArgs;
-use crate::tool_args::SetRotationLabelArgs;
+use crate::tool_args::SetSurfaceAnimationEasingArgs;
+use crate::tool_args::SetSurfaceAnimationSpeedMsArgs;
+use crate::tool_args::SetSurfaceAnimationsArgs;
+use crate::tool_args::SetThemeNameArgs;
 use crate::tool_args::StartApplicationToolArgs;
 use crate::tool_args::StartToolArgs;
 use process_manager_model::Label;
+use process_manager_model::ProcessId;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::PolicyError;
 use process_manager_runtime::ReplyReceiver;
@@ -22,6 +49,10 @@ use rmcp::model::CallToolResult;
 use rmcp::model::ContentBlock;
 use rmcp::tool;
 use rmcp::tool_router;
+use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceProperty;
+use std::collections::BTreeSet;
 use std::fmt::Display;
 
 /// Process query and control tools.
@@ -96,76 +127,6 @@ impl ProcessManagerMcp {
         }
     }
 
-    /// The current view orientation of process `id` in degrees -
-    /// `null` when the process has no rotation or does not exist.
-    #[tool(description = "Get the view orientation of a managed process in degrees.")]
-    async fn get_rotation(&self, Parameters(args): Parameters<ProcessIdArgs>) -> Result<CallToolResult, ErrorData> {
-        let rotation = self
-            .handle
-            .snapshot()
-            .state
-            .iter()
-            .find(|info| info.id == args.id)
-            .and_then(|info| info.rotation);
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            rotation.map(|rotation| rotation.degrees().to_string()).unwrap_or_else(|| "null".to_string()),
-        )]))
-    }
-
-    /// Sets the view orientation of process `id` - emits a
-    /// `RotationChanged` domain event; the value carries into the next
-    /// incarnation via the `IO_SMEAROR_ROTATION_ROTATION` env on restart.
-    #[tool(description = "Set the view orientation of a managed process (tabletop rotation, snapped or free).")]
-    async fn set_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
-        self.check_policy()?;
-        let (command, reply) = ControlCommand::set_rotation(args.id, args.rotation);
-        match self.dispatch(command, reply).await? {
-            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("rotation set")])),
-            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
-        }
-    }
-
-    /// A process reports its own view orientation - e.g. a wrapper
-    /// whose user rotated the window by gesture. Same engine operation
-    /// as `set_rotation`, but expresses actual state instead of a
-    /// requested target: the daemon learns the real orientation.
-    #[tool(description = "Report a process's own view orientation (actual state, e.g. after a user rotation gesture).")]
-    async fn report_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
-        self.check_policy()?;
-        let (command, reply) = ControlCommand::set_rotation(args.id, args.rotation);
-        match self.dispatch(command, reply).await? {
-            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("rotation reported")])),
-            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
-        }
-    }
-
-    /// Sets the view orientation of every process under `label`,
-    /// returning the affected `ProcessId`s.
-    #[tool(description = "Set the view orientation of all processes registered under a label.")]
-    async fn set_rotation_label(&self, Parameters(args): Parameters<SetRotationLabelArgs>) -> Result<CallToolResult, ErrorData> {
-        self.check_policy()?;
-        let (command, reply) = ControlCommand::set_rotation_label(args.label, args.rotation);
-        match self.dispatch(command, reply).await? {
-            Ok(ids) => Ok(CallToolResult::success(vec![ContentBlock::text(format!(
-                "rotation set on process ids {}",
-                ids.iter().map(|id| id.raw().to_string()).collect::<Vec<_>>().join(", ")
-            ))])),
-            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
-        }
-    }
-
-    /// Delivers `signal` (variant name, e.g. `"SIGUSR_1"`) to the process
-    /// `id`; emits a `SignalSent` domain event.
-    #[tool(description = "Deliver a Unix signal to a managed process by id.")]
-    async fn send_signal(&self, Parameters(args): Parameters<SendSignalArgs>) -> Result<CallToolResult, ErrorData> {
-        self.check_policy()?;
-        let (command, reply) = ControlCommand::send_signal(args.id, args.signal);
-        match self.dispatch(command, reply).await? {
-            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("signal delivered")])),
-            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
-        }
-    }
-
     /// Stops every process under `label`.
     #[tool(description = "Stop all processes registered under a label.")]
     async fn stop_label(&self, Parameters(args): Parameters<LabelArgs>) -> Result<CallToolResult, ErrorData> {
@@ -191,12 +152,423 @@ impl ProcessManagerMcp {
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
         }
     }
+
+    /// Delivers `signal` (variant name, e.g. `"SIGUSR_1"`) to the process
+    /// `id`; emits a `SignalSent` domain event.
+    #[tool(description = "Deliver a Unix signal to a managed process by id.")]
+    async fn send_signal(&self, Parameters(args): Parameters<SendSignalArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::send_signal(args.id, args.signal);
+        match self.dispatch(command, reply).await? {
+            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("signal delivered")])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// The current view orientation of process `id` in degrees -
+    /// `null` when the process has no rotation or does not exist.
+    #[tool(description = "Get the view orientation of a managed process in degrees.")]
+    async fn get_rotation(&self, Parameters(args): Parameters<ProcessIdArgs>) -> Result<CallToolResult, ErrorData> {
+        let rotation = self
+            .handle
+            .snapshot()
+            .state
+            .iter()
+            .find(|info| info.id == args.id)
+            .and_then(|info| info.rotation);
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            rotation.map(|rotation| rotation.degrees().to_string()).unwrap_or_else(|| "null".to_string()),
+        )]))
+    }
+
+    /// `io.smearor.Rotation1::SetRotation` - the view orientation of the
+    /// selected process(es); a snapped turn (`{"QuarterTurn": "Deg90"}`)
+    /// or a free angle (`{"Free": <radians>}`).
+    #[tool(description = "Set the view orientation of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::Rotation(args.rotation.degrees())],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "rotation",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetFill` - grow the child to fill the
+    /// rotated allocation.
+    #[tool(description = "Grow the selected process(es) child to fill the rotated allocation - io.smearor.Rotation1.")]
+    async fn set_fill(&self, Parameters(args): Parameters<SetFillArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::Fill(args.fill)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "fill",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetFillStrategy` - how the child scales
+    /// into the allocation (`"fit"`, `"cover"` or `"clamp"`).
+    #[tool(description = "Set the fill strategy of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_fill_strategy(&self, Parameters(args): Parameters<SetFillStrategyArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::FillStrategy(args.strategy)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "fill strategy",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetNaturalChildSize` - measure the child
+    /// at its natural size.
+    #[tool(description = "Measure the selected process(es) child at its natural size - io.smearor.Rotation1.")]
+    async fn set_natural_child_size(&self, Parameters(args): Parameters<SetNaturalChildSizeArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::NaturalChildSize(args.enabled)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "natural child size",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetMeasureRotatedBounds` - report rotated
+    /// bounds to the layout.
+    #[tool(description = "Report rotated bounds to the layout for the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_measure_rotated_bounds(&self, Parameters(args): Parameters<SetMeasureRotatedBoundsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::MeasureRotatedBounds(args.enabled)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "measure rotated bounds",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetGestureRotation` - enable touch
+    /// rotation gestures.
+    #[tool(description = "Enable touch rotation gestures on the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_gesture_rotation(&self, Parameters(args): Parameters<SetGestureRotationArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::GestureRotation(args.enabled)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "gesture rotation",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetAnimations` - animate rotation
+    /// transitions.
+    #[tool(description = "Animate rotation transitions of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_animations(&self, Parameters(args): Parameters<SetAnimationsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::Animations(args.enabled)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "animations",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetAnimationSpeedMs` - transition
+    /// duration in milliseconds.
+    #[tool(description = "Set the rotation transition duration of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_animation_speed_ms(&self, Parameters(args): Parameters<SetAnimationSpeedMsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::AnimationSpeedMs(args.speed_ms)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "animation speed",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetAnimationOvershoot` - overshoot factor
+    /// of the rotation spring.
+    #[tool(description = "Set the rotation spring overshoot of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_animation_overshoot(&self, Parameters(args): Parameters<SetAnimationOvershootArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::AnimationOvershoot(args.overshoot)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "animation overshoot",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetAnimationZoom` - zoom-out scale during
+    /// animated rotations.
+    #[tool(description = "Set the rotation transition zoom-out scale of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_animation_zoom(&self, Parameters(args): Parameters<SetAnimationZoomArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::AnimationZoom(args.zoom)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "animation zoom",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetAnimationKind` - which transition
+    /// animation runs.
+    #[tool(description = "Set the transition animation kind of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_animation_kind(&self, Parameters(args): Parameters<SetAnimationKindArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::AnimationKind(args.kind)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "animation kind",
+        )
+        .await
+    }
+
+    /// `io.smearor.Rotation1::SetInputRegion` - rotate the input
+    /// region along with the view.
+    #[tool(description = "Rotate the input region along with the view of the selected process(es) - io.smearor.Rotation1.")]
+    async fn set_input_region(&self, Parameters(args): Parameters<SetInputRegionArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![RotationProperty::InputRegion(args.enabled)],
+            ControlCommand::set_rotation_property,
+            ControlCommand::set_rotation_property_label,
+            "input region",
+        )
+        .await
+    }
+
+    /// A process reports its own `io.smearor.Rotation1` properties -
+    /// e.g. a wrapper after a user rotation gesture. Same engine
+    /// operation as the setters, but expresses actual state instead of
+    /// a requested target: the daemon learns the real values.
+    #[tool(description = "Report a process's own io.smearor.Rotation1 properties (actual state, e.g. after a user rotation gesture).")]
+    async fn report_rotation(&self, Parameters(args): Parameters<ReportRotationArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        for property in &args.properties {
+            let (command, reply) = ControlCommand::set_rotation_property(args.id, property.clone());
+            if let Err(error) = self.dispatch(command, reply).await? {
+                return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
+            }
+        }
+        Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+            "{} rotation properties reported",
+            args.properties.len()
+        ))]))
+    }
+
+    /// `io.smearor.Style1::SetColorScheme` - the requested color
+    /// scheme.
+    #[tool(description = "Set the color scheme of the selected process(es) - io.smearor.Style1.")]
+    async fn set_color_scheme(&self, Parameters(args): Parameters<SetColorSchemeArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![StyleProperty::ColorScheme(args.scheme)],
+            ControlCommand::set_style_property,
+            ControlCommand::set_style_property_label,
+            "color scheme",
+        )
+        .await
+    }
+
+    /// `io.smearor.Style1::SetThemeName` - the requested
+    /// `gtk-theme-name`.
+    #[tool(description = "Set the theme name of the selected process(es) - io.smearor.Style1.")]
+    async fn set_theme_name(&self, Parameters(args): Parameters<SetThemeNameArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![StyleProperty::ThemeName(args.name)],
+            ControlCommand::set_style_property,
+            ControlCommand::set_style_property_label,
+            "theme name",
+        )
+        .await
+    }
+
+    /// `io.smearor.Style1::SetNamedColors` - `name -> CSS color`
+    /// overrides.
+    #[tool(description = "Set the named color overrides of the selected process(es) - io.smearor.Style1.")]
+    async fn set_named_colors(&self, Parameters(args): Parameters<SetNamedColorsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![StyleProperty::NamedColors(args.colors)],
+            ControlCommand::set_style_property,
+            ControlCommand::set_style_property_label,
+            "named colors",
+        )
+        .await
+    }
+
+    /// A process reports its own `io.smearor.Style1` properties - same
+    /// engine operation as the setters (emits `StyleChanged`, carries
+    /// into the next incarnation), but expresses actual state instead
+    /// of a requested target.
+    #[tool(description = "Report a process's own io.smearor.Style1 properties (actual state, e.g. color scheme in use).")]
+    async fn report_style(&self, Parameters(args): Parameters<ReportStyleArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        for property in &args.properties {
+            let (command, reply) = ControlCommand::set_style_property(args.id, property.clone());
+            if let Err(error) = self.dispatch(command, reply).await? {
+                return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
+            }
+        }
+        Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+            "{} style properties reported",
+            args.properties.len()
+        ))]))
+    }
+
+    /// `io.smearor.Surface1::SetBackground` - color and opacity of the
+    /// surface backdrop.
+    #[tool(description = "Set the surface backdrop color and opacity of the selected process(es) - io.smearor.Surface1.")]
+    async fn set_background(&self, Parameters(args): Parameters<SetBackgroundArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![SurfaceProperty::BackgroundColor(args.color), SurfaceProperty::BackgroundOpacity(args.opacity)],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "background",
+        )
+        .await
+    }
+
+    /// `io.smearor.Surface1::SetChildBackground` - color and opacity of
+    /// the child backdrop.
+    #[tool(description = "Set the child backdrop color and opacity of the selected process(es) - io.smearor.Surface1.")]
+    async fn set_child_background(&self, Parameters(args): Parameters<SetChildBackgroundArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![
+                SurfaceProperty::ChildBackgroundColor(args.color),
+                SurfaceProperty::ChildBackgroundOpacity(args.opacity),
+            ],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "child background",
+        )
+        .await
+    }
+
+    /// `io.smearor.Surface1::SetClickThrough` - pass input through the
+    /// surface to windows below.
+    #[tool(description = "Pass input through the surface of the selected process(es) to windows below - io.smearor.Surface1.")]
+    async fn set_click_through(&self, Parameters(args): Parameters<SetClickThroughArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![SurfaceProperty::ClickThrough(args.enabled)],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "click-through",
+        )
+        .await
+    }
+
+    /// `io.smearor.Surface1::SetAnimations` - animate opacity
+    /// transitions.
+    #[tool(description = "Animate opacity transitions of the selected process(es) - io.smearor.Surface1.")]
+    async fn set_surface_animations(&self, Parameters(args): Parameters<SetSurfaceAnimationsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![SurfaceProperty::Animations(args.enabled)],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "surface animations",
+        )
+        .await
+    }
+
+    /// `io.smearor.Surface1::SetAnimationSpeedMs` - transition
+    /// duration in milliseconds.
+    #[tool(description = "Set the opacity transition duration of the selected process(es) - io.smearor.Surface1.")]
+    async fn set_surface_animation_speed_ms(&self, Parameters(args): Parameters<SetSurfaceAnimationSpeedMsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![SurfaceProperty::AnimationSpeedMs(args.speed_ms)],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "surface animation speed",
+        )
+        .await
+    }
+
+    /// `io.smearor.Surface1::SetAnimationEasing` - the transition
+    /// timing curve.
+    #[tool(description = "Set the opacity transition easing of the selected process(es) - io.smearor.Surface1.")]
+    async fn set_surface_animation_easing(&self, Parameters(args): Parameters<SetSurfaceAnimationEasingArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![SurfaceProperty::AnimationEasing(args.easing)],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "surface animation easing",
+        )
+        .await
+    }
+
+    /// A process reports its own `io.smearor.Surface1` properties -
+    /// same engine operation as the setters (emits `SurfaceChanged`,
+    /// carries into the next incarnation), but expresses actual state
+    /// instead of a requested target.
+    #[tool(description = "Report a process's own io.smearor.Surface1 properties (actual state, e.g. measured background opacity).")]
+    async fn report_surface(&self, Parameters(args): Parameters<ReportSurfaceArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        for property in &args.properties {
+            let (command, reply) = ControlCommand::set_surface_property(args.id, property.clone());
+            if let Err(error) = self.dispatch(command, reply).await? {
+                return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
+            }
+        }
+        Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+            "{} surface properties reported",
+            args.properties.len()
+        ))]))
+    }
 }
 
 /// Maps the shared mutation policy onto a protocol-level error.
 fn policy_error(error: PolicyError) -> ErrorData {
     ErrorData::internal_error(error.to_string(), None)
 }
+
+/// A `ControlCommand` constructor targeting one process.
+type ById<T> = fn(ProcessId, T) -> (ControlCommand, ReplyReceiver<()>);
+
+/// A `ControlCommand` constructor targeting every process under a
+/// label, replying the affected `ProcessId`s.
+type ByLabel<T> = fn(Label, T) -> (ControlCommand, ReplyReceiver<Vec<ProcessId>>);
 
 impl ProcessManagerMcp {
     /// Rejects mutations under `security.remote_mutation = "off"`.
@@ -214,5 +586,49 @@ impl ProcessManagerMcp {
             .map_err(|_| ErrorData::internal_error("engine runtime is not running", None))?;
         let result = reply.await.map_err(|_| ErrorData::internal_error("engine dropped the command reply", None))?;
         Ok(result.map_err(|error| error.to_string()))
+    }
+
+    /// The shared setter tail: selects the target - exactly one of
+    /// `id`/`label` - then dispatches each `properties` entry through
+    /// the matching `ControlCommand` constructor (the multi-property
+    /// setters like `set_background` push more than one). Label
+    /// dispatch returns the affected `ProcessId`s; they are merged
+    /// across entries.
+    async fn dispatch_properties<T: Clone>(
+        &self,
+        id: Option<ProcessId>,
+        label: Option<Label>,
+        properties: Vec<T>,
+        by_id: ById<T>,
+        by_label: ByLabel<T>,
+        verb: &str,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        match (id, label) {
+            (Some(id), None) => {
+                for property in properties {
+                    let (command, reply) = by_id(id, property);
+                    if let Err(error) = self.dispatch(command, reply).await? {
+                        return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
+                    }
+                }
+                Ok(CallToolResult::success(vec![ContentBlock::text(format!("{verb} set"))]))
+            }
+            (None, Some(label)) => {
+                let mut affected = BTreeSet::new();
+                for property in properties {
+                    let (command, reply) = by_label(label.clone(), property);
+                    match self.dispatch(command, reply).await? {
+                        Ok(ids) => affected.extend(ids.iter().map(|id| id.raw())),
+                        Err(error) => return Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+                    }
+                }
+                Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+                    "{verb} set on process ids {}",
+                    affected.iter().map(u64::to_string).collect::<Vec<_>>().join(", ")
+                ))]))
+            }
+            _ => Ok(CallToolResult::error(vec![ContentBlock::text("exactly one of `id` or `label` is required")])),
+        }
     }
 }

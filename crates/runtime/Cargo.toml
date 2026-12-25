@@ -14,6 +14,9 @@ process-manager-engine = { workspace = true }
 process-manager-model = { workspace = true }
 serde = { workspace = true }
 smearor-commons-daemon = { workspace = true, features = ["tokio"] }
+smearor-rotation-model = { workspace = true }
+smearor-theme-model = { workspace = true }
+smearor-translucency-model = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }

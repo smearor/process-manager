@@ -22,6 +22,11 @@ use process_manager_model::RotationConfig;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
 use process_manager_model::StdioConfig;
+use process_manager_model::StyleConfig;
+use process_manager_model::SurfaceConfig;
+use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceProperty;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
@@ -434,35 +439,42 @@ impl ProcessManager {
         Ok(())
     }
 
-    /// Sets the view orientation of process `id` - mutates the stored
-    /// [`ProcessConfig`] so the current rotation carries into the next
-    /// incarnation on restart (`IO_SMEAROR_ROTATION_ROTATION` env). The
-    /// running child learns about the change via the `RotationChanged`
-    /// domain event.
-    pub fn set_rotation(&self, id: ProcessId, rotation: Rotation) -> Result<(), ProcessManagerError> {
+    /// Applies `property` to the desired [`crate::ProcessConfig::rotation`]
+    /// of process `id` - mutates the stored [`ProcessConfig`] so the
+    /// property carries into the next incarnation on restart (the
+    /// matching `IO_SMEAROR_ROTATION_*` env). The running child learns
+    /// about the change via the `RotationChanged` domain event.
+    /// [`RotationProperty::Rotation`] covers the `SetRotation` case.
+    pub fn set_rotation_property(&self, id: ProcessId, property: RotationProperty) -> Result<(), ProcessManagerError> {
         let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
         let mut config = (*process.config).clone();
-        config.rotation.get_or_insert_with(RotationConfig::default).rotation = Some(rotation);
+        debug!("Set Rotation1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
+        config.rotation.get_or_insert_with(RotationConfig::default).apply(property);
         process.config = Arc::new(config);
-        debug!("Set rotation of process {} (label='{}') to {} degrees", id, process.label, rotation.degrees());
         Ok(())
     }
 
-    /// Sets the view orientation of every process under `label`.
-    /// Returns the affected `ProcessId`s - empty when the label matches
-    /// nothing.
-    pub fn set_rotation_label<L: Into<Label>>(&self, label: L, rotation: Rotation) -> Vec<ProcessId> {
+    /// Applies `property` to the desired `RotationConfig` of every
+    /// process under `label`. Returns the `ProcessId`s the property
+    /// merged into - empty when the label matches nothing.
+    pub fn set_rotation_property_label<L: Into<Label>>(&self, label: L, property: RotationProperty) -> Vec<ProcessId> {
         let label = label.into();
         let mut updated = Vec::new();
         for mut entry in self.processes.iter_mut() {
             if entry.label == label {
                 let mut config = (*entry.config).clone();
-                config.rotation.get_or_insert_with(RotationConfig::default).rotation = Some(rotation);
+                config.rotation.get_or_insert_with(RotationConfig::default).apply(property.clone());
                 entry.config = Arc::new(config);
                 updated.push(entry.id);
             }
         }
-        debug!("Set rotation of {} process(es) under label '{}' to {} degrees", updated.len(), label, rotation.degrees());
+        debug!(
+            "Set Rotation1.{} of {} process(es) under label '{}' to '{}'",
+            property.dbus_name(),
+            updated.len(),
+            label,
+            property
+        );
         updated
     }
 
@@ -472,6 +484,76 @@ impl ProcessManager {
         self.processes
             .get(&id)
             .and_then(|process| process.config.rotation.as_ref().and_then(|rotation| rotation.rotation))
+    }
+
+    /// Applies `property` to the desired [`crate::ProcessConfig::style`]
+    /// of process `id` - the typed `io.smearor.Style1` property carries
+    /// its value; the merge is infallible once constructed.
+    pub fn set_style_property(&self, id: ProcessId, property: StyleProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        let mut config = (*process.config).clone();
+        debug!("Set Style1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
+        config.style.get_or_insert_with(StyleConfig::default).apply(property);
+        process.config = Arc::new(config);
+        Ok(())
+    }
+
+    /// Applies `property` to the desired `StyleConfig` of every process
+    /// under `label`. Returns the `ProcessId`s the property merged into.
+    pub fn set_style_property_label<L: Into<Label>>(&self, label: L, property: StyleProperty) -> Vec<ProcessId> {
+        let label = label.into();
+        let mut updated = Vec::new();
+        for mut entry in self.processes.iter_mut() {
+            if entry.label == label {
+                let mut config = (*entry.config).clone();
+                config.style.get_or_insert_with(StyleConfig::default).apply(property.clone());
+                entry.config = Arc::new(config);
+                updated.push(entry.id);
+            }
+        }
+        debug!(
+            "Set Style1.{} of {} process(es) under label '{}' to '{}'",
+            property.dbus_name(),
+            updated.len(),
+            label,
+            property
+        );
+        updated
+    }
+
+    /// Applies `property` to the desired [`crate::ProcessConfig::surface`]
+    /// of process `id`. Same semantics as
+    /// [`Self::set_style_property`].
+    pub fn set_surface_property(&self, id: ProcessId, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        let mut config = (*process.config).clone();
+        debug!("Set Surface1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
+        config.surface.get_or_insert_with(SurfaceConfig::default).apply(property);
+        process.config = Arc::new(config);
+        Ok(())
+    }
+
+    /// Applies `property` to the desired `SurfaceConfig` of every process
+    /// under `label`. Returns the `ProcessId`s the property merged into.
+    pub fn set_surface_property_label<L: Into<Label>>(&self, label: L, property: SurfaceProperty) -> Vec<ProcessId> {
+        let label = label.into();
+        let mut updated = Vec::new();
+        for mut entry in self.processes.iter_mut() {
+            if entry.label == label {
+                let mut config = (*entry.config).clone();
+                config.surface.get_or_insert_with(SurfaceConfig::default).apply(property.clone());
+                entry.config = Arc::new(config);
+                updated.push(entry.id);
+            }
+        }
+        debug!(
+            "Set Surface1.{} of {} process(es) under label '{}' to '{}'",
+            property.dbus_name(),
+            updated.len(),
+            label,
+            property
+        );
+        updated
     }
 
     /// Send a signal to all processes with a given label.
@@ -1636,9 +1718,9 @@ mod tests {
         assert_eq!(manager.get_rotation(id), Some(Rotation::from_degrees(90.0)));
         assert_eq!(manager.get_info(id).unwrap().rotation, Some(Rotation::from_degrees(90.0)));
 
-        // SetRotation mutates the stored config - the new incarnation
-        // inherits the updated value.
-        manager.set_rotation(id, Rotation::from_degrees(180.0)).unwrap();
+        // SetRotationProperty mutates the stored config - the new
+        // incarnation inherits the updated value.
+        manager.set_rotation_property(id, RotationProperty::Rotation(180.0)).unwrap();
         let new_id = manager.restart(id).unwrap();
         assert_eq!(manager.get_rotation(new_id), Some(Rotation::from_degrees(180.0)));
         manager.stop(new_id).unwrap();
@@ -1657,12 +1739,12 @@ mod tests {
         assert!(manager.get_rotation(id).is_none());
 
         assert!(matches!(
-            manager.set_rotation(ProcessId::new(999), Rotation::from_degrees(45.0)),
+            manager.set_rotation_property(ProcessId::new(999), RotationProperty::Rotation(45.0)),
             Err(ProcessManagerError::NotFound(_))
         ));
-        assert!(manager.set_rotation_label("missing", Rotation::from_degrees(45.0)).is_empty());
+        assert!(manager.set_rotation_property_label("missing", RotationProperty::Rotation(45.0)).is_empty());
 
-        let updated = manager.set_rotation_label("group", Rotation::from_degrees(45.0));
+        let updated = manager.set_rotation_property_label("group", RotationProperty::Rotation(45.0));
         assert_eq!(updated, vec![id]);
         assert_eq!(manager.get_rotation(id), Some(Rotation::from_degrees(45.0)));
         manager.stop(id).unwrap();

@@ -1,7 +1,7 @@
-//! The object served at [`crate::OBJECT_PATH`] - a thin holder for the
-//! [`EngineHandle`]; the `#[interface]` impl lives in `interface.rs`.
+//! The object serving `io.smearor.ProcessManager1` at
+//! [`crate::OBJECT_PATH`] - a thin holder for the [`EngineHandle`];
+//! the `#[interface]` impl lives in `interface/mod.rs`.
 
-use crate::DbusError;
 use crate::discovery::ServiceMap;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
@@ -57,12 +57,9 @@ impl ProcessManagerService {
     }
 
     /// Sends `command` to the engine runtime and resolves its reply -
-    /// the D-Bus counterpart of the GraphQL `dispatch` helper.
+    /// delegates to the shared [`dispatch`](crate::service::dispatch::dispatch)
+    /// helper.
     pub async fn dispatch<T, E: Display>(&self, command: ControlCommand, reply: ReplyReceiver<T, E>) -> fdo::Result<T> {
-        self.handle.send_command(command).await.map_err(|_| DbusError::ChannelClosed)?;
-        reply
-            .await
-            .map_err(|_| DbusError::ReplyDropped)?
-            .map_err(|error| DbusError::EngineRejected(error.to_string()).into())
+        crate::service::dispatch::dispatch(&self.handle, command, reply).await
     }
 }

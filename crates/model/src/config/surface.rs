@@ -1,6 +1,7 @@
 use serde::Deserialize;
 use serde::Serialize;
 use smearor_translucency_model::AnimationEasing;
+use smearor_translucency_model::SurfaceProperty;
 use smearor_translucency_model::env;
 
 /// Spawn-time surface styling injected through `IO_SMEAROR_SURFACE_*`
@@ -76,6 +77,21 @@ impl SurfaceConfig {
         }
         pairs
     }
+
+    /// Applies one `io.smearor.Surface1` property to the desired state -
+    /// the typed inverse of [`Self::env_pairs`].
+    pub fn apply(&mut self, property: SurfaceProperty) {
+        match property {
+            SurfaceProperty::BackgroundOpacity(opacity) => self.background_opacity = Some(opacity),
+            SurfaceProperty::BackgroundColor(color) => self.background_color = Some(color),
+            SurfaceProperty::ClickThrough(click_through) => self.click_through = Some(click_through),
+            SurfaceProperty::ChildBackgroundOpacity(opacity) => self.child_background_opacity = Some(opacity),
+            SurfaceProperty::ChildBackgroundColor(color) => self.child_background_color = Some(color),
+            SurfaceProperty::Animations(animations) => self.animations = Some(animations),
+            SurfaceProperty::AnimationSpeedMs(speed) => self.animation_speed_ms = Some(speed),
+            SurfaceProperty::AnimationEasing(easing) => self.animation_easing = Some(easing),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -121,6 +137,22 @@ mod tests {
             ..SurfaceConfig::default()
         };
         assert_eq!(config.env_pairs(), vec![("IO_SMEAROR_SURFACE_CLICK_THROUGH", "false".to_string())]);
+    }
+
+    /// `apply` round-trips with the contract's wire codec: properties
+    /// parsed via `SurfaceProperty::from_wire` land in the matching
+    /// config fields.
+    #[test]
+    fn test_apply() {
+        let mut config = SurfaceConfig::default();
+        config.apply(SurfaceProperty::from_wire("BackgroundOpacity", "0.8").expect("parses"));
+        assert_eq!(config.background_opacity, Some(0.8));
+        config.apply(SurfaceProperty::ClickThrough(true));
+        assert_eq!(config.click_through, Some(true));
+        config.apply(SurfaceProperty::AnimationEasing(AnimationEasing::EaseOutSine));
+        assert_eq!(config.animation_easing, Some(AnimationEasing::EaseOutSine));
+        config.apply(SurfaceProperty::AnimationSpeedMs(150));
+        assert_eq!(config.animation_speed_ms, Some(150));
     }
 
     #[test]

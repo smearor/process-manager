@@ -1,4 +1,63 @@
 """
+The easing curve applied by the `set_*_with_animation` setters of
+`SmearorTranslucency`.
+
+A curated subset of [`EasingFunction`]: opacity and color fades read
+best with symmetric or ease-out curves; overshoot curves are
+deliberately absent - extrapolated alpha gets clamped at `0`/`1`,
+which reads as a flicker rather than a settle.
+
+The `Display`/`FromStr` pair carries the wire name used by
+`io.smearor.Surface1`'s `AnimationEasing` and by the
+`IO_SMEAROR_SURFACE_ANIMATION_EASING` environment variable.
+"""
+enum AnimationEasing {
+	"""
+	Constant speed.
+	"""
+	LINEAR
+	"""
+	Slow start and end - the default fade feel.
+	"""
+	EASE_IN_OUT
+	"""
+	Slow start, fast finish.
+	"""
+	EASE_IN
+	"""
+	Fast start, slow finish.
+	"""
+	EASE_OUT
+	"""
+	Fast start, very slow finish (cubic) - the classic "arrive" curve.
+	"""
+	EASE_OUT_CUBIC
+	"""
+	Fast start, very slow finish (sine) - the gentlest curve.
+	"""
+	EASE_OUT_SINE
+}
+
+"""
+The animation applied by `RotationWidget::set_rotation_with_animation`.
+
+The `Display`/`FromStr` pair carries the wire name used by
+`io.smearor.Rotation1`'s `AnimationKind` and by the
+`IO_SMEAROR_ROTATION_ANIMATION_KIND` environment variable.
+"""
+enum AnimationKind {
+	"""
+	Rotate on the shortest arc while zooming out, holding and
+	zooming back in - a `RotationZoomAnimation`.
+	"""
+	ROTATION_ZOOM
+	"""
+	Rotate on the shortest arc without zoom - a `RotationAnimation`.
+	"""
+	ROTATION
+}
+
+"""
 Spawn parameters for `startApplication` - all optional; the
 `.desktop` entry supplies `command` and the base `args`.
 """
@@ -83,6 +142,40 @@ input ApplicationConfigInput {
 	desired-state seed for the child's `io.smearor.Style1` contract.
 	"""
 	style: JSON
+}
+
+"""
+The color scheme the application should render with.
+
+Under the `adwaita` feature it maps one-to-one onto `AdwColorScheme`;
+with `gtk4` the prefer/force distinction collapses onto the resolved
+`InterfaceColorScheme` variant.
+
+The `Display`/`FromStr` pair carries the wire name used by
+`io.smearor.Style1`'s `ColorScheme` and by the
+`IO_SMEAROR_STYLE_COLOR_SCHEME` environment variable.
+"""
+enum ColorScheme {
+	"""
+	Follow the system's preference.
+	"""
+	DEFAULT
+	"""
+	Prefer the light variant if the theme offers one.
+	"""
+	PREFER_LIGHT
+	"""
+	Prefer the dark variant if the theme offers one.
+	"""
+	PREFER_DARK
+	"""
+	Force the light variant.
+	"""
+	FORCE_LIGHT
+	"""
+	Force the dark variant.
+	"""
+	FORCE_DARK
 }
 
 """
@@ -206,6 +299,16 @@ enum EventKind {
 	"""
 	ROTATION_CHANGED
 	"""
+	An `io.smearor.Style1` property changed via a `Set*`/`ReportStyle`
+	command.
+	"""
+	STYLE_CHANGED
+	"""
+	An `io.smearor.Surface1` property changed via a `Set*`/
+	`ReportSurface` command.
+	"""
+	SURFACE_CHANGED
+	"""
 	A health check reported a process as failed.
 	"""
 	HEALTH_CHECK_FAILED
@@ -219,6 +322,44 @@ enum EventKind {
 scalar ExitCode
 
 scalar ExitSignal
+
+"""
+How the `fill` allocation resolves rotation angles where the exact
+`unrotated_bounds` solve is infeasible: the bounding-box aspect a
+rotated rectangle can produce is bounded by `tan θ`/`cot θ`, so a
+viewport aspect outside that range admits no rect whose rotated
+bounds exactly equal the allocation.
+
+The `Display`/`FromStr` pair carries the wire name used by
+`io.smearor.Rotation1`'s `FillStrategy` and by the
+`IO_SMEAROR_ROTATION_FILL_STRATEGY` environment variable.
+"""
+enum FillStrategy {
+	"""
+	Aspect-preserving inscribed fit: the child keeps its natural
+	aspect and shrinks to the largest rect whose rotated bounds fit
+	inside the allocation (`unrotated_fit`). Letterboxes inside the
+	infeasible band - the original `fill` fallback behavior.
+	"""
+	FIT
+	"""
+	Aspect-preserving cover: the child keeps its natural aspect and
+	grows to the smallest rect whose rotated bounds contain the
+	allocation - the `max`-sided counterpart of `unrotated_fit`.
+	Covers without collapsing, but snaps at the band edge and
+	overhangs the allocation on one axis.
+	"""
+	COVER
+	"""
+	Aspect-clamped cover: the child aspect follows the exact solve's
+	aspect clamped to a bounded range around its natural aspect.
+	Covering with the exact aspect reproduces the exact solve
+	wherever it is feasible, so the allocation stays continuous
+	across the whole rotation - the child morphs bar-to-square-to-bar
+	instead of jumping. Always covers the allocation.
+	"""
+	CLAMP
+}
 
 """
 A scalar that can represent any JSON value.
@@ -251,6 +392,18 @@ scalar Label
 
 type MutationRoot {
 	"""
+	Binds the mutation fields to process `id` - lifecycle and
+	`io.smearor.*` contract operations then run as fields on the
+	returned [`ProcessMutation`]: `process(id) { setFill(fill:false) }`.
+	"""
+	process(id: ProcessId!): ProcessMutation!
+	"""
+	Binds the mutation fields to every process under `label` - the
+	nested fields execute per matched process:
+	`processes(label: "dock") { setFill(fill: false) }`.
+	"""
+	processes(label: Label!): [ProcessMutation!]!
+	"""
 	Spawns a process under `label` with the given configuration and
 	returns its `ProcessId`. Under `security.remote_mutation =
 	"allowlist"`, `input.command` must be declared in
@@ -267,34 +420,6 @@ type MutationRoot {
 	`security.allowed_commands`.
 	"""
 	startApplication(label: Label!, desktopFile: String!, input: ApplicationConfigInput!): ProcessId!
-	"""
-	Stops the selected process(es) - signals, waits, escalates.
-	"""
-	stopProcess(id: ProcessId, label: Label): Boolean!
-	"""
-	Restarts the selected process(es), returning the new
-	`ProcessId`(s).
-	"""
-	restartProcess(id: ProcessId, label: Label): [ProcessId!]!
-	"""
-	Sets the view orientation of the selected process(es); emits a
-	`ROTATION_CHANGED` event per process and returns the affected
-	`ProcessId`s.
-	"""
-	setRotation(rotation: Rotation!, id: ProcessId, label: Label): [ProcessId!]!
-	"""
-	A process reports its own view orientation - e.g. a wrapper
-	whose user rotated the window by gesture. Same engine operation
-	as `setRotation` (emits `ROTATION_CHANGED`, carries into the next
-	incarnation), but expresses actual state instead of a requested
-	target.
-	"""
-	reportRotation(rotation: Rotation!, id: ProcessId, label: Label): [ProcessId!]!
-	"""
-	Delivers `signal` to the selected process(es); emits a
-	`SIGNAL_SENT` event per process.
-	"""
-	sendSignal(signal: Signal!, id: ProcessId, label: Label): Boolean!
 	"""
 	Shuts the engine runtime down - the daemon then stops all
 	managed processes and exits.
@@ -377,6 +502,96 @@ type Process {
 	The configuration the process was spawned with, as JSON.
 	"""
 	config: JSON!
+	"""
+	`Fill` (Rotation1) - grow the child to fill the rotated allocation.
+	"""
+	fill: Boolean
+	"""
+	`FillStrategy` (Rotation1) - how the child scales into the allocation.
+	"""
+	fillStrategy: FillStrategy
+	"""
+	`NaturalChildSize` (Rotation1) - measure the child at its natural size.
+	"""
+	naturalChildSize: Boolean
+	"""
+	`MeasureRotatedBounds` (Rotation1) - report rotated bounds to the layout.
+	"""
+	measureRotatedBounds: Boolean
+	"""
+	`GestureRotation` (Rotation1) - touch rotation gestures enabled.
+	"""
+	gestureRotation: Boolean
+	"""
+	`Animations` (Rotation1) - animate rotation transitions.
+	"""
+	animations: Boolean
+	"""
+	`AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
+	"""
+	animationSpeedMs: Int
+	"""
+	`AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
+	"""
+	animationOvershoot: Float
+	"""
+	`AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
+	"""
+	animationZoom: Float
+	"""
+	`AnimationKind` (Rotation1) - which transition animation runs.
+	"""
+	animationKind: AnimationKind
+	"""
+	`InputRegion` (Rotation1) - rotate the input region along with the view.
+	"""
+	inputRegion: Boolean
+	"""
+	`ColorScheme` (Style1) - the requested color scheme.
+	"""
+	colorScheme: ColorScheme
+	"""
+	`ThemeName` (Style1) - the requested `gtk-theme-name`.
+	"""
+	themeName: String
+	"""
+	`NamedColors` (Style1) - `name -> CSS color` overrides.
+	"""
+	namedColors: JSON
+	"""
+	`BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
+	"""
+	backgroundOpacity: Float
+	"""
+	`BackgroundColor` (Surface1) - CSS color of the surface backdrop.
+	"""
+	backgroundColor: String
+	"""
+	`ClickThrough` (Surface1) - pass input through the surface.
+	"""
+	clickThrough: Boolean
+	"""
+	`ChildBackgroundOpacity` (Surface1) - opacity of the child backdrop.
+	"""
+	childBackgroundOpacity: Float
+	"""
+	`ChildBackgroundColor` (Surface1) - CSS color of the child backdrop.
+	"""
+	childBackgroundColor: String
+	"""
+	`Animations` (Surface1) - animate opacity transitions (prefixed
+	to stay collision-free with Rotation1's `animations`).
+	"""
+	surfaceAnimations: Boolean
+	"""
+	`AnimationSpeedMs` (Surface1) - transition duration in
+	milliseconds (prefixed like `surfaceAnimations`).
+	"""
+	surfaceAnimationSpeedMs: Int
+	"""
+	`AnimationEasing` (Surface1) - the transition timing curve.
+	"""
+	surfaceAnimationEasing: AnimationEasing
 }
 
 """
@@ -491,9 +706,20 @@ type ProcessEvent {
 	"""
 	data: ProcessEventData
 	"""
-	The new view orientation - set only on `ROTATION_CHANGED`.
+	The changed `io.smearor.Rotation1` property with its new value -
+	set only on `ROTATION_CHANGED` (usually `{"rotation": 90}`).
 	"""
-	rotation: Rotation
+	rotationProperty: JSON
+	"""
+	The changed `io.smearor.Style1` property with its new value -
+	set only on `STYLE_CHANGED`.
+	"""
+	styleProperty: JSON
+	"""
+	The changed `io.smearor.Surface1` property with its new value -
+	set only on `SURFACE_CHANGED`.
+	"""
+	surfaceProperty: JSON
 }
 
 """
@@ -541,6 +767,128 @@ type ProcessEventData {
 }
 
 scalar ProcessId
+
+type ProcessMutation {
+	"""
+	The bound process's identifier.
+	"""
+	id: ProcessId!
+	"""
+	Stops the process - signals, waits, escalates.
+	"""
+	stop: Boolean!
+	"""
+	Restarts the process, returning the new `ProcessId`.
+	"""
+	restart: ProcessId!
+	"""
+	Delivers `signal` to the process; emits a `SIGNAL_SENT` event.
+	"""
+	sendSignal(signal: Signal!): Boolean!
+	"""
+	`Rotation` - sets the view orientation in degrees.
+	"""
+	setRotation(rotation: Rotation!): Boolean!
+	"""
+	`Fill` - grow the child to fill the rotated allocation.
+	"""
+	setFill(fill: Boolean!): Boolean!
+	"""
+	`FillStrategy` - how the child scales into the allocation.
+	"""
+	setFillStrategy(strategy: FillStrategy!): Boolean!
+	"""
+	`NaturalChildSize` - measure the child at its natural size.
+	"""
+	setNaturalChildSize(enabled: Boolean!): Boolean!
+	"""
+	`MeasureRotatedBounds` - report rotated bounds to the layout.
+	"""
+	setMeasureRotatedBounds(enabled: Boolean!): Boolean!
+	"""
+	`GestureRotation` - enable touch rotation gestures.
+	"""
+	setGestureRotation(enabled: Boolean!): Boolean!
+	"""
+	`Animations` (Rotation1) - animate rotation transitions.
+	"""
+	setAnimations(enabled: Boolean!): Boolean!
+	"""
+	`AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
+	"""
+	setAnimationSpeedMs(speedMs: Int!): Boolean!
+	"""
+	`AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
+	"""
+	setAnimationOvershoot(overshoot: Float!): Boolean!
+	"""
+	`AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
+	"""
+	setAnimationZoom(zoom: Float!): Boolean!
+	"""
+	`AnimationKind` (Rotation1) - which transition animation runs.
+	"""
+	setAnimationKind(kind: AnimationKind!): Boolean!
+	"""
+	`InputRegion` (Rotation1) - rotate the input region along with the view.
+	"""
+	setInputRegion(enabled: Boolean!): Boolean!
+	"""
+	The process reports its own `io.smearor.Rotation1` properties -
+	same engine operation as the `set*` fields, but expresses
+	actual state instead of a requested target.
+	"""
+	reportRotation(properties: RotationReportInput!): Boolean!
+	"""
+	`ColorScheme` - the requested color scheme.
+	"""
+	setColorScheme(scheme: ColorScheme!): Boolean!
+	"""
+	`ThemeName` - the requested `gtk-theme-name`.
+	"""
+	setThemeName(name: String!): Boolean!
+	"""
+	`NamedColors` - `name -> CSS color` overrides.
+	"""
+	setNamedColors(colors: JSON!): Boolean!
+	"""
+	The process reports its own `io.smearor.Style1` properties.
+	"""
+	reportStyle(properties: StyleReportInput!): Boolean!
+	"""
+	`BackgroundColor`+`BackgroundOpacity` - the surface backdrop
+	(the contract's `SetBackground` pair).
+	"""
+	setBackground(color: String!, opacity: Float!): Boolean!
+	"""
+	`ChildBackgroundColor`+`ChildBackgroundOpacity` - the child
+	backdrop (the contract's `SetChildBackground` pair).
+	"""
+	setChildBackground(color: String!, opacity: Float!): Boolean!
+	"""
+	`ClickThrough` - pass input through the surface to windows below.
+	"""
+	setClickThrough(enabled: Boolean!): Boolean!
+	"""
+	`Animations` (Surface1) - animate opacity transitions
+	(`surface` prefix: the name collides with Rotation1's
+	`Animations` on the flat field set).
+	"""
+	setSurfaceAnimations(enabled: Boolean!): Boolean!
+	"""
+	`AnimationSpeedMs` (Surface1) - transition duration in
+	milliseconds.
+	"""
+	setSurfaceAnimationSpeedMs(speedMs: Int!): Boolean!
+	"""
+	`AnimationEasing` (Surface1) - the transition timing curve.
+	"""
+	setSurfaceAnimationEasing(easing: AnimationEasing!): Boolean!
+	"""
+	The process reports its own `io.smearor.Surface1` properties.
+	"""
+	reportSurface(properties: SurfaceReportInput!): Boolean!
+}
 
 """
 The lifecycle state of a managed process.
@@ -650,19 +998,16 @@ enum ProcessState {
 
 type QueryRoot {
 	"""
-	All managed processes with their current state.
+	All managed processes with their current state; `label` filters
+	to the processes registered under that label.
 	"""
-	processes: [Process!]!
+	processes(label: Label): [Process!]!
 	"""
-	Processes matching `id` or `label` - exactly one selector is
-	required; a label can match several processes.
+	The process with `id` - `null` when it does not exist. The
+	returned `Process` object carries typed `io.smearor.*` contract
+	fields (`colorScheme`, `fill`, `rotation`, ...).
 	"""
-	process(id: ProcessId, label: Label): [Process!]!
-	"""
-	The current view orientation of process `id` - `null` when the
-	process has no rotation or does not exist.
-	"""
-	rotation(id: ProcessId!): Rotation
+	process(id: ProcessId!): Process
 	"""
 	Commands the daemon's `security.allowed_commands` allowlist
 	permits for `startProcess` - enforced only under
@@ -682,6 +1027,64 @@ type QueryRoot {
 }
 
 scalar Rotation
+
+"""
+The `io.smearor.Rotation1` properties a process reports as its
+actual state - the GraphQL spelling of the contract's `a{sv}`
+property map (`ReportRotation` on D-Bus). Every set field merges
+into the process's desired state and forwards to the running
+child.
+"""
+input RotationReportInput {
+	"""
+	`Rotation` - the view orientation in degrees.
+	"""
+	rotation: Rotation
+	"""
+	`Fill` - grow the child to fill the rotated allocation.
+	"""
+	fill: Boolean
+	"""
+	`FillStrategy` - how the child scales into the allocation.
+	"""
+	fillStrategy: FillStrategy
+	"""
+	`NaturalChildSize` - measure the child at its natural size.
+	"""
+	naturalChildSize: Boolean
+	"""
+	`MeasureRotatedBounds` - report rotated bounds to the layout.
+	"""
+	measureRotatedBounds: Boolean
+	"""
+	`GestureRotation` - touch rotation gestures enabled.
+	"""
+	gestureRotation: Boolean
+	"""
+	`Animations` - animate rotation transitions.
+	"""
+	animations: Boolean
+	"""
+	`AnimationSpeedMs` - transition duration in milliseconds.
+	"""
+	animationSpeedMs: Int
+	"""
+	`AnimationOvershoot` - overshoot factor of the rotation spring.
+	"""
+	animationOvershoot: Float
+	"""
+	`AnimationZoom` - zoom-out scale during animated rotations.
+	"""
+	animationZoom: Float
+	"""
+	`AnimationKind` - which transition animation runs.
+	"""
+	animationKind: AnimationKind
+	"""
+	`InputRegion` - rotate the input region along with the view.
+	"""
+	inputRegion: Boolean
+}
 
 """
 Unix signals that can be sent to a managed process.
@@ -790,6 +1193,26 @@ enum StdioConfig {
 	PIPED
 }
 
+"""
+The `io.smearor.Style1` properties a process reports as its actual
+state - the GraphQL spelling of the contract's `a{sv}` property map
+(`ReportStyle` on D-Bus).
+"""
+input StyleReportInput {
+	"""
+	`ColorScheme` - the color scheme in use.
+	"""
+	colorScheme: ColorScheme
+	"""
+	`ThemeName` - the `gtk-theme-name` in use.
+	"""
+	themeName: String
+	"""
+	`NamedColors` - `name -> CSS color` overrides in use.
+	"""
+	namedColors: JSON
+}
+
 type SubscriptionRoot {
 	"""
 	Domain events for managed processes. `kinds` narrows to specific
@@ -797,6 +1220,46 @@ type SubscriptionRoot {
 	narrows to one process group.
 	"""
 	processEvents(kinds: [EventKind!], label: Label): ProcessEvent!
+}
+
+"""
+The `io.smearor.Surface1` properties a process reports as its
+actual state - the GraphQL spelling of the contract's `a{sv}`
+property map (`ReportSurface` on D-Bus).
+"""
+input SurfaceReportInput {
+	"""
+	`BackgroundOpacity` - opacity of the surface backdrop.
+	"""
+	backgroundOpacity: Float
+	"""
+	`BackgroundColor` - CSS color of the surface backdrop.
+	"""
+	backgroundColor: String
+	"""
+	`ClickThrough` - pass input through the surface.
+	"""
+	clickThrough: Boolean
+	"""
+	`ChildBackgroundOpacity` - opacity of the child backdrop.
+	"""
+	childBackgroundOpacity: Float
+	"""
+	`ChildBackgroundColor` - CSS color of the child backdrop.
+	"""
+	childBackgroundColor: String
+	"""
+	`Animations` - animate opacity transitions.
+	"""
+	animations: Boolean
+	"""
+	`AnimationSpeedMs` - transition duration in milliseconds.
+	"""
+	animationSpeedMs: Int
+	"""
+	`AnimationEasing` - the transition timing curve.
+	"""
+	animationEasing: AnimationEasing
 }
 
 """

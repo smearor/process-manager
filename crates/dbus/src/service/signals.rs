@@ -6,11 +6,15 @@ use tracing::warn;
 use zbus::object_server::SignalEmitter;
 
 use crate::service::ProcessManagerService;
+use crate::service::RotationService;
+use crate::service::StyleService;
+use crate::service::SurfaceService;
 
 /// Maps one domain event onto the matching D-Bus signal - one signal
 /// per [`EventKind`](process_manager_model::EventKind), each carrying
 /// the typed [`ProcessEventData`](process_manager_model::ProcessEventData)
-/// payload.
+/// payload. Lifecycle signals go out on `io.smearor.ProcessManager1`,
+/// the `*Changed` ones on their contract sub-interface.
 pub(crate) async fn emit_signal(emitter: &SignalEmitter<'_>, event: &DomainEvent) {
     let result = match event {
         DomainEvent::Spawned(data) => ProcessManagerService::process_spawned(emitter, data).await,
@@ -20,7 +24,13 @@ pub(crate) async fn emit_signal(emitter: &SignalEmitter<'_>, event: &DomainEvent
         DomainEvent::Restarted(data) => ProcessManagerService::process_restarted(emitter, data).await,
         DomainEvent::Failed(data) => ProcessManagerService::process_failed(emitter, data).await,
         DomainEvent::SignalSent(data) => ProcessManagerService::process_signal_sent(emitter, data).await,
-        DomainEvent::RotationChanged { data, rotation } => ProcessManagerService::process_rotation_changed(emitter, data, rotation.degrees()).await,
+        DomainEvent::RotationChanged { data, property } => {
+            RotationService::process_rotation_changed(emitter, data, property.dbus_name(), &property.to_string()).await
+        }
+        DomainEvent::StyleChanged { data, property } => StyleService::process_style_changed(emitter, data, property.dbus_name(), &property.to_string()).await,
+        DomainEvent::SurfaceChanged { data, property } => {
+            SurfaceService::process_surface_changed(emitter, data, property.dbus_name(), &property.to_string()).await
+        }
         DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
     };
     if let Err(error) = result {

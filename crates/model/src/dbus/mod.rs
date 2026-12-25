@@ -1,11 +1,20 @@
-//! D-Bus client proxy for `io.smearor.ProcessManager1`.
+//! D-Bus client proxies for the daemon's session bus interfaces.
 //!
-//! `#[zbus::proxy]` generates a typed client stub for the daemon's session
-//! bus interface - the counterpart to the server-side `#[zbus::interface]`
-//! implementation in `process-manager-dbus`. Consumers only need
-//! `process-manager-model` with the `zbus` feature plus `zbus` itself.
+//! `#[zbus::proxy]` generates typed client stubs - the counterpart to
+//! the server-side `#[zbus::interface]` implementations in
+//! `process-manager-dbus`. Consumers only need `process-manager-model`
+//! with the `zbus` feature plus `zbus` itself.
 //!
-//! Method and signal names mirror the server interface; zbus maps the
+//! The wire surface splits per contract domain onto one shared object
+//! path:
+//!
+//! - [`ProcessManagerProxy`] - `io.smearor.ProcessManager1`: lifecycle
+//!   (spawn/stop/restart/signal/list/shutdown) + lifecycle signals.
+//! - [`ProcessManagerRotationProxy`] - `io.smearor.ProcessManager1.Rotation`.
+//! - [`ProcessManagerSurfaceProxy`] - `io.smearor.ProcessManager1.Surface`.
+//! - [`ProcessManagerStyleProxy`] - `io.smearor.ProcessManager1.Style`.
+//!
+//! Method and signal names mirror the server interfaces; zbus maps the
 //! snake_case Rust names to the PascalCase D-Bus members.
 //!
 //! # Example
@@ -26,6 +35,14 @@
 //! # }
 //! ```
 
+mod rotation;
+mod style;
+mod surface;
+
+pub use rotation::ProcessManagerRotationProxy;
+pub use style::ProcessManagerStyleProxy;
+pub use surface::ProcessManagerSurfaceProxy;
+
 use crate::Label;
 use crate::ProcessEventData;
 use crate::ProcessId;
@@ -35,11 +52,20 @@ use zbus::fdo;
 /// Well-known session bus name of the process-manager daemon.
 pub const BUS_NAME: &str = "io.smearor.ProcessManager";
 
-/// Object path at which the daemon serves the interface.
+/// Object path at which the daemon serves all interfaces.
 pub const OBJECT_PATH: &str = "/io/smearor/ProcessManager";
 
-/// D-Bus interface name served by the daemon.
+/// D-Bus interface name carrying the lifecycle methods.
 pub const INTERFACE_NAME: &str = "io.smearor.ProcessManager1";
+
+/// D-Bus interface name proxying `io.smearor.Rotation1` properties.
+pub const ROTATION_INTERFACE: &str = "io.smearor.ProcessManager1.Rotation";
+
+/// D-Bus interface name proxying `io.smearor.Surface1` properties.
+pub const SURFACE_INTERFACE: &str = "io.smearor.ProcessManager1.Surface";
+
+/// D-Bus interface name proxying `io.smearor.Style1` properties.
+pub const STYLE_INTERFACE: &str = "io.smearor.ProcessManager1.Style";
 
 /// Typed client stub for `io.smearor.ProcessManager1`.
 ///
@@ -81,23 +107,6 @@ pub trait ProcessManager {
     /// Restarts every process under `label`; returns the new `ProcessId`s.
     async fn restart_label(&self, label: Label) -> fdo::Result<Vec<ProcessId>>;
 
-    /// Sets the view orientation of process `id` to `degrees`;
-    /// emits `ProcessRotationChanged`.
-    async fn set_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()>;
-
-    /// Sets the view orientation of every process under `label` to
-    /// `degrees`; returns the affected `ProcessId`s.
-    async fn set_rotation_label(&self, label: Label, degrees: f64) -> fdo::Result<Vec<ProcessId>>;
-
-    /// A process reports its own view orientation (e.g. a wrapper after
-    /// a rotation gesture) - same engine operation as `SetRotation`,
-    /// expressing actual state rather than a requested target.
-    async fn report_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()>;
-
-    /// The current view orientation of process `id` in degrees - `None`
-    /// when the process has no rotation or does not exist.
-    async fn get_rotation(&self, id: ProcessId) -> fdo::Result<Option<f64>>;
-
     /// Returns the process table as a JSON array of `ProcessInfo`.
     async fn list_processes(&self) -> fdo::Result<String>;
 
@@ -135,11 +144,6 @@ pub trait ProcessManager {
     /// A signal was delivered to a process via `SendSignal`.
     #[zbus(signal)]
     fn process_signal_sent(&self, data: ProcessEventData) -> zbus::Result<()>;
-
-    /// A process's view rotation changed via `SetRotation` -
-    /// `degrees` is the new orientation.
-    #[zbus(signal)]
-    fn process_rotation_changed(&self, data: ProcessEventData, degrees: f64) -> zbus::Result<()>;
 
     /// A health check reported a running process as failed.
     #[zbus(signal)]

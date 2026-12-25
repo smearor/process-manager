@@ -3,7 +3,11 @@
 
 use crate::discovery::Discovery;
 use crate::discovery::ServiceMap;
+use crate::forward::forward;
 use crate::service::ProcessManagerService;
+use crate::service::RotationService;
+use crate::service::StyleService;
+use crate::service::SurfaceService;
 use crate::service::signals::emit_lagged;
 use crate::service::signals::emit_signal;
 use process_manager_runtime::EngineHandle;
@@ -39,19 +43,25 @@ pub async fn serve(handle: EngineHandle, bus_name: &str, remote_shutdown: Arc<No
     let connection = connection::Builder::session()
         .name(bus_name)
         .serve_at(OBJECT_PATH, ProcessManagerService::new(handle.clone(), remote_shutdown, services.clone()))
+        .serve_at(OBJECT_PATH, RotationService::new(handle.clone()))
+        .serve_at(OBJECT_PATH, SurfaceService::new(handle.clone()))
+        .serve_at(OBJECT_PATH, StyleService::new(handle.clone()))
         .build()
         .await?;
     info!(bus = bus_name, path = OBJECT_PATH, "D-Bus service listening");
 
     // Child-service discovery shares the session connection - it only
     // ever calls `org.freedesktop.DBus`/`Introspectable` on it.
-    tokio::spawn(Discovery::new(connection.clone(), handle.clone(), services).run());
+    tokio::spawn(Discovery::new(connection.clone(), handle.clone(), services.clone()).run());
 
     let emitter = SignalEmitter::new(&connection, OBJECT_PATH)?;
     let mut events = handle.subscribe();
     loop {
         match events.recv().await {
-            Ok(event) => emit_signal(&emitter, &event).await,
+            Ok(event) => {
+                emit_signal(&emitter, &event).await;
+                forward(&connection, &services, &event).await;
+            }
             Err(RecvError::Lagged(skipped)) => {
                 warn!(skipped, "D-Bus signal forwarder lagged");
                 emit_lagged(&emitter, skipped).await;

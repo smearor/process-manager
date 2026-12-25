@@ -6,7 +6,9 @@ use crate::process::ProcessExitEvent;
 use crate::process::ProcessState;
 use serde::Deserialize;
 use serde::Serialize;
-use smearor_commons_geometry::Rotation;
+use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceProperty;
 use std::os::unix::process::ExitStatusExt;
 
 /// Lifecycle event published on the runtime's broadcast channel.
@@ -42,16 +44,42 @@ pub enum DomainEvent {
     /// A signal was delivered to a process via a `SendSignal` command.
     SignalSent(ProcessEventData),
 
-    /// A process's view rotation changed via a `SetRotation` command -
-    /// `rotation` is the new value; `data` carries the process context.
-    /// Rotation is a live attribute: the running child picks it up from
-    /// the event, the next incarnation additionally gets it via the
-    /// `IO_SMEAROR_ROTATION_ROTATION` env injected at spawn.
+    /// One `io.smearor.Rotation1` property of a process changed via a
+    /// `SetRotation`/`ReportRotation` command - `property` is the typed
+    /// contract property including its new value (usually
+    /// [`RotationProperty::Rotation`]); `data` carries the process
+    /// context. Live attribute: the daemon forwards it to the running
+    /// child and re-injects it as the matching `IO_SMEAROR_ROTATION_*`
+    /// env on the next spawn.
     RotationChanged {
         /// The process context.
         data: ProcessEventData,
-        /// The new view orientation.
-        rotation: Rotation,
+        /// The changed `io.smearor.Rotation1` property with its new value.
+        property: RotationProperty,
+    },
+
+    /// One `io.smearor.Style1` property of a process changed via a
+    /// `Set*`/`ReportStyle` command - `property` is the typed contract
+    /// property including its new value; `data` carries the process
+    /// context. Live attribute like [`Self::RotationChanged`]: the
+    /// daemon forwards it to the running child and re-injects it as
+    /// the matching `IO_SMEAROR_STYLE_*` env on the next spawn.
+    StyleChanged {
+        /// The process context.
+        data: ProcessEventData,
+        /// The changed `io.smearor.Style1` property with its new value.
+        property: StyleProperty,
+    },
+
+    /// One `io.smearor.Surface1` property of a process changed via a
+    /// `Set*`/`ReportSurface` command - same shape and semantics as
+    /// [`Self::StyleChanged`], re-injected as the matching
+    /// `IO_SMEAROR_SURFACE_*` env on the next spawn.
+    SurfaceChanged {
+        /// The process context.
+        data: ProcessEventData,
+        /// The changed `io.smearor.Surface1` property with its new value.
+        property: SurfaceProperty,
     },
 
     /// A health check reported a running process as failed.
@@ -72,6 +100,8 @@ impl DomainEvent {
             Self::Failed(_) => EventKind::Failed,
             Self::SignalSent(_) => EventKind::SignalSent,
             Self::RotationChanged { .. } => EventKind::RotationChanged,
+            Self::StyleChanged { .. } => EventKind::StyleChanged,
+            Self::SurfaceChanged { .. } => EventKind::SurfaceChanged,
             Self::HealthCheckFailed(_) => EventKind::HealthCheckFailed,
         }
     }
@@ -87,6 +117,8 @@ impl DomainEvent {
             | Self::Failed(data)
             | Self::SignalSent(data)
             | Self::RotationChanged { data, .. }
+            | Self::StyleChanged { data, .. }
+            | Self::SurfaceChanged { data, .. }
             | Self::HealthCheckFailed(data) => data,
         }
     }

@@ -167,13 +167,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stop_process_requires_exactly_one_selector() {
+    async fn process_mutations_require_a_selector() {
         let (_runtime, handle) = test_runtime();
         let schema = build_schema(handle, open_auth(), Arc::new(Notify::new()));
-        let result = schema.execute("mutation { stopProcess }").await;
-        assert!(result.errors.iter().any(|e| e.message.contains("exactly one")), "errors: {:?}", result.errors);
-        let result = schema.execute("mutation { stopProcess(id: 1, label: \"x\") }").await;
-        assert!(result.errors.iter().any(|e| e.message.contains("exactly one")), "errors: {:?}", result.errors);
+        // `process` requires `id`, `processes` requires `label`.
+        let result = schema.execute("mutation { process { stop } }").await;
+        assert!(!result.errors.is_empty(), "errors: {:?}", result.errors);
+        let result = schema.execute("mutation { processes { stop } }").await;
+        assert!(!result.errors.is_empty(), "errors: {:?}", result.errors);
+        // `stop` is a `ProcessMutation` field - absent on the `Process` query type.
+        let result = schema.execute("{ process(id: 1) { stop } }").await;
+        assert!(!result.errors.is_empty(), "errors: {:?}", result.errors);
     }
 
     #[tokio::test]

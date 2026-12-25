@@ -7,13 +7,25 @@ use process_manager_model::ProcessInfo;
 use crate::ClientError;
 use crate::ProcessManagerClient;
 use crate::ProcessSelector;
+use crate::queries::process::query::ProcessByLabelQuery;
 use crate::queries::process::query::ProcessQuery;
+use crate::selector::LabelFilterVariables;
+use crate::selector::ProcessIdVariables;
 
 impl ProcessManagerClient {
     /// Processes matching `id` or `label` - a label can match several
-    /// processes (`process` query).
+    /// processes (`process`/`processes` queries).
     pub async fn process(&self, selector: &ProcessSelector) -> Result<Vec<ProcessInfo>, ClientError> {
-        self.call_query::<ProcessQuery, _, _>("process", selector.clone()).await
+        match selector.id {
+            Some(id) if selector.label.is_none() => {
+                let process: Option<ProcessInfo> = self.call_query::<ProcessQuery, _, _>("process", ProcessIdVariables { id }).await?;
+                Ok(process.into_iter().collect())
+            }
+            _ => {
+                self.call_query::<ProcessByLabelQuery, _, _>("processes", LabelFilterVariables { label: selector.label.clone() })
+                    .await
+            }
+        }
     }
 
     /// The single process with this id - `None` when it does not

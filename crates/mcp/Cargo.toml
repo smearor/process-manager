@@ -16,6 +16,9 @@ process-manager-model = { workspace = true, features = ["mcp"] }
 process-manager-runtime.workspace = true
 rmcp = { workspace = true }
 schemars.workspace = true
+smearor-rotation-model = { workspace = true, features = ["schemars"] }
+smearor-theme-model = { workspace = true, features = ["schemars"] }
+smearor-translucency-model = { workspace = true, features = ["schemars"] }
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }

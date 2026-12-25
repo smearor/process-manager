@@ -3,6 +3,7 @@ use serde::Serialize;
 use smearor_commons_geometry::Rotation;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
+use smearor_rotation_model::RotationProperty;
 use smearor_rotation_model::env;
 
 /// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
@@ -100,6 +101,26 @@ impl RotationConfig {
         }
         pairs
     }
+
+    /// Applies one `io.smearor.Rotation1` property to the desired
+    /// state - the typed inverse of [`Self::env_pairs`]. `rotation_arg`
+    /// is argv mechanics and has no contract property.
+    pub fn apply(&mut self, property: RotationProperty) {
+        match property {
+            RotationProperty::Rotation(degrees) => self.rotation = Some(Rotation::from_degrees(degrees)),
+            RotationProperty::Fill(fill) => self.fill = Some(fill),
+            RotationProperty::FillStrategy(strategy) => self.fill_strategy = Some(strategy),
+            RotationProperty::NaturalChildSize(natural_child_size) => self.natural_child_size = Some(natural_child_size),
+            RotationProperty::MeasureRotatedBounds(measure_rotated_bounds) => self.measure_rotated_bounds = Some(measure_rotated_bounds),
+            RotationProperty::GestureRotation(gesture_rotation) => self.gesture_rotation = Some(gesture_rotation),
+            RotationProperty::Animations(animations) => self.animations = Some(animations),
+            RotationProperty::AnimationSpeedMs(speed) => self.animation_speed_ms = Some(speed),
+            RotationProperty::AnimationOvershoot(overshoot) => self.animation_overshoot = Some(overshoot),
+            RotationProperty::AnimationZoom(zoom) => self.animation_zoom = Some(zoom),
+            RotationProperty::AnimationKind(kind) => self.animation_kind = Some(kind),
+            RotationProperty::InputRegion(input_region) => self.input_region = Some(input_region),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -156,5 +177,19 @@ mod tests {
                 ("IO_SMEAROR_ROTATION_INPUT_REGION", "false".to_string()),
             ]
         );
+    }
+
+    /// `apply` round-trips with the contract's wire codec: properties
+    /// parsed via `RotationProperty::from_wire` land in the matching
+    /// config fields.
+    #[test]
+    fn test_apply() {
+        let mut config = RotationConfig::default();
+        config.apply(RotationProperty::from_wire("Rotation", "180").expect("parses"));
+        assert_eq!(config.rotation, Some(Rotation::from_degrees(180.0)));
+        config.apply(RotationProperty::FillStrategy(FillStrategy::Clamp));
+        assert_eq!(config.fill_strategy, Some(FillStrategy::Clamp));
+        config.apply(RotationProperty::GestureRotation(true));
+        assert_eq!(config.gesture_rotation, Some(true));
     }
 }

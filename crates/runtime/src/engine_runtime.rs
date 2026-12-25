@@ -149,25 +149,73 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetRotation { id, rotation, reply } => {
-                let result = self.manager.set_rotation(id, rotation);
+            ControlCommand::SetRotationProperty { id, property, reply } => {
+                let result = self.manager.set_rotation_property(id, property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::RotationChanged {
                         data: ProcessEventData::from(&info),
-                        rotation,
+                        property,
                     });
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetRotationLabel { label, rotation, reply } => {
-                let ids = self.manager.set_rotation_label(label, rotation);
+            ControlCommand::SetRotationPropertyLabel { label, property, reply } => {
+                let ids = self.manager.set_rotation_property_label(label, property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
                         self.hub.publish_event(DomainEvent::RotationChanged {
                             data: ProcessEventData::from(&info),
-                            rotation,
+                            property: property.clone(),
+                        });
+                    }
+                }
+                let _ = reply.send(Ok(ids));
+            }
+            ControlCommand::SetStyleProperty { id, property, reply } => {
+                let result = self.manager.set_style_property(id, property.clone());
+                if result.is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::StyleChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+                let _ = reply.send(result);
+            }
+            ControlCommand::SetStylePropertyLabel { label, property, reply } => {
+                let ids = self.manager.set_style_property_label(label, property.clone());
+                for id in &ids {
+                    if let Some(info) = self.manager.get_info(*id) {
+                        self.hub.publish_event(DomainEvent::StyleChanged {
+                            data: ProcessEventData::from(&info),
+                            property: property.clone(),
+                        });
+                    }
+                }
+                let _ = reply.send(Ok(ids));
+            }
+            ControlCommand::SetSurfaceProperty { id, property, reply } => {
+                let result = self.manager.set_surface_property(id, property.clone());
+                if result.is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::SurfaceChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+                let _ = reply.send(result);
+            }
+            ControlCommand::SetSurfacePropertyLabel { label, property, reply } => {
+                let ids = self.manager.set_surface_property_label(label, property.clone());
+                for id in &ids {
+                    if let Some(info) = self.manager.get_info(*id) {
+                        self.hub.publish_event(DomainEvent::SurfaceChanged {
+                            data: ProcessEventData::from(&info),
+                            property: property.clone(),
                         });
                     }
                 }
@@ -221,7 +269,7 @@ impl EngineRuntime {
                         self.hub.publish_event(DomainEvent::Running(ProcessEventData::from(info)));
                     }
                 }
-                Some(&previous) if previous.state != info.state => {
+                Some(previous) if previous.state != info.state => {
                     let event = match info.state {
                         ProcessState::Running => Some(DomainEvent::Running(ProcessEventData::from(info))),
                         ProcessState::Restarting => Some(DomainEvent::Restarted(ProcessEventData::from(info))),
@@ -257,6 +305,8 @@ fn event_kind_name(event: &DomainEvent) -> &'static str {
         DomainEvent::Failed(_) => "failed",
         DomainEvent::SignalSent(_) => "signal-sent",
         DomainEvent::RotationChanged { .. } => "rotation-changed",
+        DomainEvent::StyleChanged { .. } => "style-changed",
+        DomainEvent::SurfaceChanged { .. } => "surface-changed",
         DomainEvent::HealthCheckFailed(_) => "health-check-failed",
     }
 }

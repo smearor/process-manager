@@ -32,3 +32,31 @@ impl ProcessSelector {
         }
     }
 }
+
+/// Variables for the `process(id)`/`process(id) { ... }` operations -
+/// the schema's `id` argument is non-null, so it takes a dedicated
+/// (non-`Option`) carrier.
+#[derive(Debug, Clone, QueryVariables)]
+#[cynic(schema_module = "process_manager_model::schema", rename_all = "camelCase")]
+pub(crate) struct ProcessIdVariables {
+    /// The process id.
+    pub id: ProcessId,
+}
+
+/// Variables for the `processes(label)`/`processes(label) { ... }`
+/// operations.
+#[derive(Debug, Clone, QueryVariables)]
+#[cynic(schema_module = "process_manager_model::schema", rename_all = "camelCase")]
+pub(crate) struct LabelVariables {
+    /// The label.
+    pub label: Label,
+}
+
+/// Variables for the `processes(label)` query - the argument is
+/// nullable there (absent = all processes).
+#[derive(Debug, Clone, QueryVariables)]
+#[cynic(schema_module = "process_manager_model::schema", rename_all = "camelCase")]
+pub(crate) struct LabelFilterVariables {
+    /// The label filter - `None` selects all processes.
+    pub label: Option<Label>,
+}

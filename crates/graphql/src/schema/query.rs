@@ -5,40 +5,31 @@ use process_manager_model::DesktopApplication;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
-use process_manager_model::Rotation;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::InterfaceAuth;
-
-use crate::GraphqlError;
 
 /// Read access to the managed process state.
 pub struct QueryRoot;
 
 #[Object]
 impl QueryRoot {
-    /// All managed processes with their current state.
-    async fn processes(&self, ctx: &Context<'_>) -> Result<Vec<ProcessInfo>> {
-        let handle = ctx.data::<EngineHandle>()?;
-        Ok(handle.snapshot().state.clone())
-    }
-
-    /// Processes matching `id` or `label` - exactly one selector is
-    /// required; a label can match several processes.
-    async fn process(&self, ctx: &Context<'_>, id: Option<ProcessId>, label: Option<Label>) -> Result<Vec<ProcessInfo>> {
+    /// All managed processes with their current state; `label` filters
+    /// to the processes registered under that label.
+    async fn processes(&self, ctx: &Context<'_>, label: Option<Label>) -> Result<Vec<ProcessInfo>> {
         let handle = ctx.data::<EngineHandle>()?;
         let processes = &handle.snapshot().state;
-        match (id, label) {
-            (Some(id), None) => Ok(processes.iter().filter(|info| info.id == id).cloned().collect()),
-            (None, Some(label)) => Ok(processes.iter().filter(|info| info.label == label).cloned().collect()),
-            _ => Err(GraphqlError::SelectorRequired.into_error()),
-        }
+        Ok(match label {
+            Some(label) => processes.iter().filter(|info| info.label == label).cloned().collect(),
+            None => processes.clone(),
+        })
     }
 
-    /// The current view orientation of process `id` - `null` when the
-    /// process has no rotation or does not exist.
-    async fn rotation(&self, ctx: &Context<'_>, id: ProcessId) -> Result<Option<Rotation>> {
+    /// The process with `id` - `null` when it does not exist. The
+    /// returned `Process` object carries typed `io.smearor.*` contract
+    /// fields (`colorScheme`, `fill`, `rotation`, ...).
+    async fn process(&self, ctx: &Context<'_>, id: ProcessId) -> Result<Option<ProcessInfo>> {
         let handle = ctx.data::<EngineHandle>()?;
-        Ok(handle.snapshot().state.iter().find(|info| info.id == id).and_then(|info| info.rotation))
+        Ok(handle.snapshot().state.iter().find(|info| info.id == id).cloned())
     }
 
     /// Commands the daemon's `security.allowed_commands` allowlist

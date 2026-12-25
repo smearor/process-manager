@@ -81,11 +81,130 @@ pub struct ProcessInfo {
 /// `config` is skipped by the `SimpleObject` derive (`Arc` and the
 /// `PathBuf`/`HashMap`-carrying `ProcessConfig` are not GraphQL types)
 /// and served by this resolver as serialized JSON instead.
+///
+/// The remaining resolvers expose the desired state of the
+/// `io.smearor.*` contracts as typed fields - `process(id) {
+/// colorScheme }` style access. Rotation1/Surface1 share the property
+/// names `Animations`/`AnimationSpeedMs`/`AnimationEasing`; the
+/// Surface1 getters carry a `surface` prefix to keep the field set
+/// collision-free.
 #[cfg(feature = "async-graphql")]
 #[async_graphql::ComplexObject]
 impl ProcessInfo {
     /// The configuration the process was spawned with, as JSON.
     async fn config(&self) -> async_graphql::Json<ProcessConfig> {
         async_graphql::Json(self.config.as_ref().clone())
+    }
+
+    /// `Fill` (Rotation1) - grow the child to fill the rotated allocation.
+    async fn fill(&self) -> Option<bool> {
+        self.config.rotation.as_ref()?.fill
+    }
+
+    /// `FillStrategy` (Rotation1) - how the child scales into the allocation.
+    async fn fill_strategy(&self) -> Option<smearor_rotation_model::FillStrategy> {
+        self.config.rotation.as_ref()?.fill_strategy
+    }
+
+    /// `NaturalChildSize` (Rotation1) - measure the child at its natural size.
+    async fn natural_child_size(&self) -> Option<bool> {
+        self.config.rotation.as_ref()?.natural_child_size
+    }
+
+    /// `MeasureRotatedBounds` (Rotation1) - report rotated bounds to the layout.
+    async fn measure_rotated_bounds(&self) -> Option<bool> {
+        self.config.rotation.as_ref()?.measure_rotated_bounds
+    }
+
+    /// `GestureRotation` (Rotation1) - touch rotation gestures enabled.
+    async fn gesture_rotation(&self) -> Option<bool> {
+        self.config.rotation.as_ref()?.gesture_rotation
+    }
+
+    /// `Animations` (Rotation1) - animate rotation transitions.
+    async fn animations(&self) -> Option<bool> {
+        self.config.rotation.as_ref()?.animations
+    }
+
+    /// `AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
+    async fn animation_speed_ms(&self) -> Option<u64> {
+        self.config.rotation.as_ref()?.animation_speed_ms
+    }
+
+    /// `AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
+    async fn animation_overshoot(&self) -> Option<f64> {
+        self.config.rotation.as_ref()?.animation_overshoot
+    }
+
+    /// `AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
+    async fn animation_zoom(&self) -> Option<f64> {
+        self.config.rotation.as_ref()?.animation_zoom
+    }
+
+    /// `AnimationKind` (Rotation1) - which transition animation runs.
+    async fn animation_kind(&self) -> Option<smearor_rotation_model::AnimationKind> {
+        self.config.rotation.as_ref()?.animation_kind
+    }
+
+    /// `InputRegion` (Rotation1) - rotate the input region along with the view.
+    async fn input_region(&self) -> Option<bool> {
+        self.config.rotation.as_ref()?.input_region
+    }
+
+    /// `ColorScheme` (Style1) - the requested color scheme.
+    async fn color_scheme(&self) -> Option<smearor_theme_model::ColorScheme> {
+        self.config.style.as_ref()?.color_scheme
+    }
+
+    /// `ThemeName` (Style1) - the requested `gtk-theme-name`.
+    async fn theme_name(&self) -> Option<String> {
+        self.config.style.as_ref()?.theme_name.clone()
+    }
+
+    /// `NamedColors` (Style1) - `name -> CSS color` overrides.
+    async fn named_colors(&self) -> Option<async_graphql::Json<smearor_theme_model::NamedColors>> {
+        self.config.style.as_ref()?.named_colors.clone().map(async_graphql::Json)
+    }
+
+    /// `BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
+    async fn background_opacity(&self) -> Option<f64> {
+        self.config.surface.as_ref()?.background_opacity
+    }
+
+    /// `BackgroundColor` (Surface1) - CSS color of the surface backdrop.
+    async fn background_color(&self) -> Option<String> {
+        self.config.surface.as_ref()?.background_color.clone()
+    }
+
+    /// `ClickThrough` (Surface1) - pass input through the surface.
+    async fn click_through(&self) -> Option<bool> {
+        self.config.surface.as_ref()?.click_through
+    }
+
+    /// `ChildBackgroundOpacity` (Surface1) - opacity of the child backdrop.
+    async fn child_background_opacity(&self) -> Option<f64> {
+        self.config.surface.as_ref()?.child_background_opacity
+    }
+
+    /// `ChildBackgroundColor` (Surface1) - CSS color of the child backdrop.
+    async fn child_background_color(&self) -> Option<String> {
+        self.config.surface.as_ref()?.child_background_color.clone()
+    }
+
+    /// `Animations` (Surface1) - animate opacity transitions (prefixed
+    /// to stay collision-free with Rotation1's `animations`).
+    async fn surface_animations(&self) -> Option<bool> {
+        self.config.surface.as_ref()?.animations
+    }
+
+    /// `AnimationSpeedMs` (Surface1) - transition duration in
+    /// milliseconds (prefixed like `surfaceAnimations`).
+    async fn surface_animation_speed_ms(&self) -> Option<u64> {
+        self.config.surface.as_ref()?.animation_speed_ms
+    }
+
+    /// `AnimationEasing` (Surface1) - the transition timing curve.
+    async fn surface_animation_easing(&self) -> Option<smearor_translucency_model::AnimationEasing> {
+        self.config.surface.as_ref()?.animation_easing
     }
 }

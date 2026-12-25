@@ -1,8 +1,11 @@
+use async_graphql::Json;
 use async_graphql::SimpleObject;
 use process_manager_model::DomainEvent;
 use process_manager_model::EventKind;
 use process_manager_model::ProcessEventData;
-use process_manager_model::Rotation;
+use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceProperty;
 
 /// A domain event on the `processEvents` subscription stream.
 ///
@@ -19,8 +22,15 @@ pub struct ProcessEvent {
     pub skipped: Option<u64>,
     /// The process context; `null` on `LAGGED`.
     pub data: Option<ProcessEventData>,
-    /// The new view orientation - set only on `ROTATION_CHANGED`.
-    pub rotation: Option<Rotation>,
+    /// The changed `io.smearor.Rotation1` property with its new value -
+    /// set only on `ROTATION_CHANGED` (usually `{"rotation": 90}`).
+    pub rotation_property: Option<Json<RotationProperty>>,
+    /// The changed `io.smearor.Style1` property with its new value -
+    /// set only on `STYLE_CHANGED`.
+    pub style_property: Option<Json<StyleProperty>>,
+    /// The changed `io.smearor.Surface1` property with its new value -
+    /// set only on `SURFACE_CHANGED`.
+    pub surface_property: Option<Json<SurfaceProperty>>,
 }
 
 impl ProcessEvent {
@@ -30,7 +40,9 @@ impl ProcessEvent {
             kind: EventKind::Lagged,
             skipped: Some(skipped),
             data: None,
-            rotation: None,
+            rotation_property: None,
+            style_property: None,
+            surface_property: None,
         }
     }
 }
@@ -41,8 +53,16 @@ impl From<&DomainEvent> for ProcessEvent {
             kind: event.kind(),
             skipped: None,
             data: Some(event.data().clone()),
-            rotation: match event {
-                DomainEvent::RotationChanged { rotation, .. } => Some(*rotation),
+            rotation_property: match event {
+                DomainEvent::RotationChanged { property, .. } => Some(Json(property.clone())),
+                _ => None,
+            },
+            style_property: match event {
+                DomainEvent::StyleChanged { property, .. } => Some(Json(property.clone())),
+                _ => None,
+            },
+            surface_property: match event {
+                DomainEvent::SurfaceChanged { property, .. } => Some(Json(property.clone())),
                 _ => None,
             },
         }

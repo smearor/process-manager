@@ -4,8 +4,10 @@ use process_manager_engine::ProcessConfig;
 use process_manager_engine::StopManyError;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
-use process_manager_model::Rotation;
 use process_manager_model::Signal;
+use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceProperty;
 
 /// Control command sent by an interface to the runtime's engine loop.
 ///
@@ -73,25 +75,69 @@ pub enum ControlCommand {
         /// Receives the signal result.
         reply: Reply<(), StopManyError>,
     },
-    /// Set the view orientation of a process - emits a
-    /// `RotationChanged` domain event on success.
-    SetRotation {
-        /// The process to rotate.
+    /// Apply one `io.smearor.Rotation1` property to a process's desired
+    /// state - emits a `RotationChanged` domain event on success.
+    /// [`RotationProperty::Rotation`] covers the `SetRotation` case.
+    SetRotationProperty {
+        /// The process to update.
         id: ProcessId,
-        /// The new rotation.
-        rotation: Rotation,
+        /// The `io.smearor.Rotation1` property with its new value.
+        property: RotationProperty,
         /// Receives the result.
         reply: Reply<()>,
     },
-    /// Set the view orientation of every process under `label` - emits
-    /// one `RotationChanged` domain event per process and replies with
-    /// the affected `ProcessId`s.
-    SetRotationLabel {
-        /// The label whose processes are rotated.
+    /// Apply one `io.smearor.Rotation1` property to the desired state
+    /// of every process under `label` - emits one `RotationChanged`
+    /// domain event per process and replies with the affected
+    /// `ProcessId`s.
+    SetRotationPropertyLabel {
+        /// The label whose processes are updated.
         label: Label,
-        /// The new rotation.
-        rotation: Rotation,
+        /// The `io.smearor.Rotation1` property with its new value.
+        property: RotationProperty,
         /// Receives the affected `ProcessId`s.
+        reply: Reply<Vec<ProcessId>>,
+    },
+    /// Apply one `io.smearor.Style1` property to a process's desired
+    /// state - emits a `StyleChanged` domain event on success.
+    SetStyleProperty {
+        /// The process to update.
+        id: ProcessId,
+        /// The `io.smearor.Style1` property with its new value.
+        property: StyleProperty,
+        /// Receives the outcome - `NotFound` when `id` is unmanaged.
+        reply: Reply<()>,
+    },
+    /// Apply one `io.smearor.Style1` property to the desired state of
+    /// every process under `label` - emits one `StyleChanged` domain
+    /// event per process.
+    SetStylePropertyLabel {
+        /// The label whose processes are updated.
+        label: Label,
+        /// The `io.smearor.Style1` property with its new value.
+        property: StyleProperty,
+        /// Receives the `ProcessId`s whose config changed.
+        reply: Reply<Vec<ProcessId>>,
+    },
+    /// Apply one `io.smearor.Surface1` property to a process's desired
+    /// state - emits a `SurfaceChanged` domain event on success.
+    SetSurfaceProperty {
+        /// The process to update.
+        id: ProcessId,
+        /// The `io.smearor.Surface1` property with its new value.
+        property: SurfaceProperty,
+        /// Receives the outcome - `NotFound` when `id` is unmanaged.
+        reply: Reply<()>,
+    },
+    /// Apply one `io.smearor.Surface1` property to the desired state
+    /// of every process under `label` - emits one `SurfaceChanged`
+    /// domain event per process.
+    SetSurfacePropertyLabel {
+        /// The label whose processes are updated.
+        label: Label,
+        /// The `io.smearor.Surface1` property with its new value.
+        property: SurfaceProperty,
+        /// Receives the `ProcessId`s whose config changed.
         reply: Reply<Vec<ProcessId>>,
     },
     /// Shut the runtime down - the loop exits and the engine drops,
@@ -149,21 +195,21 @@ impl ControlCommand {
         (Self::SendSignal { id, signal, reply }, receiver)
     }
 
-    /// Creates a [`ControlCommand::SetRotation`] command and the
+    /// Creates a [`ControlCommand::SetRotationProperty`] command and the
     /// receiving half of its reply channel.
-    pub fn set_rotation(id: ProcessId, rotation: Rotation) -> (Self, ReplyReceiver<()>) {
+    pub fn set_rotation_property(id: ProcessId, property: RotationProperty) -> (Self, ReplyReceiver<()>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetRotation { id, rotation, reply }, receiver)
+        (Self::SetRotationProperty { id, property, reply }, receiver)
     }
 
-    /// Creates a [`ControlCommand::SetRotationLabel`] command and the
-    /// receiving half of its reply channel.
-    pub fn set_rotation_label<L: Into<Label>>(label: L, rotation: Rotation) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    /// Creates a [`ControlCommand::SetRotationPropertyLabel`] command
+    /// and the receiving half of its reply channel.
+    pub fn set_rotation_property_label<L: Into<Label>>(label: L, property: RotationProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
-            Self::SetRotationLabel {
+            Self::SetRotationPropertyLabel {
                 label: label.into(),
-                rotation,
+                property,
                 reply,
             },
             receiver,
@@ -178,6 +224,48 @@ impl ControlCommand {
             Self::SendSignalLabel {
                 label: label.into(),
                 signal,
+                reply,
+            },
+            receiver,
+        )
+    }
+
+    /// Creates a [`ControlCommand::SetStyleProperty`] command and the
+    /// receiving half of its reply channel.
+    pub fn set_style_property(id: ProcessId, property: StyleProperty) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::SetStyleProperty { id, property, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::SetStylePropertyLabel`] command and
+    /// the receiving half of its reply channel.
+    pub fn set_style_property_label<L: Into<Label>>(label: L, property: StyleProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (
+            Self::SetStylePropertyLabel {
+                label: label.into(),
+                property,
+                reply,
+            },
+            receiver,
+        )
+    }
+
+    /// Creates a [`ControlCommand::SetSurfaceProperty`] command and the
+    /// receiving half of its reply channel.
+    pub fn set_surface_property(id: ProcessId, property: SurfaceProperty) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::SetSurfaceProperty { id, property, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::SetSurfacePropertyLabel`] command and
+    /// the receiving half of its reply channel.
+    pub fn set_surface_property_label<L: Into<Label>>(label: L, property: SurfaceProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (
+            Self::SetSurfacePropertyLabel {
+                label: label.into(),
+                property,
                 reply,
             },
             receiver,

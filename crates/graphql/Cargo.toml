@@ -18,6 +18,9 @@ process-manager-applications.workspace = true
 process-manager-engine.workspace = true
 process-manager-model = { workspace = true, features = ["async-graphql"] }
 process-manager-runtime.workspace = true
+smearor-rotation-model = { workspace = true }
+smearor-theme-model = { workspace = true }
+smearor-translucency-model = { workspace = true }
 serde_json.workspace = true
 smearor-commons-daemon.workspace = true
 tokio.workspace = true
