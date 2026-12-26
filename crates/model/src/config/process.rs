@@ -1,4 +1,5 @@
 use crate::config::DependencyRef;
+use crate::config::PresentationConfig;
 use crate::config::RestartPolicy;
 use crate::config::RestartTrigger;
 use crate::config::RotationConfig;
@@ -126,6 +127,16 @@ pub struct ProcessConfig {
     #[builder(default)]
     #[serde(default)]
     pub style: Option<StyleConfig>,
+
+    /// Spawn-time surface presentation - injected as
+    /// `IO_SMEAROR_PRESENTATION_*` environment variables on every
+    /// (re)start; the desired-state seed for the child's
+    /// `io.smearor.Presentation1` contract. The read-only
+    /// `IsLayer`/`Namespace` properties mirror the child's live state.
+    /// `None` (the default) injects nothing.
+    #[builder(default)]
+    #[serde(default)]
+    pub presentation: Option<PresentationConfig>,
 
     /// Supervisor strategy for this process's group.
     ///

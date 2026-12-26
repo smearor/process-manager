@@ -24,6 +24,15 @@ process-manager-model.workspace = true
 rust-embed.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+smearor-commons-layer.workspace = true
+smearor-dialog.workspace = true
+smearor-rotation-dbus.workspace = true
+smearor-rotation-popover.workspace = true
+smearor-theme.workspace = true
+smearor-theme-dbus.workspace = true
+smearor-translucency.workspace = true
+smearor-translucency-dbus.workspace = true
+smearor-wrot-rotation.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "time", "macros"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true

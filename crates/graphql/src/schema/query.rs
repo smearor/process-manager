@@ -1,15 +1,25 @@
 use async_graphql::Context;
 use async_graphql::Object;
 use async_graphql::Result;
+use process_manager_dbus::ContractStateSource;
 use process_manager_model::DesktopApplication;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::InterfaceAuth;
+use std::sync::Arc;
+use std::sync::OnceLock;
 
 /// Read access to the managed process state.
 pub struct QueryRoot;
+
+/// Live contract values from the child's own `io.smearor.*`
+/// interfaces merged over the recorded desired state - `None` on
+/// bus-less hosts where the D-Bus service never published its source.
+fn live_source<'a>(ctx: &'a Context<'a>) -> Option<&'a ContractStateSource> {
+    ctx.data::<Arc<OnceLock<ContractStateSource>>>().ok()?.get()
+}
 
 #[Object]
 impl QueryRoot {
@@ -18,18 +28,29 @@ impl QueryRoot {
     async fn processes(&self, ctx: &Context<'_>, label: Option<Label>) -> Result<Vec<ProcessInfo>> {
         let handle = ctx.data::<EngineHandle>()?;
         let processes = &handle.snapshot().state;
-        Ok(match label {
+        let mut processes: Vec<ProcessInfo> = match label {
             Some(label) => processes.iter().filter(|info| info.label == label).cloned().collect(),
             None => processes.clone(),
-        })
+        };
+        if let Some(source) = live_source(ctx) {
+            for info in &mut processes {
+                source.apply_live(info).await;
+            }
+        }
+        Ok(processes)
     }
 
     /// The process with `id` - `null` when it does not exist. The
     /// returned `Process` object carries typed `io.smearor.*` contract
-    /// fields (`colorScheme`, `fill`, `rotation`, ...).
+    /// fields (`colorScheme`, `fill`, `rotation`, ...) merged from the
+    /// child's live interfaces over the recorded desired state.
     async fn process(&self, ctx: &Context<'_>, id: ProcessId) -> Result<Option<ProcessInfo>> {
         let handle = ctx.data::<EngineHandle>()?;
-        Ok(handle.snapshot().state.iter().find(|info| info.id == id).cloned())
+        let mut info = handle.snapshot().state.iter().find(|info| info.id == id).cloned();
+        if let (Some(source), Some(info)) = (live_source(ctx), info.as_mut()) {
+            source.apply_live(info).await;
+        }
+        Ok(info)
     }
 
     /// Commands the daemon's `security.allowed_commands` allowlist

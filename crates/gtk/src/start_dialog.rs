@@ -30,6 +30,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use crate::command::UiCommand;
+use crate::contract_service::ContractService;
 use crate::i18n::language_loader;
 use crate::programs::KnownProgram;
 use crate::programs::merge_allowed_commands;
@@ -37,8 +38,9 @@ use crate::programs::scan_desktop_entries;
 
 /// Opens the modal start dialog on `parent` - rescanning the desktop
 /// entries on every open so newly installed applications show up.
-/// `allowed` is the daemon's `allowed_commands` allowlist.
-pub fn open(parent: &impl IsA<Widget>, allowed: Vec<String>, commands: Sender<UiCommand>) {
+/// `allowed` is the daemon's `allowed_commands` allowlist; `contract`
+/// mirrors the window's rotation into the dialog when set.
+pub fn open(parent: &impl IsA<Widget>, allowed: Vec<String>, commands: Sender<UiCommand>, contract: Option<&ContractService>) {
     let loader = language_loader();
     let mut entries = scan_desktop_entries();
     merge_allowed_commands(&mut entries, &allowed);
@@ -174,6 +176,9 @@ pub fn open(parent: &impl IsA<Widget>, allowed: Vec<String>, commands: Sender<Ui
     content.append(&buttons);
     toolbar.set_content(Some(&content));
     dialog.set_child(Some(&toolbar));
+    if let Some(contract) = contract {
+        contract.wrap_dialog(&dialog);
+    }
     dialog.present(Some(parent));
 }
 
@@ -230,11 +235,11 @@ fn read_command(label: &EntryRow, command: &EntryRow, args: &EntryRow, env: &Ent
         .collect();
     Some(UiCommand::Start {
         label: Label::from(label),
-        input: StartProcessArgs {
+        input: std::boxed::Box::new(StartProcessArgs {
             command: command_text,
             args: (!args_text.trim().is_empty()).then(|| args_text.split_whitespace().map(str::to_string).collect()),
             env: (!env.is_empty()).then_some(env),
             ..Default::default()
-        },
+        }),
     })
 }

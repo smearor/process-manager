@@ -11,6 +11,7 @@ use crate::server::ProcessManagerMcp;
 use crate::server::helpers::json_pretty;
 use crate::tool_args::LabelArgs;
 use crate::tool_args::ProcessIdArgs;
+use crate::tool_args::ReportPresentationArgs;
 use crate::tool_args::ReportRotationArgs;
 use crate::tool_args::ReportStyleArgs;
 use crate::tool_args::ReportSurfaceArgs;
@@ -24,11 +25,14 @@ use crate::tool_args::SetBackgroundArgs;
 use crate::tool_args::SetChildBackgroundArgs;
 use crate::tool_args::SetClickThroughArgs;
 use crate::tool_args::SetColorSchemeArgs;
+use crate::tool_args::SetExclusiveZoneArgs;
 use crate::tool_args::SetFillArgs;
 use crate::tool_args::SetFillStrategyArgs;
 use crate::tool_args::SetGestureRotationArgs;
 use crate::tool_args::SetInputRegionArgs;
+use crate::tool_args::SetLayerArgs;
 use crate::tool_args::SetMeasureRotatedBoundsArgs;
+use crate::tool_args::SetModeArgs;
 use crate::tool_args::SetNamedColorsArgs;
 use crate::tool_args::SetNaturalChildSizeArgs;
 use crate::tool_args::SetRotationArgs;
@@ -49,6 +53,7 @@ use rmcp::model::CallToolResult;
 use rmcp::model::ContentBlock;
 use rmcp::tool;
 use rmcp::tool_router;
+use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
 use smearor_translucency_model::SurfaceProperty;
@@ -553,6 +558,67 @@ impl ProcessManagerMcp {
         }
         Ok(CallToolResult::success(vec![ContentBlock::text(format!(
             "{} surface properties reported",
+            args.properties.len()
+        ))]))
+    }
+
+    /// `io.smearor.Presentation1::SetMode` - the desired surface mode.
+    #[tool(description = "Set the surface mode (windowed/fullscreen/layer) of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_mode(&self, Parameters(args): Parameters<SetModeArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::Mode(args.mode)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation mode",
+        )
+        .await
+    }
+
+    /// `io.smearor.Presentation1::SetLayer` - the layer-shell level.
+    #[tool(description = "Set the layer-shell level of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_layer(&self, Parameters(args): Parameters<SetLayerArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::Layer(args.layer)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation layer",
+        )
+        .await
+    }
+
+    /// `io.smearor.Presentation1::SetExclusiveZone` - reserved edge
+    /// pixels.
+    #[tool(description = "Set the exclusive zone of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_exclusive_zone(&self, Parameters(args): Parameters<SetExclusiveZoneArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::ExclusiveZone(args.exclusive_zone)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation exclusive zone",
+        )
+        .await
+    }
+
+    /// A process reports its own `io.smearor.Presentation1` properties -
+    /// read-only `IsLayer`/`Namespace` refresh the mirrored live state
+    /// only; the writable properties carry into the next incarnation.
+    #[tool(description = "Report a process's own io.smearor.Presentation1 properties (actual state, e.g. the live surface kind).")]
+    async fn report_presentation(&self, Parameters(args): Parameters<ReportPresentationArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        for property in &args.properties {
+            let (command, reply) = ControlCommand::set_presentation_property(args.id, property.clone());
+            if let Err(error) = self.dispatch(command, reply).await? {
+                return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
+            }
+        }
+        Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+            "{} presentation properties reported",
             args.properties.len()
         ))]))
     }

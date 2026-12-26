@@ -4,11 +4,13 @@
 
 mod app;
 mod command;
+mod contract_service;
 mod format;
 mod i18n;
 mod programs;
 mod row;
 mod runtime;
+mod sidebar;
 mod start_dialog;
 mod ui_msg;
 

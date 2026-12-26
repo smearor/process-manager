@@ -26,10 +26,20 @@ process-manager-runtime = { path = "crates/runtime" }
 process-manager-socket = { path = "crates/socket" }
 smearor-commons-daemon = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-geometry = { git = "https://github.com/smearor/smearor-commons.git" }
+smearor-commons-layer = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-xdg = { git = "https://github.com/smearor/smearor-commons.git" }
+smearor-dialog = { path = "../smearor-dialog" }
+smearor-presentation-model = { path = "../smearor-presentation/crates/model" }
+smearor-rotation-dbus = { path = "../smearor-wrot-rotation/crates/dbus" }
 smearor-rotation-model = { path = "../smearor-wrot-rotation/crates/model" }
+smearor-rotation-popover = { path = "../smearor-wrot-rotation/crates/popover", features = ["adwaita"] }
+smearor-theme = { path = "../smearor-theme/crates/theme", features = ["adwaita"] }
+smearor-theme-dbus = { path = "../smearor-theme/crates/dbus" }
 smearor-theme-model = { path = "../smearor-theme/crates/model" }
+smearor-translucency = { path = "../smearor-translucency/crates/translucency" }
+smearor-translucency-dbus = { path = "../smearor-translucency/crates/dbus" }
 smearor-translucency-model = { path = "../smearor-translucency/crates/model" }
+smearor-wrot-rotation = { path = "../smearor-wrot-rotation/crates/rotation", default-features = false }
 async-channel = "2"
 async-graphql = "7"
 async-graphql-axum = "7"

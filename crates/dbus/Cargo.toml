@@ -16,6 +16,9 @@ process-manager-applications.workspace = true
 process-manager-model = { workspace = true, features = ["zbus"] }
 process-manager-runtime.workspace = true
 serde_json.workspace = true
+smearor-commons-geometry.workspace = true
+smearor-commons-layer.workspace = true
+smearor-presentation-model.workspace = true
 smearor-rotation-model.workspace = true
 smearor-theme-model.workspace = true
 smearor-translucency-model.workspace = true

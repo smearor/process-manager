@@ -207,4 +207,31 @@ impl ProcessInfo {
     async fn surface_animation_easing(&self) -> Option<smearor_translucency_model::AnimationEasing> {
         self.config.surface.as_ref()?.animation_easing
     }
+
+    /// `Mode` (Presentation1) - the desired surface mode (prefixed:
+    /// `mode`/`layer` are too generic for the flat field set).
+    async fn presentation_mode(&self) -> Option<smearor_commons_layer::DisplayMode> {
+        self.config.presentation.as_ref()?.mode
+    }
+
+    /// `Layer` (Presentation1) - the desired layer-shell level.
+    async fn presentation_layer(&self) -> Option<smearor_commons_layer::SmearorLayer> {
+        self.config.presentation.as_ref()?.layer
+    }
+
+    /// `ExclusiveZone` (Presentation1) - pixels reserved along the
+    /// surface edges; `-2` asks for the automatic zone.
+    async fn presentation_exclusive_zone(&self) -> Option<i32> {
+        self.config.presentation.as_ref()?.exclusive_zone
+    }
+
+    /// `IsLayer` (Presentation1) - the live surface is a layer surface.
+    async fn presentation_is_layer(&self) -> Option<bool> {
+        self.config.presentation.as_ref()?.is_layer
+    }
+
+    /// `Namespace` (Presentation1) - the layer-shell namespace.
+    async fn presentation_namespace(&self) -> Option<String> {
+        self.config.presentation.as_ref()?.namespace.clone()
+    }
 }

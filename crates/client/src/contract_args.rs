@@ -9,6 +9,8 @@
 
 use process_manager_model::Rotation;
 use serde::Serializer;
+use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::SmearorLayer;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_theme_model::ColorScheme;
@@ -69,6 +71,41 @@ macro_rules! contract_arg_enum {
     };
 }
 
+/// Binds a local newtype to a schema enum whose items keep the model's
+/// lowercase wire spelling (`windowed`, `top`, ...) - the
+/// `smearor-commons-layer` enums rename their GraphQL items to
+/// `lowercase`, so serde passes the inner value through verbatim.
+macro_rules! contract_arg_enum_lowercase {
+    ($type:ident($inner:ty) => $marker:ident, $name:literal, $doc:literal) => {
+        #[doc = $doc]
+        #[derive(Debug, Clone, serde::Serialize)]
+        #[serde(transparent)]
+        pub struct $type(pub $inner);
+
+        impl From<$inner> for $type {
+            fn from(value: $inner) -> Self {
+                Self(value)
+            }
+        }
+
+        impl<'de> serde::Deserialize<'de> for $type {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                Ok(Self(<$inner>::deserialize(deserializer)?))
+            }
+        }
+
+        impl cynic::Enum for $type {
+            type SchemaType = process_manager_model::schema::$marker;
+        }
+
+        cynic::impl_coercions!($type, process_manager_model::schema::$marker);
+
+        impl process_manager_model::schema::variable::Variable for $type {
+            const TYPE: cynic::variables::VariableType = cynic::variables::VariableType::Named($name);
+        }
+    };
+}
+
 /// Binds a local newtype to a schema scalar - serde passes the inner
 /// shape through verbatim (`{"QuarterTurn": "Deg90"}`, `{"accent": "#…"}`).
 macro_rules! contract_arg_scalar {
@@ -93,12 +130,16 @@ contract_arg_enum!(FillStrategyArgument(FillStrategy) => FillStrategy, "FillStra
 contract_arg_enum!(AnimationKindArgument(AnimationKind) => AnimationKind, "AnimationKind", "`kind` argument - the `AnimationKind` enum.");
 contract_arg_enum!(AnimationEasingArgument(AnimationEasing) => AnimationEasing, "AnimationEasing", "`easing` argument - the `AnimationEasing` enum.");
 contract_arg_enum!(ColorSchemeArgument(ColorScheme) => ColorScheme, "ColorScheme", "`scheme` argument - the `ColorScheme` enum.");
+contract_arg_enum_lowercase!(DisplayModeArgument(DisplayMode) => DisplayMode, "DisplayMode", "`mode` argument - the `DisplayMode` enum.");
+contract_arg_enum_lowercase!(SmearorLayerArgument(SmearorLayer) => SmearorLayer, "SmearorLayer", "`layer` argument - the `SmearorLayer` enum.");
 contract_arg_scalar!(NamedColorsArgument(NamedColors) => JSON, "`colors` argument - the `NamedColors` map as `JSON`.");
 
 #[cfg(test)]
 mod tests {
     use super::ColorSchemeArgument;
+    use super::DisplayModeArgument;
     use super::FillStrategyArgument;
+    use smearor_commons_layer::DisplayMode;
     use smearor_rotation_model::FillStrategy;
     use smearor_theme_model::ColorScheme;
 
@@ -109,5 +150,13 @@ mod tests {
         assert_eq!(scheme, "FORCE_DARK");
         let strategy = serde_json::to_value(FillStrategyArgument(FillStrategy::Cover)).expect("serialize");
         assert_eq!(strategy, "COVER");
+    }
+
+    /// The commons-layer enums keep their lowercase wire spelling on
+    /// the schema.
+    #[test]
+    fn enum_args_serialize_lowercase() {
+        let mode = serde_json::to_value(DisplayModeArgument(DisplayMode::Fullscreen)).expect("serialize");
+        assert_eq!(mode, "fullscreen");
     }
 }

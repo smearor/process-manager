@@ -11,9 +11,9 @@ rust-version.workspace = true
 
 [features]
 default = []
-async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql", "smearor-rotation-model/async-graphql", "smearor-theme-model/async-graphql", "smearor-translucency-model/async-graphql"]
+async-graphql = ["dep:async-graphql", "smearor-commons-geometry/async-graphql", "smearor-commons-layer/async-graphql", "smearor-rotation-model/async-graphql", "smearor-theme-model/async-graphql", "smearor-translucency-model/async-graphql"]
 cynic = ["dep:cynic"]
-mcp = ["dep:schemars", "smearor-commons-geometry/schemars", "smearor-rotation-model/schemars", "smearor-theme-model/schemars", "smearor-translucency-model/schemars"]
+mcp = ["dep:schemars", "smearor-commons-geometry/schemars", "smearor-commons-layer/schemars", "smearor-presentation-model/schemars", "smearor-rotation-model/schemars", "smearor-theme-model/schemars", "smearor-translucency-model/schemars"]
 zbus = ["dep:zbus", "zbus/proxy"]
 
 [dependencies]
@@ -22,6 +22,8 @@ cynic = { workspace = true, optional = true }
 nix = { workspace = true }
 process-manager-socket = { workspace = true }
 smearor-commons-geometry = { workspace = true }
+smearor-commons-layer = { workspace = true }
+smearor-presentation-model = { workspace = true }
 smearor-rotation-model = { workspace = true }
 smearor-theme-model = { workspace = true }
 smearor-translucency-model = { workspace = true }

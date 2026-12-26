@@ -53,6 +53,7 @@ pub use config::ClientConfig;
 pub use endpoint::Endpoint;
 pub use error::ClientError;
 pub use event::ProcessEvent;
+pub use mutations::presentation::PresentationReportInput;
 pub use mutations::rotation::RotationReportInput;
 pub use mutations::style::StyleReportInput;
 pub use mutations::surface::SurfaceReportInput;
@@ -63,6 +64,7 @@ pub use process_manager_model as model;
 pub use selector::ProcessSelector;
 /// The `io.smearor.Rotation1` contract types (`RotationProperty`,
 /// `FillStrategy`, `AnimationKind`, ...) consumed by the setters.
+pub use smearor_presentation_model as presentation_model;
 pub use smearor_rotation_model as rotation_model;
 /// The `io.smearor.Style1` contract types (`StyleProperty`,
 /// `ColorScheme`, `NamedColors`).

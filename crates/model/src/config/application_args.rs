@@ -4,6 +4,7 @@
 
 use crate::CommandWrapper;
 use crate::Namespace;
+use crate::PresentationConfig;
 use crate::RotationConfig;
 use crate::StartProcessArgs;
 use crate::StdioConfig;
@@ -75,6 +76,11 @@ pub struct StartApplicationArgs {
     /// environment variables; the desired-state seed for the child's
     /// `io.smearor.Style1` contract.
     pub style: Option<StyleConfig>,
+    /// Spawn-time surface presentation - injected as
+    /// `IO_SMEAROR_PRESENTATION_*` environment variables; the
+    /// desired-state seed for the child's `io.smearor.Presentation1`
+    /// contract.
+    pub presentation: Option<PresentationConfig>,
 }
 
 impl StartApplicationArgs {
@@ -127,6 +133,7 @@ impl StartApplicationArgs {
             rotation,
             surface: self.surface,
             style: self.style,
+            presentation: self.presentation,
         }
     }
 }

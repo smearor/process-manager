@@ -117,12 +117,17 @@ async fn main() -> miette::Result<()> {
         // Like D-Bus/MCP below: a failed serve (e.g. address in use) is
         // logged, not propagated - the daemon keeps running with its
         // remaining interfaces.
+        // Shared between the D-Bus service (fills it once its session
+        // connection exists) and GraphQL (resolvers merge live
+        // `GetAll` results into `config`); stays empty headless.
+        let contract_state = std::sync::Arc::new(std::sync::OnceLock::new());
         let graphql_addr = config.interfaces.graphql_listen;
         let graphql_handle = handle.clone();
         let graphql_auth = interface_auth.clone();
         let graphql_shutdown = remote_shutdown.clone();
+        let graphql_contract_state = contract_state.clone();
         tokio::spawn(async move {
-            if let Err(error) = serve(graphql_handle, graphql_addr, graphql_auth, graphql_shutdown).await {
+            if let Err(error) = serve(graphql_handle, graphql_addr, graphql_auth, graphql_shutdown, graphql_contract_state).await {
                 warn!(%error, "GraphQL server failed");
             }
         });
@@ -133,7 +138,7 @@ async fn main() -> miette::Result<()> {
         let dbus_shutdown = remote_shutdown.clone();
         let bus_name = cli.dbus.clone().unwrap_or_else(|| process_manager_dbus::BUS_NAME.to_string());
         tokio::spawn(async move {
-            if let Err(error) = process_manager_dbus::serve(dbus_handle, &bus_name, dbus_shutdown).await {
+            if let Err(error) = process_manager_dbus::serve(dbus_handle, &bus_name, dbus_shutdown, contract_state).await {
                 warn!(%error, "D-Bus service failed");
             }
         });

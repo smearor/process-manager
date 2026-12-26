@@ -11,6 +11,7 @@ use crate::reaper::ReaperHandle;
 use crate::reaper::reaper_loop;
 use dashmap::DashMap;
 use process_manager_model::Label;
+use process_manager_model::PresentationConfig;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessConfigError;
 use process_manager_model::ProcessExitEvent;
@@ -24,6 +25,7 @@ use process_manager_model::SpawnedAt;
 use process_manager_model::StdioConfig;
 use process_manager_model::StyleConfig;
 use process_manager_model::SurfaceConfig;
+use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
 use smearor_translucency_model::SurfaceProperty;
@@ -260,6 +262,11 @@ impl ProcessManager {
         }
         if let Some(style) = &config.style {
             for (name, value) in style.env_pairs() {
+                command.env(name, value);
+            }
+        }
+        if let Some(presentation) = &config.presentation {
+            for (name, value) in presentation.env_pairs() {
                 command.env(name, value);
             }
         }
@@ -548,6 +555,42 @@ impl ProcessManager {
         }
         debug!(
             "Set Surface1.{} of {} process(es) under label '{}' to '{}'",
+            property.dbus_name(),
+            updated.len(),
+            label,
+            property
+        );
+        updated
+    }
+
+    /// Applies `property` to the desired [`crate::ProcessConfig::presentation`]
+    /// of process `id`. Same semantics as
+    /// [`Self::set_surface_property`].
+    pub fn set_presentation_property(&self, id: ProcessId, property: PresentationProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        let mut config = (*process.config).clone();
+        debug!("Set Presentation1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
+        config.presentation.get_or_insert_with(PresentationConfig::default).apply(property);
+        process.config = Arc::new(config);
+        Ok(())
+    }
+
+    /// Applies `property` to the desired `PresentationConfig` of every
+    /// process under `label`. Returns the `ProcessId`s the property
+    /// merged into.
+    pub fn set_presentation_property_label<L: Into<Label>>(&self, label: L, property: PresentationProperty) -> Vec<ProcessId> {
+        let label = label.into();
+        let mut updated = Vec::new();
+        for mut entry in self.processes.iter_mut() {
+            if entry.label == label {
+                let mut config = (*entry.config).clone();
+                config.presentation.get_or_insert_with(PresentationConfig::default).apply(property.clone());
+                entry.config = Arc::new(config);
+                updated.push(entry.id);
+            }
+        }
+        debug!(
+            "Set Presentation1.{} of {} process(es) under label '{}' to '{}'",
             property.dbus_name(),
             updated.len(),
             label,

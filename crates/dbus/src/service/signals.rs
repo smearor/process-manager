@@ -5,6 +5,7 @@ use process_manager_model::DomainEvent;
 use tracing::warn;
 use zbus::object_server::SignalEmitter;
 
+use crate::service::PresentationService;
 use crate::service::ProcessManagerService;
 use crate::service::RotationService;
 use crate::service::StyleService;
@@ -30,6 +31,9 @@ pub(crate) async fn emit_signal(emitter: &SignalEmitter<'_>, event: &DomainEvent
         DomainEvent::StyleChanged { data, property } => StyleService::process_style_changed(emitter, data, property.dbus_name(), &property.to_string()).await,
         DomainEvent::SurfaceChanged { data, property } => {
             SurfaceService::process_surface_changed(emitter, data, property.dbus_name(), &property.to_string()).await
+        }
+        DomainEvent::PresentationChanged { data, property } => {
+            PresentationService::process_presentation_changed(emitter, data, property.dbus_name(), &property.to_string()).await
         }
         DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
     };

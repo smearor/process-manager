@@ -30,6 +30,7 @@ pub use config::CommandWrapper;
 pub use config::DependencyRef;
 pub use config::Label;
 pub use config::Namespace;
+pub use config::PresentationConfig;
 pub use config::ProcessConfig;
 pub use config::ProcessConfigError;
 pub use config::RestartPolicy;

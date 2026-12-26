@@ -24,11 +24,15 @@ pub enum SmearorInterface {
     /// `io.smearor.Style1` - color scheme, theme name and named colors
     /// served by smearor-theme.
     Style,
+
+    /// `io.smearor.Presentation1` - surface mode, layer level and
+    /// exclusive zone served by smearor-presentation.
+    Presentation,
 }
 
 impl SmearorInterface {
     /// Every contract the discovery probe knows about, in stable order.
-    pub const ALL: [Self; 3] = [Self::Rotation, Self::Surface, Self::Style];
+    pub const ALL: [Self; 4] = [Self::Rotation, Self::Surface, Self::Style, Self::Presentation];
 
     /// The interface name as it appears in D-Bus introspection XML.
     pub fn dbus_name(self) -> &'static str {
@@ -36,6 +40,7 @@ impl SmearorInterface {
             Self::Rotation => "io.smearor.Rotation1",
             Self::Surface => "io.smearor.Surface1",
             Self::Style => "io.smearor.Style1",
+            Self::Presentation => "io.smearor.Presentation1",
         }
     }
 
@@ -46,6 +51,7 @@ impl SmearorInterface {
             Self::Rotation => "/io/smearor/Rotation",
             Self::Surface => "/io/smearor/Surface",
             Self::Style => "/io/smearor/Style",
+            Self::Presentation => "/io/smearor/Presentation",
         }
     }
 }
@@ -68,5 +74,6 @@ mod tests {
         assert_eq!(serde_json::to_string(&SmearorInterface::Rotation).unwrap_or_default(), "\"rotation\"");
         assert_eq!(serde_json::to_string(&SmearorInterface::Surface).unwrap_or_default(), "\"surface\"");
         assert_eq!(serde_json::to_string(&SmearorInterface::Style).unwrap_or_default(), "\"style\"");
+        assert_eq!(serde_json::to_string(&SmearorInterface::Presentation).unwrap_or_default(), "\"presentation\"");
     }
 }

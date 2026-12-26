@@ -1,4 +1,5 @@
 use crate::Namespace;
+use crate::PresentationConfig;
 use crate::ProcessConfig;
 use crate::RotationConfig;
 use crate::StdioConfig;
@@ -68,6 +69,11 @@ pub struct StartProcessArgs {
     /// environment variables; the desired-state seed for the child's
     /// `io.smearor.Style1` contract.
     pub style: Option<StyleConfig>,
+    /// Spawn-time surface presentation - injected as
+    /// `IO_SMEAROR_PRESENTATION_*` environment variables; the
+    /// desired-state seed for the child's `io.smearor.Presentation1`
+    /// contract.
+    pub presentation: Option<PresentationConfig>,
 }
 
 impl From<StartProcessArgs> for ProcessConfig {
@@ -119,6 +125,9 @@ impl From<StartProcessArgs> for ProcessConfig {
         }
         if let Some(style) = args.style {
             config.style = Some(style);
+        }
+        if let Some(presentation) = args.presentation {
+            config.presentation = Some(presentation);
         }
         config
     }

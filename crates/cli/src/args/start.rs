@@ -108,6 +108,7 @@ impl StartArgs {
             }),
             surface: None,
             style: None,
+            presentation: None,
         }
     }
 }

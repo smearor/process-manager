@@ -1,11 +1,14 @@
 use crate::discovery::ChildServices;
 use crate::discovery::ServiceMap;
+use crate::listen::listen;
 use futures_lite::StreamExt;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::SmearorInterface;
 use process_manager_runtime::EngineHandle;
+use std::collections::HashMap;
 use std::time::Duration;
+use tokio::task::JoinHandle;
 use tracing::debug;
 use tracing::warn;
 use zbus::Connection;
@@ -31,17 +34,27 @@ pub struct Discovery {
     handle: EngineHandle,
     /// The map this task maintains; cloned into the service for reads.
     map: ServiceMap,
+    /// `PropertiesChanged` listener tasks per process, aborted when
+    /// the endpoint re-scans, loses its name or stops serving smearor
+    /// contracts - each listener feeds child-side writes back into
+    /// the engine's desired state.
+    watchers: HashMap<ProcessId, Vec<JoinHandle<()>>>,
 }
 
 impl Discovery {
     /// Creates the task bound to an existing connection; [`run`](Self::run) drives it.
     pub fn new(connection: Connection, handle: EngineHandle, map: ServiceMap) -> Self {
-        Self { connection, handle, map }
+        Self {
+            connection,
+            handle,
+            map,
+            watchers: HashMap::new(),
+        }
     }
 
     /// Seeds the map from `ListNames`, then follows `NameOwnerChanged`
     /// until the signal stream ends (connection closed or match removed).
-    pub async fn run(self) {
+    pub async fn run(mut self) {
         let dbus = match DBusProxy::new(&self.connection).await {
             Ok(proxy) => proxy,
             Err(error) => {
@@ -69,6 +82,7 @@ impl Discovery {
                 continue;
             };
             if args.new_owner.is_none() {
+                self.unwatch_bus_name(args.name.as_str());
                 self.map.remove_bus_name(args.name.as_str());
             } else {
                 self.rescan(&dbus, args.name).await;
@@ -80,7 +94,7 @@ impl Discovery {
     /// Re-evaluates one bus name: records the smearor contracts its
     /// owner serves when the owner is a managed process, clears the
     /// process's entry otherwise.
-    async fn rescan(&self, dbus: &DBusProxy<'_>, name: BusName<'_>) {
+    async fn rescan(&mut self, dbus: &DBusProxy<'_>, name: BusName<'_>) {
         let BusName::WellKnown(well_known) = name.clone() else {
             return;
         };
@@ -88,8 +102,10 @@ impl Discovery {
             return;
         };
         let Some(id) = resolve_process_id(&self.handle.snapshot().state, pid) else {
+            self.unwatch_bus_name(well_known.as_str());
             return;
         };
+        self.unwatch(id);
         let interfaces = self.probe_settling(&well_known).await;
         if interfaces.is_empty() {
             debug!(%id, bus_name = %well_known, "no smearor services found");
@@ -101,9 +117,40 @@ impl Discovery {
             id,
             ChildServices {
                 bus_name: well_known.to_owned().into(),
-                interfaces,
+                interfaces: interfaces.clone(),
             },
         );
+        let watchers = interfaces
+            .iter()
+            .map(|interface| {
+                let connection = self.connection.clone();
+                let handle = self.handle.clone();
+                let bus_name = well_known.to_owned();
+                let interface = *interface;
+                tokio::spawn(async move { listen(&connection, &handle, id, &bus_name, interface).await })
+            })
+            .collect();
+        self.watchers.insert(id, watchers);
+    }
+
+    /// Aborts every `PropertiesChanged` listener of `id`.
+    fn unwatch(&mut self, id: ProcessId) {
+        if let Some(watchers) = self.watchers.remove(&id) {
+            for watcher in watchers {
+                watcher.abort();
+            }
+        }
+    }
+
+    /// Aborts the listeners of whichever process currently owns
+    /// `bus_name` in the map.
+    fn unwatch_bus_name(&mut self, bus_name: &str) {
+        let ids: Vec<ProcessId> = self.watchers.keys().copied().collect();
+        for id in ids {
+            if self.map.get(id).is_some_and(|services| services.bus_name.as_str() == bus_name) {
+                self.unwatch(id);
+            }
+        }
     }
 
     /// Retries the introspection probe while the child is still

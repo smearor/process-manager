@@ -2,6 +2,7 @@
 //! from these.
 
 mod label_args;
+mod presentation_args;
 mod process_id_args;
 mod rotation_args;
 mod send_signal_args;
@@ -11,6 +12,10 @@ mod style_args;
 mod surface_args;
 
 pub use label_args::LabelArgs;
+pub use presentation_args::ReportPresentationArgs;
+pub use presentation_args::SetExclusiveZoneArgs;
+pub use presentation_args::SetLayerArgs;
+pub use presentation_args::SetModeArgs;
 pub use process_id_args::ProcessIdArgs;
 pub use rotation_args::ReportRotationArgs;
 pub use rotation_args::SetAnimationKindArgs;

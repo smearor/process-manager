@@ -16,6 +16,9 @@ use process_manager_model::Rotation;
 use process_manager_model::Signal;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::ReplyReceiver;
+use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::SmearorLayer;
+use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationProperty;
@@ -27,6 +30,7 @@ use smearor_translucency_model::SurfaceProperty;
 
 use crate::GraphqlError;
 use crate::InterfaceAuth;
+use crate::schema::input::PresentationReportInput;
 use crate::schema::input::RotationReportInput;
 use crate::schema::input::StyleReportInput;
 use crate::schema::input::SurfaceReportInput;
@@ -255,6 +259,36 @@ impl ProcessMutation {
     async fn report_surface(&self, ctx: &Context<'_>, properties: SurfaceReportInput) -> Result<bool> {
         for property in properties.into_properties() {
             let (command, reply) = ControlCommand::set_surface_property(self.id, property);
+            self.set(ctx, command, reply).await?;
+        }
+        Ok(true)
+    }
+
+    /// `Mode` (Presentation1) - the desired surface mode.
+    async fn set_mode(&self, ctx: &Context<'_>, mode: DisplayMode) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Mode(mode));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `Layer` (Presentation1) - the desired layer-shell level.
+    async fn set_layer(&self, ctx: &Context<'_>, layer: SmearorLayer) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Layer(layer));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `ExclusiveZone` (Presentation1) - pixels reserved along the
+    /// surface edges; `-2` asks for the automatic zone.
+    async fn set_exclusive_zone(&self, ctx: &Context<'_>, exclusive_zone: i32) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::ExclusiveZone(exclusive_zone));
+        self.set(ctx, command, reply).await
+    }
+
+    /// The process reports its own `io.smearor.Presentation1`
+    /// properties (`isLayer`/`namespace` refresh the mirrored live
+    /// state only).
+    async fn report_presentation(&self, ctx: &Context<'_>, properties: PresentationReportInput) -> Result<bool> {
+        for property in properties.into_properties() {
+            let (command, reply) = ControlCommand::set_presentation_property(self.id, property);
             self.set(ctx, command, reply).await?;
         }
         Ok(true)

@@ -32,6 +32,9 @@ pub enum EventKind {
     /// An `io.smearor.Surface1` property changed via a `Set*`/
     /// `ReportSurface` command.
     SurfaceChanged,
+    /// An `io.smearor.Presentation1` property changed via a `Set*`/
+    /// `ReportPresentation` command.
+    PresentationChanged,
     /// A health check reported a process as failed.
     HealthCheckFailed,
     /// Synthetic kind emitted by interfaces when the broadcast stream

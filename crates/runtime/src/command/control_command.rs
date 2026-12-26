@@ -5,6 +5,7 @@ use process_manager_engine::StopManyError;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::Signal;
+use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
 use smearor_translucency_model::SurfaceProperty;
@@ -140,6 +141,28 @@ pub enum ControlCommand {
         /// Receives the `ProcessId`s whose config changed.
         reply: Reply<Vec<ProcessId>>,
     },
+    /// Apply one `io.smearor.Presentation1` property to a process's
+    /// desired state - emits a `PresentationChanged` domain event on
+    /// success.
+    SetPresentationProperty {
+        /// The process to update.
+        id: ProcessId,
+        /// The `io.smearor.Presentation1` property with its new value.
+        property: PresentationProperty,
+        /// Receives the outcome - `NotFound` when `id` is unmanaged.
+        reply: Reply<()>,
+    },
+    /// Apply one `io.smearor.Presentation1` property to the desired
+    /// state of every process under `label` - emits one
+    /// `PresentationChanged` domain event per process.
+    SetPresentationPropertyLabel {
+        /// The label whose processes are updated.
+        label: Label,
+        /// The `io.smearor.Presentation1` property with its new value.
+        property: PresentationProperty,
+        /// Receives the `ProcessId`s whose config changed.
+        reply: Reply<Vec<ProcessId>>,
+    },
     /// Shut the runtime down - the loop exits and the engine drops,
     /// terminating processes marked `terminate_on_exit`.
     Shutdown,
@@ -264,6 +287,27 @@ impl ControlCommand {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetSurfacePropertyLabel {
+                label: label.into(),
+                property,
+                reply,
+            },
+            receiver,
+        )
+    }
+
+    /// Creates a [`ControlCommand::SetPresentationProperty`] command and
+    /// the receiving half of its reply channel.
+    pub fn set_presentation_property(id: ProcessId, property: PresentationProperty) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::SetPresentationProperty { id, property, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::SetPresentationPropertyLabel`]
+    /// command and the receiving half of its reply channel.
+    pub fn set_presentation_property_label<L: Into<Label>>(label: L, property: PresentationProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (
+            Self::SetPresentationPropertyLabel {
                 label: label.into(),
                 property,
                 reply,

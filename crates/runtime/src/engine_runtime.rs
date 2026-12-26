@@ -221,6 +221,30 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(Ok(ids));
             }
+            ControlCommand::SetPresentationProperty { id, property, reply } => {
+                let result = self.manager.set_presentation_property(id, property.clone());
+                if result.is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::PresentationChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+                let _ = reply.send(result);
+            }
+            ControlCommand::SetPresentationPropertyLabel { label, property, reply } => {
+                let ids = self.manager.set_presentation_property_label(label, property.clone());
+                for id in &ids {
+                    if let Some(info) = self.manager.get_info(*id) {
+                        self.hub.publish_event(DomainEvent::PresentationChanged {
+                            data: ProcessEventData::from(&info),
+                            property: property.clone(),
+                        });
+                    }
+                }
+                let _ = reply.send(Ok(ids));
+            }
             ControlCommand::Shutdown => {
                 self.shutdown = true;
             }
@@ -307,6 +331,7 @@ fn event_kind_name(event: &DomainEvent) -> &'static str {
         DomainEvent::RotationChanged { .. } => "rotation-changed",
         DomainEvent::StyleChanged { .. } => "style-changed",
         DomainEvent::SurfaceChanged { .. } => "surface-changed",
+        DomainEvent::PresentationChanged { .. } => "presentation-changed",
         DomainEvent::HealthCheckFailed(_) => "health-check-failed",
     }
 }

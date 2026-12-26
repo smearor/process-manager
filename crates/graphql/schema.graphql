@@ -142,6 +142,13 @@ input ApplicationConfigInput {
 	desired-state seed for the child's `io.smearor.Style1` contract.
 	"""
 	style: JSON
+	"""
+	Spawn-time surface presentation as a `PresentationConfig` JSON
+	object - injected as `IO_SMEAROR_PRESENTATION_*` environment
+	variables; the desired-state seed for the child's
+	`io.smearor.Presentation1` contract.
+	"""
+	presentation: JSON
 }
 
 """
@@ -259,6 +266,35 @@ type DesktopApplication {
 }
 
 """
+The surface kind a Smearor application presents on.
+
+The vocabulary shared by consumers' display settings: CLI
+arguments parse it via [`FromStr`], configuration files
+deserialize it via `serde` and [`From<&str>`] provides the
+lenient config-bridge conversion that falls back to
+[`Windowed`](Self::Windowed) on unknown values.
+
+The surface kind is fixed at startup: a live switch is only
+offered where the surface allows it (toplevels toggle fullscreen,
+layer surfaces toggle level and exclusive zone), and a persisted
+pick decides the next launch.
+"""
+enum DisplayMode {
+	"""
+	A regular toplevel window.
+	"""
+	windowed
+	"""
+	A fullscreened toplevel.
+	"""
+	fullscreen
+	"""
+	A full-surface layer-shell surface.
+	"""
+	layer
+}
+
+"""
 The kind of a [`crate::process::DomainEvent`].
 
 Unit enum mirroring the `DomainEvent` variants - lets interface
@@ -308,6 +344,11 @@ enum EventKind {
 	`ReportSurface` command.
 	"""
 	SURFACE_CHANGED
+	"""
+	An `io.smearor.Presentation1` property changed via a `Set*`/
+	`ReportPresentation` command.
+	"""
+	PRESENTATION_CHANGED
 	"""
 	A health check reported a process as failed.
 	"""
@@ -428,6 +469,36 @@ type MutationRoot {
 }
 
 scalar Namespace
+
+"""
+The `io.smearor.Presentation1` properties a process reports as its
+actual state - the GraphQL spelling of the contract's `a{sv}`
+property map (`ReportPresentation` on D-Bus). `isLayer`/`namespace`
+carry the contract's read-only live state.
+"""
+input PresentationReportInput {
+	"""
+	`Mode` - `windowed`, `fullscreen` or `layer`.
+	"""
+	mode: DisplayMode
+	"""
+	`Layer` - `background`, `bottom`, `top` or `overlay`.
+	"""
+	layer: SmearorLayer
+	"""
+	`ExclusiveZone` - pixels reserved along the surface edges; `-2`
+	asks for the automatic zone.
+	"""
+	exclusiveZone: Int
+	"""
+	`IsLayer` - the live surface is a layer surface.
+	"""
+	isLayer: Boolean
+	"""
+	`Namespace` - the layer-shell namespace.
+	"""
+	namespace: String
+}
 
 """
 A lightweight snapshot of a managed process.
@@ -592,6 +663,28 @@ type Process {
 	`AnimationEasing` (Surface1) - the transition timing curve.
 	"""
 	surfaceAnimationEasing: AnimationEasing
+	"""
+	`Mode` (Presentation1) - the desired surface mode (prefixed:
+	`mode`/`layer` are too generic for the flat field set).
+	"""
+	presentationMode: DisplayMode
+	"""
+	`Layer` (Presentation1) - the desired layer-shell level.
+	"""
+	presentationLayer: SmearorLayer
+	"""
+	`ExclusiveZone` (Presentation1) - pixels reserved along the
+	surface edges; `-2` asks for the automatic zone.
+	"""
+	presentationExclusiveZone: Int
+	"""
+	`IsLayer` (Presentation1) - the live surface is a layer surface.
+	"""
+	presentationIsLayer: Boolean
+	"""
+	`Namespace` (Presentation1) - the layer-shell namespace.
+	"""
+	presentationNamespace: String
 }
 
 """
@@ -681,6 +774,13 @@ input ProcessConfigInput {
 	desired-state seed for the child's `io.smearor.Style1` contract.
 	"""
 	style: JSON
+	"""
+	Spawn-time surface presentation as a `PresentationConfig` JSON
+	object - injected as `IO_SMEAROR_PRESENTATION_*` environment
+	variables; the desired-state seed for the child's
+	`io.smearor.Presentation1` contract.
+	"""
+	presentation: JSON
 }
 
 """
@@ -720,6 +820,11 @@ type ProcessEvent {
 	set only on `SURFACE_CHANGED`.
 	"""
 	surfaceProperty: JSON
+	"""
+	The changed `io.smearor.Presentation1` property with its new
+	value - set only on `PRESENTATION_CHANGED`.
+	"""
+	presentationProperty: JSON
 }
 
 """
@@ -888,6 +993,25 @@ type ProcessMutation {
 	The process reports its own `io.smearor.Surface1` properties.
 	"""
 	reportSurface(properties: SurfaceReportInput!): Boolean!
+	"""
+	`Mode` (Presentation1) - the desired surface mode.
+	"""
+	setMode(mode: DisplayMode!): Boolean!
+	"""
+	`Layer` (Presentation1) - the desired layer-shell level.
+	"""
+	setLayer(layer: SmearorLayer!): Boolean!
+	"""
+	`ExclusiveZone` (Presentation1) - pixels reserved along the
+	surface edges; `-2` asks for the automatic zone.
+	"""
+	setExclusiveZone(exclusiveZone: Int!): Boolean!
+	"""
+	The process reports its own `io.smearor.Presentation1`
+	properties (`isLayer`/`namespace` refresh the mirrored live
+	state only).
+	"""
+	reportPresentation(properties: PresentationReportInput!): Boolean!
 }
 
 """
@@ -1005,7 +1129,8 @@ type QueryRoot {
 	"""
 	The process with `id` - `null` when it does not exist. The
 	returned `Process` object carries typed `io.smearor.*` contract
-	fields (`colorScheme`, `fill`, `rotation`, ...).
+	fields (`colorScheme`, `fill`, `rotation`, ...) merged from the
+	child's live interfaces over the recorded desired state.
 	"""
 	process(id: ProcessId!): Process
 	"""
@@ -1164,6 +1289,39 @@ enum SmearorInterface {
 	served by smearor-theme.
 	"""
 	style
+	"""
+	`io.smearor.Presentation1` - surface mode, layer level and
+	exclusive zone served by smearor-presentation.
+	"""
+	presentation
+}
+
+"""
+The four layer-shell layers - the stacked order of surfaces from
+desktop background to overlay.
+
+The vocabulary shared by Smearor consumers: CLI arguments parse it
+via [`FromStr`], configuration files deserialize it via `serde`
+and [`From<&str>`] provides the lenient config-bridge conversion
+that falls back to [`Top`](Self::Top) on unknown values.
+"""
+enum SmearorLayer {
+	"""
+	The bottom-most layer, beneath regular windows.
+	"""
+	background
+	"""
+	Above the background, beneath regular windows.
+	"""
+	bottom
+	"""
+	Above regular windows - the default.
+	"""
+	top
+	"""
+	The top-most layer, above everything else.
+	"""
+	overlay
 }
 
 scalar SpawnSequence

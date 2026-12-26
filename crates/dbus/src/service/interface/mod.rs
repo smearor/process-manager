@@ -13,6 +13,9 @@
 //! - [`style`] - `io.smearor.ProcessManager1.Style`: the
 //!   `io.smearor.Style1` property setters/report plus
 //!   `ProcessStyleChanged`.
+//! - [`presentation`] - `io.smearor.ProcessManager1.Presentation`: the
+//!   `io.smearor.Presentation1` property setters/report plus
+//!   `ProcessPresentationChanged`.
 //!
 //! Method bodies dispatch [`ControlCommand`]s through the
 //! [`EngineHandle`](process_manager_runtime::EngineHandle) and await
@@ -24,6 +27,7 @@
 //! strings, since `ProcessConfig`/`ProcessInfo` cannot be D-Bus structs
 //! (`PathBuf`, `HashMap`, `Socket`, `Arc`).
 
+mod presentation;
 mod rotation;
 mod style;
 mod surface;

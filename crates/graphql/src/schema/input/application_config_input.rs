@@ -9,6 +9,7 @@ use async_graphql::Json;
 use process_manager_model::CommandWrapper;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
+use process_manager_model::PresentationConfig;
 use process_manager_model::RotationConfig;
 use process_manager_model::StartApplicationArgs;
 use process_manager_model::StdioConfig;
@@ -65,6 +66,11 @@ pub struct ApplicationConfigInput {
     /// injected as `IO_SMEAROR_STYLE_*` environment variables; the
     /// desired-state seed for the child's `io.smearor.Style1` contract.
     pub style: Option<Json<StyleConfig>>,
+    /// Spawn-time surface presentation as a `PresentationConfig` JSON
+    /// object - injected as `IO_SMEAROR_PRESENTATION_*` environment
+    /// variables; the desired-state seed for the child's
+    /// `io.smearor.Presentation1` contract.
+    pub presentation: Option<Json<PresentationConfig>>,
 }
 
 impl From<ApplicationConfigInput> for StartApplicationArgs {
@@ -87,6 +93,7 @@ impl From<ApplicationConfigInput> for StartApplicationArgs {
             rotation: input.rotation.map(|rotation| rotation.0),
             surface: input.surface.map(|surface| surface.0),
             style: input.style.map(|style| style.0),
+            presentation: input.presentation.map(|presentation| presentation.0),
         }
     }
 }

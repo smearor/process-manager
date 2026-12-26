@@ -1,6 +1,7 @@
 //! `UiMsg` - updates pushed from the client runtime thread into the
 //! GTK main context.
 
+use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 
 /// A runtime update for the UI; status kinds carry fluent keys so
@@ -20,6 +21,16 @@ pub enum UiMsg {
     /// An action finished - carries the fluent key for the status
     /// text (`status-stopped`, `status-restarted`, `status-signal-sent`).
     ActionDone(&'static str),
+    /// The selected process's full record for the contract sidebar.
+    /// `id` echoes the request so a stale reply can't overwrite a
+    /// newer selection; `info` is `None` when the process vanished
+    /// between selection and fetch.
+    ContractState {
+        /// The process the record was fetched for.
+        id: ProcessId,
+        /// The fetched record (`config` carries the contract state).
+        info: Option<Box<ProcessInfo>>,
+    },
     /// A call failed; the error text is shown verbatim.
     Error(String),
 }

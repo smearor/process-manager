@@ -6,6 +6,7 @@ use crate::process::ProcessExitEvent;
 use crate::process::ProcessState;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
 use smearor_translucency_model::SurfaceProperty;
@@ -82,6 +83,19 @@ pub enum DomainEvent {
         property: SurfaceProperty,
     },
 
+    /// One `io.smearor.Presentation1` property of a process changed via a
+    /// `Set*`/`ReportPresentation` command - same shape and semantics as
+    /// [`Self::SurfaceChanged`]; writable properties are re-injected as
+    /// the matching `IO_SMEAROR_PRESENTATION_*` env on the next spawn,
+    /// while read-only `IsLayer`/`Namespace` updates only refresh the
+    /// mirrored live state.
+    PresentationChanged {
+        /// The process context.
+        data: ProcessEventData,
+        /// The changed `io.smearor.Presentation1` property with its new value.
+        property: PresentationProperty,
+    },
+
     /// A health check reported a running process as failed.
     ///
     /// Reserved for the health check feature - not emitted yet.
@@ -102,6 +116,7 @@ impl DomainEvent {
             Self::RotationChanged { .. } => EventKind::RotationChanged,
             Self::StyleChanged { .. } => EventKind::StyleChanged,
             Self::SurfaceChanged { .. } => EventKind::SurfaceChanged,
+            Self::PresentationChanged { .. } => EventKind::PresentationChanged,
             Self::HealthCheckFailed(_) => EventKind::HealthCheckFailed,
         }
     }
@@ -119,6 +134,7 @@ impl DomainEvent {
             | Self::RotationChanged { data, .. }
             | Self::StyleChanged { data, .. }
             | Self::SurfaceChanged { data, .. }
+            | Self::PresentationChanged { data, .. }
             | Self::HealthCheckFailed(data) => data,
         }
     }

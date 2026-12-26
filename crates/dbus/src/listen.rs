@@ -1,0 +1,84 @@
+//! `listen` - live tracking of child-side contract changes.
+//!
+//! The complement of [`crate::forward`]: children apply their own
+//! writes (controls-card picks, compositor-side toggles) and announce
+//! them as `org.freedesktop.DBus.Properties.PropertiesChanged` on
+//! their `io.smearor.*` interfaces. One task per discovered
+//! (process, interface) pair decodes the changed properties into the
+//! typed contract vocabulary and feeds them through the same
+//! `ControlCommand::set_*_property` funnel as `Report*` calls - the
+//! engine merges them into the desired state and publishes the
+//! `*Changed` domain event subscribers (pm-gtk's sidebar) consume.
+//!
+//! Loops cannot form: a listener-fed change re-emits a `*Changed`
+//! event which the forwarder writes back to the child, but the
+//! child's setter no-ops on an unchanged value and emits no further
+//! `PropertiesChanged`.
+
+use crate::contract_state::presentation_property;
+use crate::contract_state::rotation_property;
+use crate::contract_state::style_property;
+use crate::contract_state::surface_property;
+use futures_lite::StreamExt;
+use process_manager_model::ProcessId;
+use process_manager_model::SmearorInterface;
+use process_manager_runtime::ControlCommand;
+use process_manager_runtime::EngineHandle;
+use tracing::debug;
+use zbus::Connection;
+use zbus::OwnedVariant;
+use zbus::names::WellKnownName;
+
+/// Follows `PropertiesChanged` on `interface`'s object path at
+/// `bus_name` until the stream ends (child unregisters the object,
+/// drops the name or the connection dies) and folds every decoded
+/// property into the engine's desired state.
+pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: ProcessId, bus_name: &WellKnownName<'_>, interface: SmearorInterface) {
+    let proxy = zbus::fdo::PropertiesProxy::builder(connection)
+        .destination(bus_name.as_str())
+        .path(interface.object_path())
+        .build()
+        .await;
+    let Ok(proxy) = proxy else {
+        return;
+    };
+    let mut changes = match proxy.receive_properties_changed().await {
+        Ok(changes) => changes,
+        Err(_) => return,
+    };
+    while let Some(signal) = changes.next().await {
+        let Ok(args) = signal.args() else {
+            continue;
+        };
+        // The proxy watches the object path; `PropertiesChanged`
+        // names the interface - other contracts on the same path are
+        // filtered out.
+        if args.interface_name.as_str() != interface.dbus_name() {
+            continue;
+        }
+        for (name, value) in args.changed_properties.iter() {
+            let Ok(value) = OwnedVariant::try_from(value) else {
+                continue;
+            };
+            let Some(command) = property_command(id, interface, name, &value) else {
+                continue;
+            };
+            debug!(%id, interface = interface.dbus_name(), property = %name, "child-side contract change");
+            if handle.send_command(command).await.is_err() {
+                return;
+            }
+        }
+    }
+}
+
+/// Decodes one changed property into the matching
+/// `ControlCommand::set_*_property` command; unknown names and
+/// undecodable values yield `None`.
+fn property_command(id: ProcessId, interface: SmearorInterface, name: &str, value: &OwnedVariant) -> Option<ControlCommand> {
+    match interface {
+        SmearorInterface::Rotation => rotation_property(name, value).map(|property| ControlCommand::set_rotation_property(id, property).0),
+        SmearorInterface::Surface => surface_property(name, value).map(|property| ControlCommand::set_surface_property(id, property).0),
+        SmearorInterface::Style => style_property(name, value).map(|property| ControlCommand::set_style_property(id, property).0),
+        SmearorInterface::Presentation => presentation_property(name, value).map(|property| ControlCommand::set_presentation_property(id, property).0),
+    }
+}

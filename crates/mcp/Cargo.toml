@@ -16,6 +16,8 @@ process-manager-model = { workspace = true, features = ["mcp"] }
 process-manager-runtime.workspace = true
 rmcp = { workspace = true }
 schemars.workspace = true
+smearor-commons-layer = { workspace = true, features = ["schemars"] }
+smearor-presentation-model = { workspace = true, features = ["schemars"] }
 smearor-rotation-model = { workspace = true, features = ["schemars"] }
 smearor-theme-model = { workspace = true, features = ["schemars"] }
 smearor-translucency-model = { workspace = true, features = ["schemars"] }

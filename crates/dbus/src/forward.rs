@@ -13,6 +13,7 @@ use crate::discovery::ServiceMap;
 use process_manager_model::DomainEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::SmearorInterface;
+use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
 use smearor_translucency_model::SurfaceProperty;
@@ -88,6 +89,14 @@ fn forward_target(event: &DomainEvent) -> Option<ForwardTarget> {
             id: data.id,
             property: ContractProperty::Surface(property.clone()),
         }),
+        DomainEvent::PresentationChanged { data, property } => {
+            // Read-only `IsLayer`/`Namespace` updates only refresh the
+            // mirrored live state - `Properties.Set` would reject them.
+            property.is_writable().then_some(ForwardTarget {
+                id: data.id,
+                property: ContractProperty::Presentation(property.clone()),
+            })
+        }
         _ => None,
     }
 }
@@ -101,6 +110,8 @@ enum ContractProperty {
     Surface(SurfaceProperty),
     /// An `io.smearor.Style1` property.
     Style(StyleProperty),
+    /// An `io.smearor.Presentation1` property.
+    Presentation(PresentationProperty),
 }
 
 impl ContractProperty {
@@ -110,6 +121,7 @@ impl ContractProperty {
             Self::Rotation(_) => SmearorInterface::Rotation,
             Self::Surface(_) => SmearorInterface::Surface,
             Self::Style(_) => SmearorInterface::Style,
+            Self::Presentation(_) => SmearorInterface::Presentation,
         }
     }
 
@@ -119,6 +131,7 @@ impl ContractProperty {
             Self::Rotation(property) => property.dbus_name(),
             Self::Surface(property) => property.dbus_name(),
             Self::Style(property) => property.dbus_name(),
+            Self::Presentation(property) => property.dbus_name(),
         }
     }
 
@@ -153,6 +166,16 @@ impl ContractProperty {
                 StyleProperty::ThemeName(name) => Variant::new(name.clone()),
                 StyleProperty::NamedColors(colors) => Variant::from(colors.as_map().clone()),
             },
+            // Only writable properties reach `Properties.Set` (see
+            // `forward_target`) - the read-only arms exist for
+            // exhaustiveness.
+            Self::Presentation(property) => match property {
+                PresentationProperty::Mode(mode) => Variant::new(mode.to_string()),
+                PresentationProperty::Layer(layer) => Variant::new(layer.to_string()),
+                PresentationProperty::ExclusiveZone(zone) => Variant::new(*zone),
+                PresentationProperty::IsLayer(flag) => Variant::new(*flag),
+                PresentationProperty::Namespace(namespace) => Variant::new(namespace.clone()),
+            },
         }
     }
 }
@@ -164,6 +187,7 @@ impl Display for ContractProperty {
             Self::Rotation(property) => property.fmt(f),
             Self::Surface(property) => property.fmt(f),
             Self::Style(property) => property.fmt(f),
+            Self::Presentation(property) => property.fmt(f),
         }
     }
 }
@@ -171,6 +195,8 @@ impl Display for ContractProperty {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use smearor_commons_layer::DisplayMode;
+    use smearor_commons_layer::SmearorLayer;
     use smearor_rotation_model::AnimationKind;
     use smearor_rotation_model::FillStrategy;
     use smearor_theme_model::ColorScheme;
@@ -205,6 +231,11 @@ mod tests {
             ContractProperty::Style(StyleProperty::ColorScheme(ColorScheme::ForceDark)),
             ContractProperty::Style(StyleProperty::ThemeName("Adwaita".to_string())),
             ContractProperty::Style(StyleProperty::NamedColors(NamedColors::from(BTreeMap::from([("accent".to_string(), "#fff".to_string())])))),
+            ContractProperty::Presentation(PresentationProperty::Mode(DisplayMode::Layer)),
+            ContractProperty::Presentation(PresentationProperty::Layer(SmearorLayer::Top)),
+            ContractProperty::Presentation(PresentationProperty::ExclusiveZone(24)),
+            ContractProperty::Presentation(PresentationProperty::IsLayer(true)),
+            ContractProperty::Presentation(PresentationProperty::Namespace("dock".to_string())),
         ] {
             assert!(!property.dbus_name().is_empty());
             let _ = property.to_variant();

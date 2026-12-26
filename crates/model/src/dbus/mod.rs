@@ -13,6 +13,8 @@
 //! - [`ProcessManagerRotationProxy`] - `io.smearor.ProcessManager1.Rotation`.
 //! - [`ProcessManagerSurfaceProxy`] - `io.smearor.ProcessManager1.Surface`.
 //! - [`ProcessManagerStyleProxy`] - `io.smearor.ProcessManager1.Style`.
+//! - [`ProcessManagerPresentationProxy`] -
+//!   `io.smearor.ProcessManager1.Presentation`.
 //!
 //! Method and signal names mirror the server interfaces; zbus maps the
 //! snake_case Rust names to the PascalCase D-Bus members.
@@ -35,10 +37,12 @@
 //! # }
 //! ```
 
+mod presentation;
 mod rotation;
 mod style;
 mod surface;
 
+pub use presentation::ProcessManagerPresentationProxy;
 pub use rotation::ProcessManagerRotationProxy;
 pub use style::ProcessManagerStyleProxy;
 pub use surface::ProcessManagerSurfaceProxy;
@@ -66,6 +70,9 @@ pub const SURFACE_INTERFACE: &str = "io.smearor.ProcessManager1.Surface";
 
 /// D-Bus interface name proxying `io.smearor.Style1` properties.
 pub const STYLE_INTERFACE: &str = "io.smearor.ProcessManager1.Style";
+
+/// D-Bus interface name proxying `io.smearor.Presentation1` properties.
+pub const PRESENTATION_INTERFACE: &str = "io.smearor.ProcessManager1.Presentation";
 
 /// Typed client stub for `io.smearor.ProcessManager1`.
 ///

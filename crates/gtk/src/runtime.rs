@@ -13,6 +13,12 @@ use process_manager_client::ProcessEvent;
 use process_manager_client::ProcessEventsFilter;
 use process_manager_client::ProcessManagerClient;
 use process_manager_client::ProcessSelector;
+use process_manager_client::model::Rotation;
+use process_manager_client::presentation_model::PresentationProperty;
+use process_manager_client::rotation_model::RotationProperty;
+use process_manager_client::theme_model::StyleProperty;
+use process_manager_client::translucency_model::SurfaceProperty;
+use process_manager_model::ProcessId;
 use tracing::debug;
 use tracing::warn;
 
@@ -99,8 +105,9 @@ async fn session(
         tokio::select! {
             command = commands.recv() => match command {
                 Ok(command) => {
-                    handle(&client, command, ui).await;
-                    refresh(&client, ui).await;
+                    if handle(&client, command, ui).await {
+                        refresh(&client, ui).await;
+                    }
                 }
                 // UI closed - leave the whole loop.
                 Err(_) => return,
@@ -123,14 +130,18 @@ async fn session(
     }
 }
 
-/// Executes one UI command and reports the outcome.
-async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<UiMsg>) {
+/// Executes one UI command and reports the outcome; the return value
+/// tells the session whether the process table needs a refresh
+/// (`FetchContract`/`Refresh` handle their own output - refetching
+/// the snapshot after a sidebar query would loop `Snapshot ->
+/// reselect -> FetchContract` forever).
+async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<UiMsg>) -> bool {
     let result = match command {
         UiCommand::Refresh => {
             refresh(client, ui).await;
-            return;
+            return false;
         }
-        UiCommand::Start { label, input } => client.start_process(&label, &input).await.map(|_| Some("status-started")),
+        UiCommand::Start { label, input } => client.start_process(&label, input.as_ref()).await.map(|_| Some("status-started")),
         UiCommand::Stop(id) => client
             .stop_process(&ProcessSelector::id(id))
             .await
@@ -143,6 +154,29 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
             .send_signal(&ProcessSelector::id(id), signal)
             .await
             .map(|sent| sent.then_some("status-signal-sent")),
+        UiCommand::FetchContract(id) => {
+            let message = match client.process(&ProcessSelector::id(id)).await {
+                Ok(mut infos) => UiMsg::ContractState {
+                    id,
+                    info: infos.pop().map(Box::new),
+                },
+                Err(error) => UiMsg::Error(error.to_string()),
+            };
+            let _ = ui.send(message).await;
+            return false;
+        }
+        UiCommand::SetRotation(id, property) => set_rotation(client, id, property).await,
+        UiCommand::SetStyle(id, property) => set_style(client, id, property).await,
+        UiCommand::SetSurface(id, property) => set_surface(client, id, property).await,
+        UiCommand::SetSurfaceBackground { id, color, opacity } => client
+            .set_background(&ProcessSelector::id(id), color, opacity)
+            .await
+            .map(|set| set.then_some("status-updated")),
+        UiCommand::SetSurfaceChildBackground { id, color, opacity } => client
+            .set_child_background(&ProcessSelector::id(id), color, opacity)
+            .await
+            .map(|set| set.then_some("status-updated")),
+        UiCommand::SetPresentation(id, property) => set_presentation(client, id, property).await,
     };
     let message = match result {
         Ok(Some(key)) => UiMsg::ActionDone(key),
@@ -152,6 +186,97 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
         Err(error) => UiMsg::Error(error.to_string()),
     };
     let _ = ui.send(message).await;
+    true
+}
+
+/// `io.smearor.Rotation1` - one property variant onto its named
+/// setter (`process(id) { set* }`).
+async fn set_rotation(
+    client: &ProcessManagerClient,
+    id: ProcessId,
+    property: RotationProperty,
+) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+    let selector = ProcessSelector::id(id);
+    let set = match property {
+        RotationProperty::Rotation(degrees) => client.set_rotation(&selector, Rotation::from_degrees(degrees)).await?,
+        RotationProperty::Fill(value) => client.set_fill(&selector, value).await?,
+        RotationProperty::FillStrategy(strategy) => client.set_fill_strategy(&selector, strategy).await?,
+        RotationProperty::NaturalChildSize(value) => client.set_natural_child_size(&selector, value).await?,
+        RotationProperty::MeasureRotatedBounds(value) => client.set_measure_rotated_bounds(&selector, value).await?,
+        RotationProperty::GestureRotation(value) => client.set_gesture_rotation(&selector, value).await?,
+        RotationProperty::Animations(value) => client.set_animations(&selector, value).await?,
+        RotationProperty::AnimationSpeedMs(speed_ms) => client.set_animation_speed_ms(&selector, i32::try_from(speed_ms).unwrap_or(i32::MAX)).await?,
+        RotationProperty::AnimationOvershoot(factor) => client.set_animation_overshoot(&selector, factor).await?,
+        RotationProperty::AnimationZoom(factor) => client.set_animation_zoom(&selector, factor).await?,
+        RotationProperty::AnimationKind(kind) => client.set_animation_kind(&selector, kind).await?,
+        RotationProperty::InputRegion(value) => client.set_input_region(&selector, value).await?,
+    };
+    Ok(set.then_some("status-updated"))
+}
+
+/// `io.smearor.Style1` - one property variant onto its named setter.
+async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: StyleProperty) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+    let selector = ProcessSelector::id(id);
+    let set = match property {
+        StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, scheme).await?,
+        StyleProperty::ThemeName(name) => client.set_theme_name(&selector, name).await?,
+        StyleProperty::NamedColors(colors) => client.set_named_colors(&selector, colors).await?,
+    };
+    Ok(set.then_some("status-updated"))
+}
+
+/// `io.smearor.Surface1` - one property variant onto its named
+/// setter; the `SetBackground`/`SetChildBackground` pairs go through
+/// their own commands.
+async fn set_surface(
+    client: &ProcessManagerClient,
+    id: ProcessId,
+    property: SurfaceProperty,
+) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+    let selector = ProcessSelector::id(id);
+    let set = match property {
+        SurfaceProperty::ClickThrough(value) => client.set_click_through(&selector, value).await?,
+        SurfaceProperty::Animations(value) => client.set_surface_animations(&selector, value).await?,
+        SurfaceProperty::AnimationSpeedMs(speed_ms) => {
+            client
+                .set_surface_animation_speed_ms(&selector, i32::try_from(speed_ms).unwrap_or(i32::MAX))
+                .await?
+        }
+        SurfaceProperty::AnimationEasing(easing) => client.set_surface_animation_easing(&selector, easing).await?,
+        // The background pairs travel as `SetSurfaceBackground` /
+        // `SetSurfaceChildBackground` - the contract sets color and
+        // opacity together.
+        SurfaceProperty::BackgroundColor(_) | SurfaceProperty::BackgroundOpacity(_) => {
+            warn!("SetSurface got a BackgroundColor/Opacity pair member - use SetSurfaceBackground");
+            false
+        }
+        SurfaceProperty::ChildBackgroundColor(_) | SurfaceProperty::ChildBackgroundOpacity(_) => {
+            warn!("SetSurface got a ChildBackground pair member - use SetSurfaceChildBackground");
+            false
+        }
+    };
+    Ok(set.then_some("status-updated"))
+}
+
+/// `io.smearor.Presentation1` - one property variant onto its named
+/// setter; the read-only `IsLayer`/`Namespace` variants have no
+/// setter (reports only).
+async fn set_presentation(
+    client: &ProcessManagerClient,
+    id: ProcessId,
+    property: PresentationProperty,
+) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+    let selector = ProcessSelector::id(id);
+    let set = match property {
+        PresentationProperty::Mode(mode) => client.set_mode(&selector, mode).await?,
+        PresentationProperty::Layer(layer) => client.set_layer(&selector, layer).await?,
+        PresentationProperty::ExclusiveZone(zone) => client.set_exclusive_zone(&selector, zone).await?,
+        PresentationProperty::IsLayer(_) | PresentationProperty::Namespace(_) => {
+            warn!("SetPresentation got a read-only property - IsLayer/Namespace arrive via reports only");
+            false
+        }
+    };
+    Ok(set.then_some("status-updated"))
 }
 
 /// Fetches `processes()` and pushes the snapshot to the UI.
