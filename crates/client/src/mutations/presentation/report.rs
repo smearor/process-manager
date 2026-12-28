@@ -11,7 +11,10 @@ use smearor_presentation_model::PresentationProperty;
 
 use crate::ClientError;
 use crate::ProcessManagerClient;
+use crate::contract_args::AnchorsArgument;
 use crate::contract_args::DisplayModeArgument;
+use crate::contract_args::KeyboardInteractivityArgument;
+use crate::contract_args::MarginsArgument;
 use crate::contract_args::SmearorLayerArgument;
 
 /// The `PresentationReportInput` fields - `None` fields are omitted
@@ -39,6 +42,18 @@ pub struct PresentationReportInput {
     /// `Namespace` - the layer-shell namespace.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub namespace: Option<String>,
+    /// `Anchors` - the edges the layer surface docks to.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub anchors: Option<AnchorsArgument>,
+    /// `Margins` - per-edge pixel offsets.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub margins: Option<MarginsArgument>,
+    /// `KeyboardInteractivity` - the layer-shell keyboard mode.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub keyboard_interactivity: Option<KeyboardInteractivityArgument>,
+    /// `OnAllWorkspaces` - the all-workspaces pick.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub on_all_workspaces: Option<bool>,
 }
 
 impl FromIterator<PresentationProperty> for PresentationReportInput {
@@ -52,6 +67,10 @@ impl FromIterator<PresentationProperty> for PresentationReportInput {
                 PresentationProperty::ExclusiveZone(zone) => input.exclusive_zone = Some(zone.as_i32()),
                 PresentationProperty::IsLayer(is_layer) => input.is_layer = Some(is_layer),
                 PresentationProperty::Namespace(namespace) => input.namespace = Some(namespace),
+                PresentationProperty::Anchors(anchors) => input.anchors = Some(anchors.into()),
+                PresentationProperty::Margins(margins) => input.margins = Some(margins.into()),
+                PresentationProperty::KeyboardInteractivity(mode) => input.keyboard_interactivity = Some(mode.into()),
+                PresentationProperty::OnAllWorkspaces(flag) => input.on_all_workspaces = Some(flag),
             }
         }
         input

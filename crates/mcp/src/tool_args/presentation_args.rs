@@ -5,7 +5,10 @@ use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use schemars::JsonSchema;
 use serde::Deserialize;
+use smearor_commons_layer::Anchors;
 use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::KeyboardInteractivity;
+use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::PresentationProperty;
 
@@ -42,6 +45,52 @@ pub struct SetExclusiveZoneArgs {
     /// `ExclusiveZone` - pixels reserved along the surface edges; `-2`
     /// asks for the automatic zone.
     pub exclusive_zone: i32,
+}
+
+/// Arguments for `set_anchors`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetAnchorsArgs {
+    /// Identifier of the target process (mutually exclusive with `label`).
+    pub id: Option<ProcessId>,
+    /// Label whose processes are targeted (mutually exclusive with `id`).
+    pub label: Option<Label>,
+    /// `Anchors` - the edges the layer surface docks to
+    /// (`["top","left"]` wire-name list).
+    pub anchors: Anchors,
+}
+
+/// Arguments for `set_margins`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetMarginsArgs {
+    /// Identifier of the target process (mutually exclusive with `label`).
+    pub id: Option<ProcessId>,
+    /// Label whose processes are targeted (mutually exclusive with `id`).
+    pub label: Option<Label>,
+    /// `Margins` - per-edge pixel offsets (`{"top": 12}` map over the
+    /// anchor edges).
+    pub margins: Margins,
+}
+
+/// Arguments for `set_keyboard_interactivity`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetKeyboardInteractivityArgs {
+    /// Identifier of the target process (mutually exclusive with `label`).
+    pub id: Option<ProcessId>,
+    /// Label whose processes are targeted (mutually exclusive with `id`).
+    pub label: Option<Label>,
+    /// `KeyboardInteractivity` - `none`, `exclusive` or `on-demand`.
+    pub keyboard_interactivity: KeyboardInteractivity,
+}
+
+/// Arguments for `set_on_all_workspaces`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetOnAllWorkspacesArgs {
+    /// Identifier of the target process (mutually exclusive with `label`).
+    pub id: Option<ProcessId>,
+    /// Label whose processes are targeted (mutually exclusive with `id`).
+    pub label: Option<Label>,
+    /// `OnAllWorkspaces` - the desired all-workspaces pick.
+    pub on_all_workspaces: bool,
 }
 
 /// Arguments for `report_presentation`.

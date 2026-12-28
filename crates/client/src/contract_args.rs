@@ -9,7 +9,10 @@
 
 use process_manager_model::Rotation;
 use serde::Serializer;
+use smearor_commons_layer::Anchors;
 use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::KeyboardInteractivity;
+use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
@@ -135,6 +138,9 @@ contract_arg_enum_lowercase!(DisplayModeArgument(DisplayMode) => DisplayMode, "D
 contract_arg_enum_lowercase!(SmearorLayerArgument(SmearorLayer) => SmearorLayer, "SmearorLayer", "`layer` argument - the `SmearorLayer` enum.");
 contract_arg_scalar!(NamedColorsArgument(NamedColors) => JSON, "`colors` argument - the `NamedColors` map as `JSON`.");
 contract_arg_scalar!(KnownColorNamesArgument(KnownColorNames) => JSON, "`names` argument - the `KnownColorNames` list as `JSON`.");
+contract_arg_scalar!(AnchorsArgument(Anchors) => JSON, "`anchors` argument - the `Anchors` edge list as `JSON`.");
+contract_arg_scalar!(MarginsArgument(Margins) => JSON, "`margins` argument - the `Margins` edge map as `JSON`.");
+contract_arg_enum_lowercase!(KeyboardInteractivityArgument(KeyboardInteractivity) => KeyboardInteractivity, "KeyboardInteractivity", "`keyboardInteractivity` argument - the `KeyboardInteractivity` enum.");
 
 #[cfg(test)]
 mod tests {

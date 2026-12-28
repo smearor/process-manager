@@ -32,8 +32,13 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::Signal;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Pixels;
 use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_layer::AnchorEdge;
+use smearor_commons_layer::Anchors;
 use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::KeyboardInteractivity;
+use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_commons_timing::Milliseconds;
 
@@ -56,6 +61,11 @@ const COLOR_SCHEMES: &[ColorScheme] = &[
 ];
 /// `DisplayMode` combo order (Presentation1 `Mode`).
 const DISPLAY_MODES: &[DisplayMode] = &[DisplayMode::Windowed, DisplayMode::Fullscreen, DisplayMode::Layer];
+/// `KeyboardInteractivity` combo order (Presentation1).
+const KEYBOARD_INTERACTIVITIES: &[KeyboardInteractivity] = &[KeyboardInteractivity::None, KeyboardInteractivity::Exclusive, KeyboardInteractivity::OnDemand];
+/// `AnchorEdge` order - one child row per edge in the anchors/margins
+/// expanders.
+const ANCHOR_EDGES: &[AnchorEdge] = AnchorEdge::ALL.as_slice();
 /// `SmearorLayer` combo order (Presentation1 `Layer`).
 const SMEAROR_LAYERS: &[SmearorLayer] = &[SmearorLayer::Background, SmearorLayer::Bottom, SmearorLayer::Top, SmearorLayer::Overlay];
 /// `AnimationEasing` combo order.
@@ -773,6 +783,125 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
             .map(|zone| zone.as_i32() >= 0)
             .unwrap_or(false) as u32
     });
+    let edge_titles: Vec<String> = ANCHOR_EDGES
+        .iter()
+        .map(|edge| match edge {
+            AnchorEdge::Top => fl!(loader, "edge-top"),
+            AnchorEdge::Bottom => fl!(loader, "edge-bottom"),
+            AnchorEdge::Left => fl!(loader, "edge-left"),
+            AnchorEdge::Right => fl!(loader, "edge-right"),
+        })
+        .collect();
+    // `Anchors` - one `SwitchRow` per edge inside an expander; every
+    // change sends the whole set (`Set` is replace, not merge).
+    let anchors_expander = adw::ExpanderRow::builder()
+        .title(fl!(loader, "row-presentation-anchors"))
+        .show_enable_switch(false)
+        .build();
+    let anchor_switches: Vec<adw::SwitchRow> = ANCHOR_EDGES
+        .iter()
+        .zip(&edge_titles)
+        .map(|(_, title)| {
+            let row = adw::SwitchRow::builder().title(title).build();
+            anchors_expander.add_row(&row);
+            row
+        })
+        .collect();
+    for switch in &anchor_switches {
+        switch.connect_active_notify({
+            let switches = anchor_switches.clone();
+            let send = send.clone();
+            move |_| {
+                let anchors: Anchors = ANCHOR_EDGES
+                    .iter()
+                    .zip(&switches)
+                    .filter(|(_, row)| row.is_active())
+                    .map(|(edge, _)| *edge)
+                    .collect();
+                send(&|id| UiCommand::SetPresentation(id, PresentationProperty::Anchors(anchors.clone())));
+            }
+        });
+    }
+    {
+        let switches = anchor_switches.clone();
+        populators.borrow_mut().push(Box::new(move |info| {
+            for (edge, switch) in ANCHOR_EDGES.iter().zip(&switches) {
+                let active = info
+                    .config
+                    .presentation
+                    .as_ref()
+                    .and_then(|config| config.anchors.as_ref())
+                    .is_some_and(|anchors| anchors.contains(*edge));
+                switch.set_active(active);
+            }
+        }));
+    }
+    // `Margins` - one `SpinRow` per edge; zero-margin edges stay out
+    // of the map (`set_margin` gets 0 for absent edges anyway).
+    let margins_expander = adw::ExpanderRow::builder()
+        .title(fl!(loader, "row-presentation-margins"))
+        .show_enable_switch(false)
+        .build();
+    let margin_spins: Vec<adw::SpinRow> = ANCHOR_EDGES
+        .iter()
+        .zip(&edge_titles)
+        .map(|(_, title)| {
+            let adjustment = gtk4::Adjustment::new(0.0, -512.0, 1024.0, 1.0, 16.0, 0.0);
+            let row = adw::SpinRow::new(Some(&adjustment), 4.0, 0);
+            row.set_title(title);
+            margins_expander.add_row(&row);
+            row
+        })
+        .collect();
+    for spin in &margin_spins {
+        spin.connect_notify_local(Some("value"), {
+            let spins = margin_spins.clone();
+            let send = send.clone();
+            move |_, _| {
+                let margins: Margins = ANCHOR_EDGES
+                    .iter()
+                    .zip(&spins)
+                    .filter(|(_, row)| row.value() != 0.0)
+                    .map(|(edge, row)| (*edge, Pixels(row.value() as i32)))
+                    .collect::<BTreeMap<_, _>>()
+                    .into();
+                send(&|id| UiCommand::SetPresentation(id, PresentationProperty::Margins(margins.clone())));
+            }
+        });
+    }
+    {
+        let spins = margin_spins.clone();
+        populators.borrow_mut().push(Box::new(move |info| {
+            for (edge, spin) in ANCHOR_EDGES.iter().zip(&spins) {
+                let pixels = info
+                    .config
+                    .presentation
+                    .as_ref()
+                    .and_then(|config| config.margins.as_ref())
+                    .map(|margins| margins.margin(*edge).0)
+                    .unwrap_or(0);
+                spin.set_value(pixels as f64);
+            }
+        }));
+    }
+    let keyboard = toggle_group(&fl!(loader, "row-presentation-keyboard"), &["none", "exclusive", "on-demand"], send.clone(), |id, index| {
+        UiCommand::SetPresentation(id, PresentationProperty::KeyboardInteractivity(KEYBOARD_INTERACTIVITIES[index as usize]))
+    });
+    populate_toggle(&populators, &keyboard, |info| {
+        info.config
+            .presentation
+            .as_ref()
+            .and_then(|config| config.keyboard_interactivity)
+            .map(|mode| KEYBOARD_INTERACTIVITIES.iter().position(|entry| *entry == mode).unwrap_or(0) as u32)
+            .unwrap_or(0)
+    });
+    let workspaces = toggle(&fl!(loader, "row-presentation-workspaces"), send.clone(), |id, value| {
+        UiCommand::SetPresentation(id, PresentationProperty::OnAllWorkspaces(value))
+    });
+    workspaces.row().set_subtitle(&fl!(loader, "presentation-workspaces-desired"));
+    populate_toggle(&populators, &workspaces, |info| {
+        info.config.presentation.as_ref().and_then(|config| config.on_all_workspaces).unwrap_or(false) as u32
+    });
     // The read-only live state (`IsLayer`/`Namespace`) shows as the
     // group's subtitle and gates the layer-only rows: on a toplevel
     // surface `Layer`/`ExclusiveZone` only apply after a `layer` mode
@@ -781,6 +910,10 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         let group = presentation_group.clone();
         let layer = layer.clone();
         let exclusive = exclusive_zone.clone();
+        let anchors = anchors_expander.clone();
+        let margins = margins_expander.clone();
+        let keyboard = keyboard.clone();
+        let workspaces = workspaces.clone();
         move |info| {
             let presentation = info.config.presentation.as_ref();
             let is_layer = info.presentation_report.is_layer.unwrap_or(false);
@@ -794,12 +927,20 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
             let layer_active = is_layer || wants_layer;
             layer.row().set_sensitive(layer_active);
             exclusive.row().set_sensitive(layer_active);
+            anchors.set_sensitive(layer_active);
+            margins.set_sensitive(layer_active);
+            keyboard.row().set_sensitive(layer_active);
+            workspaces.row().set_sensitive(layer_active);
         }
     }));
     for row in [
         mode.row().upcast_ref::<adw::PreferencesRow>(),
         layer.row().upcast_ref(),
         exclusive_zone.row().upcast_ref(),
+        anchors_expander.upcast_ref(),
+        margins_expander.upcast_ref(),
+        keyboard.row().upcast_ref(),
+        workspaces.row().upcast_ref(),
     ] {
         presentation_group.add(row);
     }

@@ -1,5 +1,9 @@
 use async_graphql::InputObject;
+use async_graphql::Json;
+use smearor_commons_layer::Anchors;
 use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::KeyboardInteractivity;
+use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
@@ -21,6 +25,15 @@ pub struct PresentationReportInput {
     pub is_layer: Option<bool>,
     /// `Namespace` - the layer-shell namespace.
     pub namespace: Option<String>,
+    /// `Anchors` - the edges the layer surface docks to
+    /// (`["top","left"]` wire-name list).
+    pub anchors: Option<Json<Anchors>>,
+    /// `Margins` - per-edge pixel offsets (`{"top": 12}` map).
+    pub margins: Option<Json<Margins>>,
+    /// `KeyboardInteractivity` - `none`, `exclusive` or `on-demand`.
+    pub keyboard_interactivity: Option<KeyboardInteractivity>,
+    /// `OnAllWorkspaces` - the all-workspaces pick.
+    pub on_all_workspaces: Option<bool>,
 }
 
 impl PresentationReportInput {
@@ -43,6 +56,18 @@ impl PresentationReportInput {
         }
         if let Some(namespace) = self.namespace {
             properties.push(PresentationProperty::Namespace(namespace));
+        }
+        if let Some(anchors) = self.anchors {
+            properties.push(PresentationProperty::Anchors(anchors.0));
+        }
+        if let Some(margins) = self.margins {
+            properties.push(PresentationProperty::Margins(margins.0));
+        }
+        if let Some(mode) = self.keyboard_interactivity {
+            properties.push(PresentationProperty::KeyboardInteractivity(mode));
+        }
+        if let Some(flag) = self.on_all_workspaces {
+            properties.push(PresentationProperty::OnAllWorkspaces(flag));
         }
         properties
     }

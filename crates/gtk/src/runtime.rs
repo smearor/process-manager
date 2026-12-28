@@ -272,6 +272,10 @@ async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property
         PresentationProperty::Mode(mode) => client.set_mode(&selector, mode).await?,
         PresentationProperty::Layer(layer) => client.set_layer(&selector, layer).await?,
         PresentationProperty::ExclusiveZone(zone) => client.set_exclusive_zone(&selector, zone.as_i32()).await?,
+        PresentationProperty::Anchors(anchors) => client.set_anchors(&selector, anchors).await?,
+        PresentationProperty::Margins(margins) => client.set_margins(&selector, margins).await?,
+        PresentationProperty::KeyboardInteractivity(mode) => client.set_keyboard_interactivity(&selector, mode).await?,
+        PresentationProperty::OnAllWorkspaces(flag) => client.set_on_all_workspaces(&selector, flag).await?,
         PresentationProperty::IsLayer(_) | PresentationProperty::Namespace(_) => {
             warn!("SetPresentation got a read-only property - IsLayer/Namespace arrive via reports only");
             false

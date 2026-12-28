@@ -13,9 +13,13 @@ mod surface_args;
 
 pub use label_args::LabelArgs;
 pub use presentation_args::ReportPresentationArgs;
+pub use presentation_args::SetAnchorsArgs;
 pub use presentation_args::SetExclusiveZoneArgs;
+pub use presentation_args::SetKeyboardInteractivityArgs;
 pub use presentation_args::SetLayerArgs;
+pub use presentation_args::SetMarginsArgs;
 pub use presentation_args::SetModeArgs;
+pub use presentation_args::SetOnAllWorkspacesArgs;
 pub use process_id_args::ProcessIdArgs;
 pub use rotation_args::ReportRotationArgs;
 pub use rotation_args::SetAnimationKindArgs;

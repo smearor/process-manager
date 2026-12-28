@@ -16,6 +16,7 @@ use crate::tool_args::ReportRotationArgs;
 use crate::tool_args::ReportStyleArgs;
 use crate::tool_args::ReportSurfaceArgs;
 use crate::tool_args::SendSignalArgs;
+use crate::tool_args::SetAnchorsArgs;
 use crate::tool_args::SetAnimationKindArgs;
 use crate::tool_args::SetAnimationOvershootArgs;
 use crate::tool_args::SetAnimationSpeedMsArgs;
@@ -30,11 +31,14 @@ use crate::tool_args::SetFillArgs;
 use crate::tool_args::SetFillStrategyArgs;
 use crate::tool_args::SetGestureRotationArgs;
 use crate::tool_args::SetInputRegionArgs;
+use crate::tool_args::SetKeyboardInteractivityArgs;
 use crate::tool_args::SetLayerArgs;
+use crate::tool_args::SetMarginsArgs;
 use crate::tool_args::SetMeasureRotatedBoundsArgs;
 use crate::tool_args::SetModeArgs;
 use crate::tool_args::SetNamedColorsArgs;
 use crate::tool_args::SetNaturalChildSizeArgs;
+use crate::tool_args::SetOnAllWorkspacesArgs;
 use crate::tool_args::SetRotationArgs;
 use crate::tool_args::SetSurfaceAnimationEasingArgs;
 use crate::tool_args::SetSurfaceAnimationSpeedMsArgs;
@@ -612,6 +616,64 @@ impl ProcessManagerMcp {
             ControlCommand::set_presentation_property,
             ControlCommand::set_presentation_property_label,
             "presentation exclusive zone",
+        )
+        .await
+    }
+
+    /// `io.smearor.Presentation1::SetAnchors` - the docked edges.
+    #[tool(description = "Set the edges the layer surface docks to of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_anchors(&self, Parameters(args): Parameters<SetAnchorsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::Anchors(args.anchors)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation anchors",
+        )
+        .await
+    }
+
+    /// `io.smearor.Presentation1::SetMargins` - per-edge pixel offsets.
+    #[tool(description = "Set the per-edge pixel offsets of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_margins(&self, Parameters(args): Parameters<SetMarginsArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::Margins(args.margins)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation margins",
+        )
+        .await
+    }
+
+    /// `io.smearor.Presentation1::SetKeyboardInteractivity` - the
+    /// layer-shell keyboard mode.
+    #[tool(description = "Set the layer-shell keyboard mode of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_keyboard_interactivity(&self, Parameters(args): Parameters<SetKeyboardInteractivityArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::KeyboardInteractivity(args.keyboard_interactivity)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation keyboard interactivity",
+        )
+        .await
+    }
+
+    /// `io.smearor.Presentation1::SetOnAllWorkspaces` - the desired
+    /// all-workspaces pick.
+    #[tool(description = "Set the all-workspaces pick of the selected process(es) - io.smearor.Presentation1.")]
+    async fn set_on_all_workspaces(&self, Parameters(args): Parameters<SetOnAllWorkspacesArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![PresentationProperty::OnAllWorkspaces(args.on_all_workspaces)],
+            ControlCommand::set_presentation_property,
+            ControlCommand::set_presentation_property_label,
+            "presentation on-all-workspaces",
         )
         .await
     }

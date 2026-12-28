@@ -277,4 +277,33 @@ impl ProcessInfo {
     async fn presentation_namespace(&self) -> Option<String> {
         self.presentation_report.namespace.clone()
     }
+
+    /// `Anchors` (Presentation1) - the edges the desired layer surface
+    /// docks to, as the contract's wire names.
+    async fn presentation_anchors(&self) -> Option<Vec<String>> {
+        self.config
+            .presentation
+            .as_ref()?
+            .anchors
+            .as_ref()
+            .map(|anchors| anchors.as_slice().iter().map(|edge| edge.wire_name().to_string()).collect())
+    }
+
+    /// `Margins` (Presentation1) - the desired per-edge pixel offsets,
+    /// as the contract's `a{si}` map.
+    async fn presentation_margins(&self) -> Option<async_graphql::Json<smearor_commons_layer::Margins>> {
+        self.config.presentation.as_ref()?.margins.clone().map(async_graphql::Json)
+    }
+
+    /// `KeyboardInteractivity` (Presentation1) - the desired
+    /// layer-shell keyboard mode.
+    async fn presentation_keyboard_interactivity(&self) -> Option<smearor_commons_layer::KeyboardInteractivity> {
+        self.config.presentation.as_ref()?.keyboard_interactivity
+    }
+
+    /// `OnAllWorkspaces` (Presentation1) - the desired all-workspaces
+    /// pick (inherent on layer surfaces; no toplevel apply path yet).
+    async fn presentation_on_all_workspaces(&self) -> Option<bool> {
+        self.config.presentation.as_ref()?.on_all_workspaces
+    }
 }

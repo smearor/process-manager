@@ -21,7 +21,10 @@ use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_layer::Anchors;
 use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::KeyboardInteractivity;
+use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_commons_timing::Milliseconds;
 use smearor_presentation_model::ExclusiveZone;
@@ -290,6 +293,34 @@ impl ProcessMutation {
             self.id,
             PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| Error::new(error.to_string()))?),
         );
+        self.set(ctx, command, reply).await
+    }
+
+    /// `Anchors` (Presentation1) - the edges the layer surface docks
+    /// to (`["top","left"]` wire-name list).
+    async fn set_anchors(&self, ctx: &Context<'_>, anchors: Json<Anchors>) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Anchors(anchors.0));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `Margins` (Presentation1) - per-edge pixel offsets
+    /// (`{"top": 12}` map over the anchor edges).
+    async fn set_margins(&self, ctx: &Context<'_>, margins: Json<Margins>) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Margins(margins.0));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `KeyboardInteractivity` (Presentation1) - the layer-shell
+    /// keyboard mode (`none`/`exclusive`/`on-demand`).
+    async fn set_keyboard_interactivity(&self, ctx: &Context<'_>, keyboard_interactivity: KeyboardInteractivity) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::KeyboardInteractivity(keyboard_interactivity));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `OnAllWorkspaces` (Presentation1) - the desired all-workspaces
+    /// pick; inherent on layer surfaces, desired-only on toplevels.
+    async fn set_on_all_workspaces(&self, ctx: &Context<'_>, on_all_workspaces: bool) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::OnAllWorkspaces(on_all_workspaces));
         self.set(ctx, command, reply).await
     }
 

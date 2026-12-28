@@ -193,6 +193,18 @@ impl ContractProperty {
                 PresentationProperty::ExclusiveZone(zone) => Variant::new(zone.as_i32()),
                 PresentationProperty::IsLayer(flag) => Variant::new(*flag),
                 PresentationProperty::Namespace(namespace) => Variant::new(namespace.clone()),
+                PresentationProperty::Anchors(anchors) => {
+                    Variant::new(anchors.as_slice().iter().map(|edge| edge.wire_name().to_string()).collect::<Vec<String>>())
+                }
+                PresentationProperty::Margins(margins) => Variant::new(
+                    margins
+                        .as_map()
+                        .iter()
+                        .map(|(edge, pixels)| (edge.wire_name().to_string(), pixels.0))
+                        .collect::<BTreeMap<String, i32>>(),
+                ),
+                PresentationProperty::KeyboardInteractivity(mode) => Variant::new(mode.to_string()),
+                PresentationProperty::OnAllWorkspaces(flag) => Variant::new(*flag),
             },
         }
     }
@@ -215,8 +227,13 @@ mod tests {
     use super::*;
     use smearor_commons_color::Alpha;
     use smearor_commons_geometry::Factor;
+    use smearor_commons_geometry::Pixels;
     use smearor_commons_geometry::ScaleFactor;
+    use smearor_commons_layer::AnchorEdge;
+    use smearor_commons_layer::Anchors;
     use smearor_commons_layer::DisplayMode;
+    use smearor_commons_layer::KeyboardInteractivity;
+    use smearor_commons_layer::Margins;
     use smearor_commons_layer::SmearorLayer;
     use smearor_commons_timing::Milliseconds;
     use smearor_presentation_model::ExclusiveZone;
@@ -259,6 +276,10 @@ mod tests {
             ContractProperty::Presentation(PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(24).unwrap())),
             ContractProperty::Presentation(PresentationProperty::IsLayer(true)),
             ContractProperty::Presentation(PresentationProperty::Namespace("dock".to_string())),
+            ContractProperty::Presentation(PresentationProperty::Anchors(Anchors::from(vec![AnchorEdge::Top, AnchorEdge::Bottom]))),
+            ContractProperty::Presentation(PresentationProperty::Margins(Margins::from(BTreeMap::from([(AnchorEdge::Top, Pixels(12))])))),
+            ContractProperty::Presentation(PresentationProperty::KeyboardInteractivity(KeyboardInteractivity::OnDemand)),
+            ContractProperty::Presentation(PresentationProperty::OnAllWorkspaces(true)),
         ] {
             assert!(!property.dbus_name().is_empty());
             let _ = property.to_variant();

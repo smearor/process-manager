@@ -415,6 +415,37 @@ A scalar that can represent any JSON value.
 scalar JSON
 
 """
+The layer-shell keyboard-interactivity modes - whether and how a
+layer surface takes keyboard focus.
+
+The vocabulary shared by `io.smearor.Presentation1`'s
+`KeyboardInteractivity` property and by [`crate::LayerConfig`]:
+the wire names are the layer-shell protocol spellings
+(`"none"`/`"exclusive"`/`"on-demand"`), parsed via [`FromStr`]
+and rendered via [`Display`](std::fmt::Display). With the
+`gtk4-layer-shell` feature the value converts into
+[`gtk4_layer_shell::KeyboardMode`].
+"""
+enum KeyboardInteractivity {
+	"""
+	The surface never receives keyboard focus - clicks pass
+	through to the windows below (the protocol default).
+	"""
+	none
+	"""
+	The surface grabs all keyboard input while visible - panels
+	and launchers that must not lose focus.
+	"""
+	exclusive
+	"""
+	The surface receives keyboard focus only when the user
+	interacts with it - overlay apps that are occasionally typed
+	into (memo, ideas-board).
+	"""
+	ondemand
+}
+
+"""
 Signal used for process termination.
 
 Restricted to `SIGTERM` and `SIGKILL` - the only signals that make sense
@@ -505,6 +536,23 @@ input PresentationReportInput {
 	`Namespace` - the layer-shell namespace.
 	"""
 	namespace: String
+	"""
+	`Anchors` - the edges the layer surface docks to
+	(`["top","left"]` wire-name list).
+	"""
+	anchors: JSON
+	"""
+	`Margins` - per-edge pixel offsets (`{"top": 12}` map).
+	"""
+	margins: JSON
+	"""
+	`KeyboardInteractivity` - `none`, `exclusive` or `on-demand`.
+	"""
+	keyboardInteractivity: KeyboardInteractivity
+	"""
+	`OnAllWorkspaces` - the all-workspaces pick.
+	"""
+	onAllWorkspaces: Boolean
 }
 
 """
@@ -703,6 +751,26 @@ type Process {
 	`Namespace` (Presentation1) - the layer-shell namespace.
 	"""
 	presentationNamespace: String
+	"""
+	`Anchors` (Presentation1) - the edges the desired layer surface
+	docks to, as the contract's wire names.
+	"""
+	presentationAnchors: [String!]
+	"""
+	`Margins` (Presentation1) - the desired per-edge pixel offsets,
+	as the contract's `a{si}` map.
+	"""
+	presentationMargins: JSON
+	"""
+	`KeyboardInteractivity` (Presentation1) - the desired
+	layer-shell keyboard mode.
+	"""
+	presentationKeyboardInteractivity: KeyboardInteractivity
+	"""
+	`OnAllWorkspaces` (Presentation1) - the desired all-workspaces
+	pick (inherent on layer surfaces; no toplevel apply path yet).
+	"""
+	presentationOnAllWorkspaces: Boolean
 }
 
 """
@@ -1031,6 +1099,26 @@ type ProcessMutation {
 	surface edges; `-2` asks for the automatic zone.
 	"""
 	setExclusiveZone(exclusiveZone: Int!): Boolean!
+	"""
+	`Anchors` (Presentation1) - the edges the layer surface docks
+	to (`["top","left"]` wire-name list).
+	"""
+	setAnchors(anchors: JSON!): Boolean!
+	"""
+	`Margins` (Presentation1) - per-edge pixel offsets
+	(`{"top": 12}` map over the anchor edges).
+	"""
+	setMargins(margins: JSON!): Boolean!
+	"""
+	`KeyboardInteractivity` (Presentation1) - the layer-shell
+	keyboard mode (`none`/`exclusive`/`on-demand`).
+	"""
+	setKeyboardInteractivity(keyboardInteractivity: KeyboardInteractivity!): Boolean!
+	"""
+	`OnAllWorkspaces` (Presentation1) - the desired all-workspaces
+	pick; inherent on layer surfaces, desired-only on toplevels.
+	"""
+	setOnAllWorkspaces(onAllWorkspaces: Boolean!): Boolean!
 	"""
 	The process reports its own `io.smearor.Presentation1`
 	properties (`isLayer`/`namespace` refresh the mirrored live
