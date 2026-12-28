@@ -76,6 +76,7 @@ group-presentation = Presentation
 row-presentation-mode = Mode
 row-presentation-layer = Layer
 row-exclusive-zone = Exclusive Zone
+surface-live-region = live input region:
 presentation-live-layer = layer surface, namespace:
 presentation-live-toplevel = toplevel surface
 choice-off = Off

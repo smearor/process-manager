@@ -14,8 +14,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
-use gtk4::{glib, Widget};
+use gtk4::Orientation;
+use gtk4::Widget;
+use gtk4::Window;
+use gtk4::glib;
 use gtk4::glib::ControlFlow;
+use gtk4::glib::timeout_add_local;
 use smearor_dialog::SmearorOverlay;
 use smearor_rotation_dbus::EnvironmentOverrides;
 use smearor_rotation_dbus::RotationService as DbusRotationService;
@@ -55,19 +59,19 @@ impl ContractService {
     /// content to wrap.
     pub fn install(window: &adw::ApplicationWindow) -> Option<Self> {
         let content = window.content()?;
-        window.set_content(None::<&gtk4::Widget>);
+        window.set_content(None::<&Widget>);
 
         let widget = RotationWidget::new(SmearorRotation::default())
             .with_measure_rotated_bounds_enabled(false)
             .with_fill_enabled(true);
         EnvironmentOverrides::from_env().apply(&widget);
-        let dialog_overlay = smearor_dialog::SmearorOverlay::new();
+        let dialog_overlay = SmearorOverlay::new();
         dialog_overlay.set_child(Some(&content));
         let popover_layer = SmearorPopoverLayer::new();
-        popover_layer.set_content(Some(dialog_overlay.upcast_ref::<gtk4::Widget>()));
+        popover_layer.set_content(Some(dialog_overlay.upcast_ref::<Widget>()));
         let translucency = SmearorTranslucency::new();
         SurfaceEnvironmentOverrides::from_env().apply(&translucency);
-        translucency.set_child(Some(popover_layer.upcast_ref::<gtk4::Widget>()));
+        translucency.set_child(Some(popover_layer.upcast_ref::<Widget>()));
         widget.set_child(Some(&translucency));
         window.set_content(Some(&widget));
 
@@ -130,20 +134,20 @@ impl ContractService {
     /// skipped.
     fn watch_toplevels(widget: &RotationWidget) {
         let main_widget = widget.clone();
-        let seen: Rc<RefCell<Vec<glib::WeakRef<gtk4::Window>>>> = Rc::new(RefCell::new(
-            gtk4::Window::list_toplevels()
+        let seen: Rc<RefCell<Vec<glib::WeakRef<Window>>>> = Rc::new(RefCell::new(
+            Window::list_toplevels()
                 .into_iter()
-                .filter_map(|toplevel| toplevel.downcast::<gtk4::Window>().ok())
+                .filter_map(|toplevel| toplevel.downcast::<Window>().ok())
                 .map(|window| window.downgrade())
                 .collect(),
         ));
-        gtk4::glib::timeout_add_local(Duration::from_millis(250), move || {
+        timeout_add_local(Duration::from_millis(250), move || {
             if main_widget.parent().is_none() {
                 return ControlFlow::Break;
             }
             let mut seen = seen.borrow_mut();
-            for toplevel in gtk4::Window::list_toplevels() {
-                let Ok(window) = toplevel.downcast::<gtk4::Window>() else {
+            for toplevel in Window::list_toplevels() {
+                let Ok(window) = toplevel.downcast::<Window>() else {
                     continue;
                 };
                 if seen.iter().any(|weak| weak.upgrade().as_ref() == Some(&window)) {
@@ -160,7 +164,7 @@ impl ContractService {
     /// Wraps `window` immediately when it already has a child,
     /// otherwise once `notify::child` reports one - some windows get
     /// listed before their content is built.
-    fn wrap_window_once_ready(main_widget: &RotationWidget, window: &gtk4::Window) {
+    fn wrap_window_once_ready(main_widget: &RotationWidget, window: &Window) {
         if Self::wrap_window_child(main_widget, window).is_some() {
             return;
         }
@@ -180,27 +184,27 @@ impl ContractService {
     /// Wraps a plain `GtkWindow`'s child in a [`RotationWidget`]
     /// mirroring the window's rotation; the titlebar is folded into
     /// the wrapped content so the whole dialog turns as one.
-    fn wrap_window_child(main_widget: &RotationWidget, window: &gtk4::Window) -> Option<RotationWidget> {
+    fn wrap_window_child(main_widget: &RotationWidget, window: &Window) -> Option<RotationWidget> {
         let child = window.child()?;
         if child.is::<RotationWidget>() {
             return child.downcast().ok();
         }
-        window.set_child(None::<&gtk4::Widget>);
+        window.set_child(None::<&Widget>);
         let titlebar = window.titlebar();
-        window.set_titlebar(None::<&gtk4::Widget>);
+        window.set_titlebar(None::<&Widget>);
 
         let widget = RotationWidget::new(SmearorRotation::free(main_widget.rotation().to_degrees()))
             .with_measure_rotated_bounds_enabled(false)
             .with_fill_enabled(true)
             .with_gesture_rotation_enabled(false);
-        let container = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        let container = gtk4::Box::new(Orientation::Vertical, 0);
         if let Some(titlebar) = titlebar {
             container.append(&titlebar);
         }
         container.append(&child);
-        let overlay = smearor_dialog::SmearorOverlay::new();
-        overlay.set_child(Some(container.upcast_ref::<gtk4::Widget>()));
-        widget.set_child(Some(overlay.upcast_ref::<gtk4::Widget>()));
+        let overlay = SmearorOverlay::new();
+        overlay.set_child(Some(container.upcast_ref::<Widget>()));
+        widget.set_child(Some(overlay.upcast_ref::<Widget>()));
         window.set_child(Some(&widget));
 
         if let Some(layout) = main_widget.layout_manager() {

@@ -8,6 +8,7 @@ use std::time::Duration;
 use async_channel::Receiver;
 use async_channel::Sender;
 use futures_lite::StreamExt;
+use process_manager_client::ClientError;
 use process_manager_client::Endpoint;
 use process_manager_client::ProcessEvent;
 use process_manager_client::ProcessEventsFilter;
@@ -191,11 +192,7 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
 
 /// `io.smearor.Rotation1` - one property variant onto its named
 /// setter (`process(id) { set* }`).
-async fn set_rotation(
-    client: &ProcessManagerClient,
-    id: ProcessId,
-    property: RotationProperty,
-) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: RotationProperty) -> Result<Option<&'static str>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         RotationProperty::Rotation(degrees) => client.set_rotation(&selector, Rotation::from_degrees(degrees)).await?,
@@ -205,7 +202,11 @@ async fn set_rotation(
         RotationProperty::MeasureRotatedBounds(value) => client.set_measure_rotated_bounds(&selector, value).await?,
         RotationProperty::GestureRotation(value) => client.set_gesture_rotation(&selector, value).await?,
         RotationProperty::Animations(value) => client.set_animations(&selector, value).await?,
-        RotationProperty::AnimationSpeedMs(speed_ms) => client.set_animation_speed_ms(&selector, i32::try_from(speed_ms).unwrap_or(i32::MAX)).await?,
+        RotationProperty::AnimationSpeedMs(speed_ms) => {
+            client
+                .set_animation_speed_ms(&selector, i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX))
+                .await?
+        }
         RotationProperty::AnimationOvershoot(factor) => client.set_animation_overshoot(&selector, factor).await?,
         RotationProperty::AnimationZoom(factor) => client.set_animation_zoom(&selector, factor).await?,
         RotationProperty::AnimationKind(kind) => client.set_animation_kind(&selector, kind).await?,
@@ -215,12 +216,16 @@ async fn set_rotation(
 }
 
 /// `io.smearor.Style1` - one property variant onto its named setter.
-async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: StyleProperty) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: StyleProperty) -> Result<Option<&'static str>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, scheme).await?,
         StyleProperty::ThemeName(name) => client.set_theme_name(&selector, name).await?,
         StyleProperty::NamedColors(colors) => client.set_named_colors(&selector, colors).await?,
+        StyleProperty::KnownColorNames(_) => {
+            warn!("SetStyle got a read-only property - KnownColorNames arrives via reports only");
+            false
+        }
     };
     Ok(set.then_some("status-updated"))
 }
@@ -228,18 +233,14 @@ async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: Style
 /// `io.smearor.Surface1` - one property variant onto its named
 /// setter; the `SetBackground`/`SetChildBackground` pairs go through
 /// their own commands.
-async fn set_surface(
-    client: &ProcessManagerClient,
-    id: ProcessId,
-    property: SurfaceProperty,
-) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: SurfaceProperty) -> Result<Option<&'static str>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         SurfaceProperty::ClickThrough(value) => client.set_click_through(&selector, value).await?,
         SurfaceProperty::Animations(value) => client.set_surface_animations(&selector, value).await?,
         SurfaceProperty::AnimationSpeedMs(speed_ms) => {
             client
-                .set_surface_animation_speed_ms(&selector, i32::try_from(speed_ms).unwrap_or(i32::MAX))
+                .set_surface_animation_speed_ms(&selector, i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX))
                 .await?
         }
         SurfaceProperty::AnimationEasing(easing) => client.set_surface_animation_easing(&selector, easing).await?,
@@ -254,6 +255,10 @@ async fn set_surface(
             warn!("SetSurface got a ChildBackground pair member - use SetSurfaceChildBackground");
             false
         }
+        SurfaceProperty::ClickThroughRegion(_) => {
+            warn!("SetSurface got a read-only property - ClickThroughRegion arrives via reports only");
+            false
+        }
     };
     Ok(set.then_some("status-updated"))
 }
@@ -261,16 +266,12 @@ async fn set_surface(
 /// `io.smearor.Presentation1` - one property variant onto its named
 /// setter; the read-only `IsLayer`/`Namespace` variants have no
 /// setter (reports only).
-async fn set_presentation(
-    client: &ProcessManagerClient,
-    id: ProcessId,
-    property: PresentationProperty,
-) -> Result<Option<&'static str>, process_manager_client::ClientError> {
+async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property: PresentationProperty) -> Result<Option<&'static str>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         PresentationProperty::Mode(mode) => client.set_mode(&selector, mode).await?,
         PresentationProperty::Layer(layer) => client.set_layer(&selector, layer).await?,
-        PresentationProperty::ExclusiveZone(zone) => client.set_exclusive_zone(&selector, zone).await?,
+        PresentationProperty::ExclusiveZone(zone) => client.set_exclusive_zone(&selector, zone.as_i32()).await?,
         PresentationProperty::IsLayer(_) | PresentationProperty::Namespace(_) => {
             warn!("SetPresentation got a read-only property - IsLayer/Namespace arrive via reports only");
             false

@@ -8,6 +8,7 @@
 //! ```
 
 use async_graphql::Context;
+use async_graphql::Error;
 use async_graphql::Json;
 use async_graphql::Object;
 use async_graphql::Result;
@@ -16,8 +17,14 @@ use process_manager_model::Rotation;
 use process_manager_model::Signal;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::ReplyReceiver;
+use smearor_commons_color::Alpha;
+use smearor_commons_color::Color;
+use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::SmearorLayer;
+use smearor_commons_timing::Milliseconds;
+use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
@@ -144,19 +151,19 @@ impl ProcessMutation {
 
     /// `AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
     async fn set_animation_speed_ms(&self, ctx: &Context<'_>, speed_ms: u64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationSpeedMs(speed_ms));
+        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
     async fn set_animation_overshoot(&self, ctx: &Context<'_>, overshoot: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationOvershoot(overshoot));
+        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
     async fn set_animation_zoom(&self, ctx: &Context<'_>, zoom: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationZoom(zoom));
+        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         self.set(ctx, command, reply).await
     }
 
@@ -213,18 +220,18 @@ impl ProcessMutation {
     /// `BackgroundColor`+`BackgroundOpacity` - the surface backdrop
     /// (the contract's `SetBackground` pair).
     async fn set_background(&self, ctx: &Context<'_>, color: String, opacity: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundColor(color));
+        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundColor(color_arg(&color)?));
         self.set(ctx, command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundOpacity(opacity));
+        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundOpacity(Alpha::new(opacity)));
         self.set(ctx, command, reply).await
     }
 
     /// `ChildBackgroundColor`+`ChildBackgroundOpacity` - the child
     /// backdrop (the contract's `SetChildBackground` pair).
     async fn set_child_background(&self, ctx: &Context<'_>, color: String, opacity: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundColor(color));
+        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundColor(color_arg(&color)?));
         self.set(ctx, command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundOpacity(opacity));
+        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundOpacity(Alpha::new(opacity)));
         self.set(ctx, command, reply).await
     }
 
@@ -245,7 +252,7 @@ impl ProcessMutation {
     /// `AnimationSpeedMs` (Surface1) - transition duration in
     /// milliseconds.
     async fn set_surface_animation_speed_ms(&self, ctx: &Context<'_>, speed_ms: u64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::AnimationSpeedMs(speed_ms));
+        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         self.set(ctx, command, reply).await
     }
 
@@ -279,7 +286,10 @@ impl ProcessMutation {
     /// `ExclusiveZone` (Presentation1) - pixels reserved along the
     /// surface edges; `-2` asks for the automatic zone.
     async fn set_exclusive_zone(&self, ctx: &Context<'_>, exclusive_zone: i32) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::ExclusiveZone(exclusive_zone));
+        let (command, reply) = ControlCommand::set_presentation_property(
+            self.id,
+            PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| Error::new(error.to_string()))?),
+        );
         self.set(ctx, command, reply).await
     }
 
@@ -293,4 +303,13 @@ impl ProcessMutation {
         }
         Ok(true)
     }
+}
+
+/// Decodes a `set*Background` color argument - the empty string
+/// carries "unset"; anything else must parse as [`Color`].
+fn color_arg(color: &str) -> Result<Option<Color<f64>>> {
+    if color.is_empty() {
+        return Ok(None);
+    }
+    color.parse::<Color<f64>>().map(Some).map_err(|error| Error::new(error.to_string()))
 }

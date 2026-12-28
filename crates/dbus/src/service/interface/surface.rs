@@ -6,12 +6,16 @@
 
 use super::report_value;
 use crate::DbusError;
+use crate::properties::parse_wire;
 use crate::service::SurfaceService;
 use crate::service::dispatch::dispatch;
 use process_manager_model::Label;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
 use process_manager_runtime::ControlCommand;
+use smearor_commons_color::Alpha;
+use smearor_commons_color::Color;
+use smearor_commons_timing::Milliseconds;
 use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::SurfaceProperty;
 use std::collections::HashMap;
@@ -29,18 +33,18 @@ impl SurfaceService {
     /// the running child's `io.smearor.Surface1` when discovered, and
     /// carried into the next incarnation via `IO_SMEAROR_SURFACE_*`.
     async fn set_background(&self, id: ProcessId, color: &str, opacity: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::BackgroundColor(color.to_string()));
+        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::BackgroundColor(color_arg(color)?));
         dispatch(self.handle(), command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::BackgroundOpacity(opacity));
+        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::BackgroundOpacity(Alpha::new(opacity)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets background color and opacity of every process under
     /// `label` - returns the `ProcessId`s both properties merged into.
     async fn set_background_label(&self, label: Label, color: &str, opacity: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_surface_property_label(label.clone(), SurfaceProperty::BackgroundColor(color.to_string()));
+        let (command, reply) = ControlCommand::set_surface_property_label(label.clone(), SurfaceProperty::BackgroundColor(color_arg(color)?));
         dispatch(self.handle(), command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::BackgroundOpacity(opacity));
+        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::BackgroundOpacity(Alpha::new(opacity)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -48,18 +52,18 @@ impl SurfaceService {
     /// process `id` - same semantics as `SetBackground` for the child
     /// backdrop.
     async fn set_child_background(&self, id: ProcessId, color: &str, opacity: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::ChildBackgroundColor(color.to_string()));
+        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::ChildBackgroundColor(color_arg(color)?));
         dispatch(self.handle(), command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::ChildBackgroundOpacity(opacity));
+        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::ChildBackgroundOpacity(Alpha::new(opacity)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets child background color and opacity of every process under
     /// `label` - returns the affected `ProcessId`s.
     async fn set_child_background_label(&self, label: Label, color: &str, opacity: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_surface_property_label(label.clone(), SurfaceProperty::ChildBackgroundColor(color.to_string()));
+        let (command, reply) = ControlCommand::set_surface_property_label(label.clone(), SurfaceProperty::ChildBackgroundColor(color_arg(color)?));
         dispatch(self.handle(), command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::ChildBackgroundOpacity(opacity));
+        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::ChildBackgroundOpacity(Alpha::new(opacity)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -96,14 +100,14 @@ impl SurfaceService {
     /// transition duration in milliseconds. Same signal/forwarding
     /// semantics as `SetBackground`.
     async fn set_animation_speed_ms(&self, id: ProcessId, speed_ms: u64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::AnimationSpeedMs(speed_ms));
+        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationSpeedMs` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_speed_ms_label(&self, label: Label, speed_ms: u64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::AnimationSpeedMs(speed_ms));
+        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -131,7 +135,7 @@ impl SurfaceService {
     async fn report_surface(&self, id: ProcessId, properties: HashMap<String, OwnedVariant>) -> fdo::Result<()> {
         for (name, value) in properties {
             let Some(value) = report_value(&value) else { continue };
-            match SurfaceProperty::from_wire(&name, &value) {
+            match parse_wire::<SurfaceProperty>(&name, &value) {
                 Ok(property) => {
                     let (command, reply) = ControlCommand::set_surface_property(id, property);
                     dispatch(self.handle(), command, reply).await?;
@@ -147,4 +151,13 @@ impl SurfaceService {
     /// D-Bus name, `value` its wire-string form.
     #[zbus(signal)]
     pub async fn process_surface_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, property: &str, value: &str) -> zbus::Result<()>;
+}
+
+/// Decodes a `Set*Background` color argument - the empty wire string
+/// carries "unset"; anything else must parse as [`Color`].
+fn color_arg(color: &str) -> fdo::Result<Option<Color<f64>>> {
+    if color.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(color.parse::<Color<f64>>().map_err(|error| DbusError::InvalidConfig(error.to_string()))?))
 }

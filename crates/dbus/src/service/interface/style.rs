@@ -6,6 +6,7 @@
 
 use super::report_value;
 use crate::DbusError;
+use crate::properties::parse_wire;
 use crate::service::StyleService;
 use crate::service::dispatch::dispatch;
 use process_manager_model::Label;
@@ -86,7 +87,7 @@ impl StyleService {
     async fn report_style(&self, id: ProcessId, properties: HashMap<String, OwnedVariant>) -> fdo::Result<()> {
         for (name, value) in properties {
             let Some(value) = report_value(&value) else { continue };
-            match StyleProperty::from_wire(&name, &value) {
+            match parse_wire::<StyleProperty>(&name, &value) {
                 Ok(property) => {
                     let (command, reply) = ControlCommand::set_style_property(id, property);
                     dispatch(self.handle(), command, reply).await?;

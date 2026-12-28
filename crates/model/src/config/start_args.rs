@@ -1,13 +1,13 @@
 use crate::Namespace;
-use crate::PresentationConfig;
 use crate::ProcessConfig;
-use crate::RotationConfig;
 use crate::StdioConfig;
-use crate::StyleConfig;
-use crate::SurfaceConfig;
 use crate::signal::KillSignal;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_presentation_model::PresentationConfig;
+use smearor_rotation_model::RotationConfig;
+use smearor_theme_model::StyleConfig;
+use smearor_translucency_model::SurfaceConfig;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -57,10 +57,13 @@ pub struct StartProcessArgs {
     pub stderr: Option<StdioConfig>,
     /// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
     /// environment variables on every (re)start; the desired-state seed
-    /// for the child's `io.smearor.Rotation1` contract. `rotation_arg`
-    /// inside the group is argv mechanics: the daemon appends
-    /// `<rotationArg> <degrees>` when both fields are set.
+    /// for the child's `io.smearor.Rotation1` contract.
     pub rotation: Option<RotationConfig>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"` - argv mechanics, not a contract property: the
+    /// daemon appends `<rotationArg> <degrees>` when `rotation.rotation`
+    /// is also set.
+    pub rotation_arg: Option<String>,
     /// Spawn-time surface styling - injected as `IO_SMEAROR_SURFACE_*`
     /// environment variables; the desired-state seed for the child's
     /// `io.smearor.Surface1` contract.
@@ -119,6 +122,9 @@ impl From<StartProcessArgs> for ProcessConfig {
         }
         if let Some(rotation) = args.rotation {
             config.rotation = Some(rotation);
+        }
+        if let Some(rotation_arg) = args.rotation_arg {
+            config.rotation_arg = Some(rotation_arg);
         }
         if let Some(surface) = args.surface {
             config.surface = Some(surface);

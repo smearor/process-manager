@@ -235,9 +235,9 @@ dependencies = [
 
 [[package]]
 name = "async-trait"
-version = "0.1.92"
+version = "0.1.95"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+checksum = "1e479a42d1e9018dfd6bc42c7c719078ec5a9f697a53520cbdf076569af6fcf9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2641,9 +2641,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.108"
+version = "1.0.112"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1963008aae6e8f70ab88410a96388f7c8b11b0e49e6bc8f346fbb2fb4f25985c"
+checksum = "98498feb02bb59e43915480cf71e8e2f2fa2e787c29705f563aab7b4a7916263"
 dependencies = [
  "unicode-ident",
 ]
@@ -2681,6 +2681,7 @@ dependencies = [
  "process-manager-model",
  "serde",
  "serde_json",
+ "smearor-rotation-model",
  "tabled",
  "tokio",
 ]
@@ -2720,8 +2721,11 @@ dependencies = [
  "process-manager-model",
  "process-manager-runtime",
  "serde_json",
+ "smearor-commons-color",
+ "smearor-commons-contract",
  "smearor-commons-geometry",
  "smearor-commons-layer",
+ "smearor-commons-timing",
  "smearor-presentation-model",
  "smearor-rotation-model",
  "smearor-theme-model",
@@ -2742,6 +2746,7 @@ dependencies = [
  "process-manager-model",
  "process-manager-socket",
  "serde_json",
+ "smearor-commons-contract",
  "smearor-presentation-model",
  "smearor-rotation-model",
  "smearor-theme-model",
@@ -2765,8 +2770,12 @@ dependencies = [
  "process-manager-model",
  "process-manager-runtime",
  "serde_json",
+ "smearor-commons-color",
+ "smearor-commons-contract",
  "smearor-commons-daemon",
+ "smearor-commons-geometry",
  "smearor-commons-layer",
+ "smearor-commons-timing",
  "smearor-presentation-model",
  "smearor-rotation-model",
  "smearor-theme-model",
@@ -2796,9 +2805,14 @@ dependencies = [
  "rust-embed",
  "serde",
  "serde_json",
+ "smearor-commons-color",
+ "smearor-commons-geometry",
  "smearor-commons-layer",
+ "smearor-commons-timing",
  "smearor-dialog",
+ "smearor-presentation-model",
  "smearor-rotation-dbus",
+ "smearor-rotation-model",
  "smearor-rotation-popover",
  "smearor-theme",
  "smearor-theme-dbus",
@@ -2823,7 +2837,10 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "smearor-commons-color",
+ "smearor-commons-geometry",
  "smearor-commons-layer",
+ "smearor-commons-timing",
  "smearor-presentation-model",
  "smearor-rotation-model",
  "smearor-theme-model",
@@ -3535,7 +3552,7 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 [[package]]
 name = "smearor-commons-animation"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a9d888c574dd15b6611681b5e3039bca7b61685e"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
 dependencies = [
  "gtk4",
  "serde",
@@ -3546,19 +3563,35 @@ dependencies = [
 [[package]]
 name = "smearor-commons-color"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a9d888c574dd15b6611681b5e3039bca7b61685e"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
 dependencies = [
+ "glib",
  "gtk4",
+ "schemars",
  "serde",
  "thiserror 2.0.24",
+ "zbus",
+]
+
+[[package]]
+name = "smearor-commons-contract"
+version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
+dependencies = [
+ "glib",
+ "thiserror 2.0.24",
+ "zbus",
 ]
 
 [[package]]
 name = "smearor-commons-daemon"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a9d888c574dd15b6611681b5e3039bca7b61685e"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
 dependencies = [
+ "gio",
+ "glib",
  "serde",
+ "smearor-commons-contract",
  "smearor-commons-xdg",
  "thiserror 2.0.24",
  "tokio",
@@ -3567,22 +3600,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "smearor-commons-dbus"
+version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "smearor-commons-geometry",
+ "thiserror 2.0.24",
+ "tracing",
+ "zbus",
+]
+
+[[package]]
 name = "smearor-commons-geometry"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a9d888c574dd15b6611681b5e3039bca7b61685e"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
 dependencies = [
  "async-graphql",
  "cairo-rs",
+ "glib",
  "gtk4",
  "schemars",
  "serde",
- "thiserror 2.0.24",
+ "zbus",
+]
+
+[[package]]
+name = "smearor-commons-i18n"
+version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
+dependencies = [
+ "fluent-bundle",
+ "fluent-langneg",
+ "unic-langid",
 ]
 
 [[package]]
 name = "smearor-commons-layer"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a9d888c574dd15b6611681b5e3039bca7b61685e"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
 dependencies = [
  "async-graphql",
  "gtk4-layer-shell",
@@ -3590,12 +3647,24 @@ dependencies = [
  "serde",
  "smearor-commons-geometry",
  "thiserror 2.0.24",
+ "zbus",
+]
+
+[[package]]
+name = "smearor-commons-timing"
+version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
+dependencies = [
+ "glib",
+ "schemars",
+ "serde",
+ "zbus",
 ]
 
 [[package]]
 name = "smearor-commons-xdg"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#a9d888c574dd15b6611681b5e3039bca7b61685e"
+source = "git+https://github.com/smearor/smearor-commons.git#b5ca52028ed8a5d0524bf1e14d291dfee0b89cf0"
 dependencies = [
  "serde",
 ]
@@ -3603,29 +3672,41 @@ dependencies = [
 [[package]]
 name = "smearor-dialog"
 version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-dialog.git#ba7368870fdba7b23ce1c18b2fe086c9605205d4"
 dependencies = [
  "futures-channel",
  "glib",
  "gtk4",
+ "smearor-commons-contract",
+ "smearor-commons-i18n",
 ]
 
 [[package]]
 name = "smearor-presentation-model"
 version = "0.1.0"
+source = "git+https://github.com/smearor/smearor-presentation.git#d5f544dac454e42bf15c15666cd6c48d61e56289"
 dependencies = [
  "schemars",
  "serde",
+ "smearor-commons-contract",
+ "smearor-commons-dbus",
+ "smearor-commons-geometry",
  "smearor-commons-layer",
  "thiserror 2.0.24",
+ "zbus",
 ]
 
 [[package]]
 name = "smearor-rotation-dbus"
 version = "0.3.0"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#d50a3f436eabb0d15ce6706e24c6ff0b0733aeb8"
 dependencies = [
  "glib",
  "gtk4",
+ "smearor-commons-contract",
+ "smearor-commons-daemon",
  "smearor-commons-geometry",
+ "smearor-commons-timing",
  "smearor-rotation-model",
  "smearor-wrot-rotation",
  "tracing",
@@ -3634,17 +3715,24 @@ dependencies = [
 [[package]]
 name = "smearor-rotation-model"
 version = "0.3.0"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#d50a3f436eabb0d15ce6706e24c6ff0b0733aeb8"
 dependencies = [
  "async-graphql",
  "glib",
  "schemars",
  "serde",
+ "smearor-commons-contract",
+ "smearor-commons-dbus",
+ "smearor-commons-geometry",
+ "smearor-commons-timing",
  "thiserror 2.0.24",
+ "zbus",
 ]
 
 [[package]]
 name = "smearor-rotation-popover"
 version = "0.3.0"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#d50a3f436eabb0d15ce6706e24c6ff0b0733aeb8"
 dependencies = [
  "glib",
  "gtk4",
@@ -3654,11 +3742,13 @@ dependencies = [
 [[package]]
 name = "smearor-theme"
 version = "0.2.0"
+source = "git+https://github.com/smearor/smearor-theme.git#e9e3c1ccba65f42ef53b06898cff879ae51d0456"
 dependencies = [
  "glib",
  "gtk4",
  "libadwaita",
  "smearor-commons-color",
+ "smearor-commons-contract",
  "smearor-theme-model",
  "thiserror 2.0.24",
  "tracing",
@@ -3667,9 +3757,13 @@ dependencies = [
 [[package]]
 name = "smearor-theme-dbus"
 version = "0.2.0"
+source = "git+https://github.com/smearor/smearor-theme.git#e9e3c1ccba65f42ef53b06898cff879ae51d0456"
 dependencies = [
  "glib",
  "gtk4",
+ "smearor-commons-color",
+ "smearor-commons-contract",
+ "smearor-commons-daemon",
  "smearor-theme",
  "smearor-theme-model",
  "thiserror 2.0.24",
@@ -3679,6 +3773,7 @@ dependencies = [
 [[package]]
 name = "smearor-theme-model"
 version = "0.2.0"
+source = "git+https://github.com/smearor/smearor-theme.git#e9e3c1ccba65f42ef53b06898cff879ae51d0456"
 dependencies = [
  "async-graphql",
  "glib",
@@ -3686,27 +3781,36 @@ dependencies = [
  "libadwaita",
  "schemars",
  "serde",
+ "smearor-commons-color",
+ "smearor-commons-contract",
+ "smearor-commons-dbus",
  "thiserror 2.0.24",
+ "zbus",
 ]
 
 [[package]]
 name = "smearor-translucency"
 version = "0.2.0"
+source = "git+https://github.com/smearor/smearor-translucency.git#3bf554ce3b59781126256331333cb84efe79b80c"
 dependencies = [
  "glib",
  "gtk4",
  "smearor-commons-animation",
  "smearor-commons-color",
+ "smearor-commons-contract",
  "smearor-translucency-model",
 ]
 
 [[package]]
 name = "smearor-translucency-dbus"
 version = "0.2.0"
+source = "git+https://github.com/smearor/smearor-translucency.git#3bf554ce3b59781126256331333cb84efe79b80c"
 dependencies = [
  "glib",
  "gtk4",
  "smearor-commons-color",
+ "smearor-commons-contract",
+ "smearor-commons-daemon",
  "smearor-translucency",
  "smearor-translucency-model",
  "tracing",
@@ -3715,26 +3819,36 @@ dependencies = [
 [[package]]
 name = "smearor-translucency-model"
 version = "0.2.0"
+source = "git+https://github.com/smearor/smearor-translucency.git#3bf554ce3b59781126256331333cb84efe79b80c"
 dependencies = [
  "async-graphql",
  "glib",
  "schemars",
  "serde",
  "smearor-commons-animation",
+ "smearor-commons-color",
+ "smearor-commons-contract",
+ "smearor-commons-dbus",
+ "smearor-commons-geometry",
+ "smearor-commons-timing",
  "thiserror 2.0.24",
+ "zbus",
 ]
 
 [[package]]
 name = "smearor-wrot-rotation"
 version = "0.3.0"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#d50a3f436eabb0d15ce6706e24c6ff0b0733aeb8"
 dependencies = [
  "glib",
  "gtk4",
  "gtk4-layer-shell",
  "serde",
  "smearor-commons-animation",
+ "smearor-commons-contract",
  "smearor-commons-geometry",
  "smearor-commons-layer",
+ "smearor-commons-timing",
  "smearor-rotation-model",
  "smearor-rotation-popover",
  "tracing",
@@ -3999,7 +4113,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -4908,9 +5022,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9aefdaeb64fd23280fd64bb0a13426ee68489806517c05b2702156b0c7199882"
+checksum = "e4adc72f1c326825fe21d3f56b348c70f0c300910f33154204b9b661f0803142"
 dependencies = [
  "async-trait",
  "bitflags",
@@ -4935,9 +5049,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dfa059ddc1df07102fa4990cce0fa04b784ed11da0633e4ef77b0fdf088b9e8"
+checksum = "20a1d9475002d1c9c4384c132dc115c530a26780472885d271202e1c7366e375"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -5057,9 +5171,9 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zocket"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c1011bb7a399425406a26c6f596feccb54832e0aa26faec7281561a5c514cc1"
+checksum = "17f93525a9098423fbb5e6106aec63a65c00ef72ead7e25b8c494b68ba6ce66c"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -5073,4 +5187,7 @@ checksum = "48c0667dd8e1db295f4b839a567215743351653ab1668026f47bf8ebc848eb23"
 dependencies = [
  "futures-core",
  "futures-io",
+ "libc",
+ "windows-sys 0.61.2",
+ "zocket",
 ]

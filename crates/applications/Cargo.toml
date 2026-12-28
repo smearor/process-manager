@@ -12,3 +12,6 @@ description = "XDG desktop-application discovery for the process-manager daemon 
 dirs.workspace = true
 freedesktop_entry_parser.workspace = true
 process-manager-model.workspace = true
+
+[lints]
+workspace = true

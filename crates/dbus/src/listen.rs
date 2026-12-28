@@ -15,19 +15,21 @@
 //! child's setter no-ops on an unchanged value and emits no further
 //! `PropertiesChanged`.
 
-use crate::contract_state::presentation_property;
-use crate::contract_state::rotation_property;
-use crate::contract_state::style_property;
-use crate::contract_state::surface_property;
 use futures_lite::StreamExt;
 use process_manager_model::ProcessId;
 use process_manager_model::SmearorInterface;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
+use smearor_presentation_model::PresentationProperty;
+use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceProperty;
 use tracing::debug;
 use zbus::Connection;
 use zbus::OwnedVariant;
 use zbus::names::WellKnownName;
+
+use crate::properties::decode_variant;
 
 /// Follows `PropertiesChanged` on `interface`'s object path at
 /// `bus_name` until the stream ends (child unregisters the object,
@@ -76,9 +78,11 @@ pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: P
 /// undecodable values yield `None`.
 fn property_command(id: ProcessId, interface: SmearorInterface, name: &str, value: &OwnedVariant) -> Option<ControlCommand> {
     match interface {
-        SmearorInterface::Rotation => rotation_property(name, value).map(|property| ControlCommand::set_rotation_property(id, property).0),
-        SmearorInterface::Surface => surface_property(name, value).map(|property| ControlCommand::set_surface_property(id, property).0),
-        SmearorInterface::Style => style_property(name, value).map(|property| ControlCommand::set_style_property(id, property).0),
-        SmearorInterface::Presentation => presentation_property(name, value).map(|property| ControlCommand::set_presentation_property(id, property).0),
+        SmearorInterface::Rotation => decode_variant::<RotationProperty>(name, value).map(|property| ControlCommand::set_rotation_property(id, property).0),
+        SmearorInterface::Surface => decode_variant::<SurfaceProperty>(name, value).map(|property| ControlCommand::set_surface_property(id, property).0),
+        SmearorInterface::Style => decode_variant::<StyleProperty>(name, value).map(|property| ControlCommand::set_style_property(id, property).0),
+        SmearorInterface::Presentation => {
+            decode_variant::<PresentationProperty>(name, value).map(|property| ControlCommand::set_presentation_property(id, property).0)
+        }
     }
 }

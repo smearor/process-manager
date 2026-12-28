@@ -4,15 +4,15 @@
 
 use crate::CommandWrapper;
 use crate::Namespace;
-use crate::PresentationConfig;
-use crate::RotationConfig;
 use crate::StartProcessArgs;
 use crate::StdioConfig;
-use crate::StyleConfig;
-use crate::SurfaceConfig;
 use crate::signal::KillSignal;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_presentation_model::PresentationConfig;
+use smearor_rotation_model::RotationConfig;
+use smearor_theme_model::StyleConfig;
+use smearor_translucency_model::SurfaceConfig;
 use std::collections::HashMap;
 
 /// Spawn parameters accepted by `StartApplication` - the
@@ -64,10 +64,13 @@ pub struct StartApplicationArgs {
     pub stderr: Option<StdioConfig>,
     /// Spawn-time rotation contract - injected as `IO_SMEAROR_ROTATION_*`
     /// environment variables on every (re)start; the desired-state seed
-    /// for the child's `io.smearor.Rotation1` contract. `rotation_arg`
-    /// inside the group is argv mechanics: the daemon appends
-    /// `<rotationArg> <degrees>` when both fields are set.
+    /// for the child's `io.smearor.Rotation1` contract.
     pub rotation: Option<RotationConfig>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"` - argv mechanics, not a contract property: the
+    /// daemon appends `<rotationArg> <degrees>` when `rotation.rotation`
+    /// is also set.
+    pub rotation_arg: Option<String>,
     /// Spawn-time surface styling - injected as `IO_SMEAROR_SURFACE_*`
     /// environment variables; the desired-state seed for the child's
     /// `io.smearor.Surface1` contract.
@@ -90,19 +93,18 @@ impl StartApplicationArgs {
     /// prefixes the whole argv (`wrapper.command <wrapper.args>
     /// <entry.command> <entry.args> <client args>`).
     ///
-    /// `rotation.rotation_arg` placement: without a wrapper the flag
-    /// lands at the end of argv (`spawn_internal` appends it); **with**
-    /// a wrapper it belongs to the wrapper, so it is inserted right
+    /// `rotation_arg` placement: without a wrapper the flag lands at
+    /// the end of argv (`spawn_internal` appends it); **with** a
+    /// wrapper it belongs to the wrapper, so it is inserted right
     /// after `wrapper.args` - appending it at the end would leak it
     /// into the inner application's argv.
     pub fn into_start_args(self, command: String, mut args: Vec<String>) -> StartProcessArgs {
-        let mut rotation = self.rotation;
+        let rotation = self.rotation;
+        let mut rotation_arg = self.rotation_arg;
         let (command, mut args) = match self.wrapper {
             Some(wrapper) => {
                 let mut wrapped = wrapper.args;
-                if let Some(config) = &mut rotation
-                    && let (Some(value), Some(flag)) = (config.rotation, config.rotation_arg.take())
-                {
+                if let (Some(value), Some(flag)) = (rotation.as_ref().and_then(|config| config.rotation), rotation_arg.take()) {
                     wrapped.push(flag);
                     wrapped.push(value.degrees().to_string());
                 }
@@ -131,6 +133,7 @@ impl StartApplicationArgs {
             stdout: self.stdout,
             stderr: self.stderr,
             rotation,
+            rotation_arg,
             surface: self.surface,
             style: self.style,
             presentation: self.presentation,

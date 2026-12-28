@@ -1,6 +1,7 @@
 use async_graphql::InputObject;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::SmearorLayer;
+use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
 
 /// The `io.smearor.Presentation1` properties a process reports as its
@@ -32,7 +33,9 @@ impl PresentationReportInput {
         if let Some(layer) = self.layer {
             properties.push(PresentationProperty::Layer(layer));
         }
-        if let Some(zone) = self.exclusive_zone {
+        if let Some(zone) = self.exclusive_zone
+            && let Ok(zone) = ExclusiveZone::try_from(zone)
+        {
             properties.push(PresentationProperty::ExclusiveZone(zone));
         }
         if let Some(is_layer) = self.is_layer {

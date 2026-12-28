@@ -1,16 +1,16 @@
 use crate::config::DependencyRef;
-use crate::config::PresentationConfig;
 use crate::config::RestartPolicy;
 use crate::config::RestartTrigger;
-use crate::config::RotationConfig;
 use crate::config::StdioConfig;
-use crate::config::StyleConfig;
 use crate::config::SupervisorStrategy;
-use crate::config::SurfaceConfig;
 use crate::signal::KillSignal;
 use process_manager_socket::Socket;
 use serde::Deserialize;
 use serde::Serialize;
+use smearor_presentation_model::PresentationConfig;
+use smearor_rotation_model::RotationConfig;
+use smearor_theme_model::StyleConfig;
+use smearor_translucency_model::SurfaceConfig;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -111,6 +111,15 @@ pub struct ProcessConfig {
     #[builder(default)]
     #[serde(default)]
     pub rotation: Option<RotationConfig>,
+
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"`. Spawn mechanics rather than a contract property:
+    /// when set together with `rotation.rotation`, the daemon
+    /// additionally appends `<rotationArg> <degrees>` to the spawned
+    /// argv. `None` (the default) appends nothing.
+    #[builder(default)]
+    #[serde(default)]
+    pub rotation_arg: Option<String>,
 
     /// Spawn-time surface styling - injected as `IO_SMEAROR_SURFACE_*`
     /// environment variables on every (re)start; the desired-state seed

@@ -76,6 +76,7 @@ group-presentation = Darstellung
 row-presentation-mode = Modus
 row-presentation-layer = Ebene
 row-exclusive-zone = Exklusivbereich
+surface-live-region = Live-Input-Region:
 presentation-live-layer = Layer-Surface, Namespace:
 presentation-live-toplevel = Toplevel-Surface
 choice-off = Aus

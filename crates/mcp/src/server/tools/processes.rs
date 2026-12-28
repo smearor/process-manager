@@ -53,6 +53,12 @@ use rmcp::model::CallToolResult;
 use rmcp::model::ContentBlock;
 use rmcp::tool;
 use rmcp::tool_router;
+use smearor_commons_color::Alpha;
+use smearor_commons_color::Color;
+use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_timing::Milliseconds;
+use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
@@ -299,7 +305,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![RotationProperty::AnimationSpeedMs(args.speed_ms)],
+            vec![RotationProperty::AnimationSpeedMs(Milliseconds::new(args.speed_ms))],
             ControlCommand::set_rotation_property,
             ControlCommand::set_rotation_property_label,
             "animation speed",
@@ -314,7 +320,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![RotationProperty::AnimationOvershoot(args.overshoot)],
+            vec![RotationProperty::AnimationOvershoot(Factor::new(args.overshoot))],
             ControlCommand::set_rotation_property,
             ControlCommand::set_rotation_property_label,
             "animation overshoot",
@@ -329,7 +335,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![RotationProperty::AnimationZoom(args.zoom)],
+            vec![RotationProperty::AnimationZoom(ScaleFactor::new(args.zoom))],
             ControlCommand::set_rotation_property,
             ControlCommand::set_rotation_property_label,
             "animation zoom",
@@ -457,7 +463,10 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![SurfaceProperty::BackgroundColor(args.color), SurfaceProperty::BackgroundOpacity(args.opacity)],
+            vec![
+                SurfaceProperty::BackgroundColor(color_arg(&args.color)?),
+                SurfaceProperty::BackgroundOpacity(Alpha::new(args.opacity)),
+            ],
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
             "background",
@@ -473,8 +482,8 @@ impl ProcessManagerMcp {
             args.id,
             args.label,
             vec![
-                SurfaceProperty::ChildBackgroundColor(args.color),
-                SurfaceProperty::ChildBackgroundOpacity(args.opacity),
+                SurfaceProperty::ChildBackgroundColor(color_arg(&args.color)?),
+                SurfaceProperty::ChildBackgroundOpacity(Alpha::new(args.opacity)),
             ],
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
@@ -520,7 +529,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![SurfaceProperty::AnimationSpeedMs(args.speed_ms)],
+            vec![SurfaceProperty::AnimationSpeedMs(Milliseconds::new(args.speed_ms))],
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
             "surface animation speed",
@@ -597,7 +606,9 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![PresentationProperty::ExclusiveZone(args.exclusive_zone)],
+            vec![PresentationProperty::ExclusiveZone(
+                ExclusiveZone::try_from(args.exclusive_zone).map_err(|error| ErrorData::invalid_params(error.to_string(), None))?,
+            )],
             ControlCommand::set_presentation_property,
             ControlCommand::set_presentation_property_label,
             "presentation exclusive zone",
@@ -697,4 +708,16 @@ impl ProcessManagerMcp {
             _ => Ok(CallToolResult::error(vec![ContentBlock::text("exactly one of `id` or `label` is required")])),
         }
     }
+}
+
+/// Decodes a `set_*_background` color argument - the empty string
+/// carries "unset"; anything else must parse as [`Color`].
+fn color_arg(color: &str) -> Result<Option<Color<f64>>, ErrorData> {
+    if color.is_empty() {
+        return Ok(None);
+    }
+    color
+        .parse::<Color<f64>>()
+        .map(Some)
+        .map_err(|error| ErrorData::invalid_params(error.to_string(), None))
 }

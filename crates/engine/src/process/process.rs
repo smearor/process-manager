@@ -9,6 +9,9 @@ use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
+use smearor_presentation_model::PresentationReport;
+use smearor_theme_model::StyleReport;
+use smearor_translucency_model::SurfaceReport;
 use std::process::Child;
 use std::process::ExitStatus;
 use std::sync::Arc;
@@ -40,6 +43,22 @@ pub struct Process {
 
     /// The configuration this process was started with.
     pub config: Arc<ProcessConfig>,
+
+    /// Live mirror of `io.smearor.Presentation1`'s read-only
+    /// properties (`IsLayer`/`Namespace`) - filled by
+    /// `ReportPresentation` and `PropertiesChanged` routing through
+    /// `set_presentation_property`.
+    pub presentation_report: PresentationReport,
+
+    /// Live mirror of `io.smearor.Style1`'s read-only
+    /// `KnownColorNames` - filled by `ReportStyle` and
+    /// `PropertiesChanged` routing through `set_style_property`.
+    pub style_report: StyleReport,
+
+    /// Live mirror of `io.smearor.Surface1`'s read-only
+    /// `ClickThroughRegion` - filled by `ReportSurface` and
+    /// `PropertiesChanged` routing through `set_surface_property`.
+    pub surface_report: SurfaceReport,
 
     /// The child process handle. Always `Some` - forked processes are also
     /// tracked (with `setsid()` applied via `pre_exec`).
@@ -258,6 +277,9 @@ impl From<&Process> for ProcessInfo {
             spawned_at: process.spawned_at,
             restart_count: process.restart_state.as_ref().map(RestartState::restart_count).unwrap_or(0),
             capabilities: Vec::new(),
+            presentation_report: process.presentation_report.clone(),
+            style_report: process.style_report.clone(),
+            surface_report: process.surface_report.clone(),
         }
     }
 }
@@ -287,6 +309,9 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
         };
         assert!(process.is_running());
@@ -318,6 +343,9 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
         };
         assert!(!process.is_running());
@@ -345,6 +373,9 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
         };
         let state = process.state();
@@ -372,6 +403,9 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
         };
         let result = process.send_signal(KillSignal::Sigterm);
@@ -399,6 +433,9 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
         };
         let result = process.force_kill();

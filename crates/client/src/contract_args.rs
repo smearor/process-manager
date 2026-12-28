@@ -14,6 +14,7 @@ use smearor_commons_layer::SmearorLayer;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_theme_model::ColorScheme;
+use smearor_theme_model::KnownColorNames;
 use smearor_theme_model::NamedColors;
 use smearor_translucency_model::AnimationEasing;
 
@@ -133,6 +134,7 @@ contract_arg_enum!(ColorSchemeArgument(ColorScheme) => ColorScheme, "ColorScheme
 contract_arg_enum_lowercase!(DisplayModeArgument(DisplayMode) => DisplayMode, "DisplayMode", "`mode` argument - the `DisplayMode` enum.");
 contract_arg_enum_lowercase!(SmearorLayerArgument(SmearorLayer) => SmearorLayer, "SmearorLayer", "`layer` argument - the `SmearorLayer` enum.");
 contract_arg_scalar!(NamedColorsArgument(NamedColors) => JSON, "`colors` argument - the `NamedColors` map as `JSON`.");
+contract_arg_scalar!(KnownColorNamesArgument(KnownColorNames) => JSON, "`names` argument - the `KnownColorNames` list as `JSON`.");
 
 #[cfg(test)]
 mod tests {

@@ -79,9 +79,9 @@ impl FromIterator<RotationProperty> for RotationReportInput {
                 RotationProperty::MeasureRotatedBounds(enabled) => input.measure_rotated_bounds = Some(enabled),
                 RotationProperty::GestureRotation(enabled) => input.gesture_rotation = Some(enabled),
                 RotationProperty::Animations(enabled) => input.animations = Some(enabled),
-                RotationProperty::AnimationSpeedMs(speed_ms) => input.animation_speed_ms = Some(i32::try_from(speed_ms).unwrap_or(i32::MAX)),
-                RotationProperty::AnimationOvershoot(overshoot) => input.animation_overshoot = Some(overshoot),
-                RotationProperty::AnimationZoom(zoom) => input.animation_zoom = Some(zoom),
+                RotationProperty::AnimationSpeedMs(speed_ms) => input.animation_speed_ms = Some(i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX)),
+                RotationProperty::AnimationOvershoot(overshoot) => input.animation_overshoot = Some(overshoot.as_f64()),
+                RotationProperty::AnimationZoom(zoom) => input.animation_zoom = Some(zoom.as_f64()),
                 RotationProperty::AnimationKind(kind) => input.animation_kind = Some(kind.into()),
                 RotationProperty::InputRegion(enabled) => input.input_region = Some(enabled),
             }

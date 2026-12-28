@@ -6,6 +6,7 @@
 
 use super::report_value;
 use crate::DbusError;
+use crate::properties::parse_wire;
 use crate::service::PresentationService;
 use crate::service::dispatch::dispatch;
 use process_manager_model::Label;
@@ -14,6 +15,7 @@ use process_manager_model::ProcessId;
 use process_manager_runtime::ControlCommand;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::SmearorLayer;
+use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
 use std::collections::HashMap;
 use std::str::FromStr;
@@ -67,14 +69,20 @@ impl PresentationService {
     /// the surface edges; `-2` asks for the automatic zone. Same
     /// signal/forwarding semantics as `SetMode`.
     async fn set_exclusive_zone(&self, id: ProcessId, exclusive_zone: i32) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_presentation_property(id, PresentationProperty::ExclusiveZone(exclusive_zone));
+        let (command, reply) = ControlCommand::set_presentation_property(
+            id,
+            PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| DbusError::InvalidConfig(error.to_string()))?),
+        );
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `ExclusiveZone` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_exclusive_zone_label(&self, label: Label, exclusive_zone: i32) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_presentation_property_label(label, PresentationProperty::ExclusiveZone(exclusive_zone));
+        let (command, reply) = ControlCommand::set_presentation_property_label(
+            label,
+            PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| DbusError::InvalidConfig(error.to_string()))?),
+        );
         dispatch(self.handle(), command, reply).await
     }
 
@@ -86,7 +94,7 @@ impl PresentationService {
     async fn report_presentation(&self, id: ProcessId, properties: HashMap<String, OwnedVariant>) -> fdo::Result<()> {
         for (name, value) in properties {
             let Some(value) = report_value(&value) else { continue };
-            match PresentationProperty::from_wire(&name, &value) {
+            match parse_wire::<PresentationProperty>(&name, &value) {
                 Ok(property) => {
                     let (command, reply) = ControlCommand::set_presentation_property(id, property);
                     dispatch(self.handle(), command, reply).await?;

@@ -1,3 +1,7 @@
+use smearor_presentation_model::PresentationConfig;
+use smearor_rotation_model::RotationConfig;
+use smearor_theme_model::StyleConfig;
+use smearor_translucency_model::SurfaceConfig;
 use std::collections::HashMap;
 
 use async_graphql::InputObject;
@@ -5,12 +9,8 @@ use async_graphql::Json;
 use process_manager_engine::ProcessConfig;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
-use process_manager_model::PresentationConfig;
-use process_manager_model::RotationConfig;
 use process_manager_model::StartProcessArgs;
 use process_manager_model::StdioConfig;
-use process_manager_model::StyleConfig;
-use process_manager_model::SurfaceConfig;
 
 /// Spawn parameters for `startProcess` - a subset of [`ProcessConfig`]
 /// covering the fields a remote client can meaningfully set; socket
@@ -53,8 +53,13 @@ pub struct ProcessConfigInput {
     /// desired-state seed for the child's `io.smearor.Rotation1`
     /// contract. `rotation` inside the group takes a snapped quarter
     /// turn (`{"QuarterTurn": "Deg90"}`) or a free angle
-    /// (`{"Free": <radians>}`); `rotationArg` is argv mechanics.
+    /// (`{"Free": <radians>}`).
     pub rotation: Option<Json<RotationConfig>>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"` - argv mechanics, not a contract property:
+    /// appended as `<rotationArg> <degrees>` to the spawned argv when
+    /// `rotation.rotation` is also set.
+    pub rotation_arg: Option<String>,
     /// Spawn-time surface styling as a `SurfaceConfig` JSON object -
     /// injected as `IO_SMEAROR_SURFACE_*` environment variables; the
     /// desired-state seed for the child's `io.smearor.Surface1`
@@ -87,6 +92,7 @@ impl From<ProcessConfigInput> for ProcessConfig {
             kill_signal: input.kill_signal,
             terminate_timeout_ms: input.terminate_timeout_ms,
             restart_on_exit: input.restart_on_exit,
+            rotation_arg: input.rotation_arg,
             stdin: input.stdin,
             stdout: input.stdout,
             stderr: input.stderr,

@@ -5,9 +5,9 @@ use process_manager_client::model::KillSignal;
 use process_manager_client::model::Label;
 use process_manager_client::model::Namespace;
 use process_manager_client::model::Rotation;
-use process_manager_client::model::RotationConfig;
 use process_manager_client::model::StartProcessArgs;
 use process_manager_client::model::StdioConfig;
+use smearor_rotation_model::RotationConfig;
 
 use crate::parse;
 
@@ -101,11 +101,11 @@ impl StartArgs {
             stdin: self.stdin,
             stdout: self.stdout,
             stderr: self.stderr,
-            rotation: (self.rotation.is_some() || self.rotation_arg.is_some()).then(|| RotationConfig {
-                rotation: self.rotation.map(Rotation::from_degrees),
-                rotation_arg: self.rotation_arg.clone(),
+            rotation: self.rotation.map(|degrees| RotationConfig {
+                rotation: Some(Rotation::from_degrees(degrees)),
                 ..Default::default()
             }),
+            rotation_arg: self.rotation_arg.clone(),
             surface: None,
             style: None,
             presentation: None,

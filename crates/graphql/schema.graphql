@@ -126,9 +126,16 @@ input ApplicationConfigInput {
 	Spawn-time rotation contract as a `RotationConfig` JSON object -
 	injected as `IO_SMEAROR_ROTATION_*` environment variables; the
 	desired-state seed for the child's `io.smearor.Rotation1`
-	contract. `rotationArg` inside the group is argv mechanics.
+	contract.
 	"""
 	rotation: JSON
+	"""
+	CLI flag through which the child accepts its rotation, e.g.
+	`"--rotation"` - argv mechanics, not a contract property:
+	appended as `<rotationArg> <degrees>` to the spawned argv when
+	`rotation.rotation` is also set.
+	"""
+	rotationArg: String
 	"""
 	Spawn-time surface styling as a `SurfaceConfig` JSON object -
 	injected as `IO_SMEAROR_SURFACE_*` environment variables; the
@@ -630,6 +637,11 @@ type Process {
 	"""
 	namedColors: JSON
 	"""
+	`KnownColorNames` (Style1) - the named-color slots the child
+	declares; `None` while no vocabulary was reported.
+	"""
+	styleKnownColorNames: [String!]
+	"""
 	`BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
 	"""
 	backgroundOpacity: Float
@@ -663,6 +675,12 @@ type Process {
 	`AnimationEasing` (Surface1) - the transition timing curve.
 	"""
 	surfaceAnimationEasing: AnimationEasing
+	"""
+	`ClickThroughRegion` (Surface1, read) - the surface-coordinate
+	rectangles still taking input while `ClickThrough` is on, as
+	last reported by the child.
+	"""
+	surfaceClickThroughRegion: [RectInt!]
 	"""
 	`Mode` (Presentation1) - the desired surface mode (prefixed:
 	`mode`/`layer` are too generic for the flat field set).
@@ -758,9 +776,16 @@ input ProcessConfigInput {
 	desired-state seed for the child's `io.smearor.Rotation1`
 	contract. `rotation` inside the group takes a snapped quarter
 	turn (`{"QuarterTurn": "Deg90"}`) or a free angle
-	(`{"Free": <radians>}`); `rotationArg` is argv mechanics.
+	(`{"Free": <radians>}`).
 	"""
 	rotation: JSON
+	"""
+	CLI flag through which the child accepts its rotation, e.g.
+	`"--rotation"` - argv mechanics, not a contract property:
+	appended as `<rotationArg> <degrees>` to the spawned argv when
+	`rotation.rotation` is also set.
+	"""
+	rotationArg: String
 	"""
 	Spawn-time surface styling as a `SurfaceConfig` JSON object -
 	injected as `IO_SMEAROR_SURFACE_*` environment variables; the
@@ -1151,6 +1176,22 @@ type QueryRoot {
 	applications: [DesktopApplication!]!
 }
 
+"""
+`Rect<(), i32>` is exposed as the GraphQL object type `RectInt` -
+`min`/`size` resolved against the concrete instantiation so the
+generic `U`/`T` parameters stay `OutputType`-free.
+"""
+type RectInt {
+	"""
+	Top-left corner.
+	"""
+	min: Vec2Int!
+	"""
+	Extent: `x` is the width, `y` the height.
+	"""
+	size: Vec2Int!
+}
+
 scalar Rotation
 
 """
@@ -1369,6 +1410,11 @@ input StyleReportInput {
 	`NamedColors` - `name -> CSS color` overrides in use.
 	"""
 	namedColors: JSON
+	"""
+	`KnownColorNames` - the named-color slots the backend honors
+	(read-only).
+	"""
+	knownColorNames: JSON
 }
 
 type SubscriptionRoot {
@@ -1399,6 +1445,12 @@ input SurfaceReportInput {
 	"""
 	clickThrough: Boolean
 	"""
+	`ClickThroughRegion` (read) - the surface-coordinate
+	rectangles still taking input while `ClickThrough` is on, in
+	the contract wire form `"x,y,w,h;x,y,w,h"`.
+	"""
+	clickThroughRegion: String
+	"""
 	`ChildBackgroundOpacity` - opacity of the child backdrop.
 	"""
 	childBackgroundOpacity: Float
@@ -1418,6 +1470,21 @@ input SurfaceReportInput {
 	`AnimationEasing` - the transition timing curve.
 	"""
 	animationEasing: AnimationEasing
+}
+
+"""
+`Vec2<(), i32>` is exposed as the GraphQL object type `Vec2Int` -
+the unit-erased integer form `RectInt` composes (`min`/`size`).
+"""
+type Vec2Int {
+	"""
+	X coordinate.
+	"""
+	x: Int!
+	"""
+	Y coordinate.
+	"""
+	y: Int!
 }
 
 """

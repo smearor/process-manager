@@ -49,7 +49,7 @@ impl FromIterator<PresentationProperty> for PresentationReportInput {
             match property {
                 PresentationProperty::Mode(mode) => input.mode = Some(mode.into()),
                 PresentationProperty::Layer(layer) => input.layer = Some(layer.into()),
-                PresentationProperty::ExclusiveZone(zone) => input.exclusive_zone = Some(zone),
+                PresentationProperty::ExclusiveZone(zone) => input.exclusive_zone = Some(zone.as_i32()),
                 PresentationProperty::IsLayer(is_layer) => input.is_layer = Some(is_layer),
                 PresentationProperty::Namespace(namespace) => input.namespace = Some(namespace),
             }

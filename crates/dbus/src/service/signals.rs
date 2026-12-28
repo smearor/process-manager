@@ -2,6 +2,7 @@
 //! [`DomainEvent`] onto the matching `ProcessManagerService` signal.
 
 use process_manager_model::DomainEvent;
+use smearor_commons_contract::DBusProperty;
 use tracing::warn;
 use zbus::object_server::SignalEmitter;
 
@@ -26,14 +27,16 @@ pub(crate) async fn emit_signal(emitter: &SignalEmitter<'_>, event: &DomainEvent
         DomainEvent::Failed(data) => ProcessManagerService::process_failed(emitter, data).await,
         DomainEvent::SignalSent(data) => ProcessManagerService::process_signal_sent(emitter, data).await,
         DomainEvent::RotationChanged { data, property } => {
-            RotationService::process_rotation_changed(emitter, data, property.dbus_name(), &property.to_string()).await
+            RotationService::process_rotation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
         }
-        DomainEvent::StyleChanged { data, property } => StyleService::process_style_changed(emitter, data, property.dbus_name(), &property.to_string()).await,
+        DomainEvent::StyleChanged { data, property } => {
+            StyleService::process_style_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+        }
         DomainEvent::SurfaceChanged { data, property } => {
-            SurfaceService::process_surface_changed(emitter, data, property.dbus_name(), &property.to_string()).await
+            SurfaceService::process_surface_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
         }
         DomainEvent::PresentationChanged { data, property } => {
-            PresentationService::process_presentation_changed(emitter, data, property.dbus_name(), &property.to_string()).await
+            PresentationService::process_presentation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
         }
         DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
     };

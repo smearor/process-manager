@@ -18,6 +18,7 @@ use std::time::Instant;
 use adw::prelude::*;
 use async_channel::Sender;
 use i18n_embed_fl::fl;
+use process_manager_client::presentation_model::ExclusiveZone;
 use process_manager_client::presentation_model::PresentationProperty;
 use process_manager_client::rotation_model::AnimationKind;
 use process_manager_client::rotation_model::FillStrategy;
@@ -30,8 +31,11 @@ use process_manager_client::translucency_model::SurfaceProperty;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::Signal;
+use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::SmearorLayer;
+use smearor_commons_timing::Milliseconds;
 
 use crate::command::UiCommand;
 use crate::format;
@@ -360,10 +364,15 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         ],
     );
     connect_slider(&animation_speed, &updating, send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationSpeedMs(value as u64))
+        UiCommand::SetRotation(id, RotationProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
     });
     populate_slider(&populators, &animation_speed, |info| {
-        info.config.rotation.as_ref().and_then(|config| config.animation_speed_ms).unwrap_or(0) as f64
+        info.config
+            .rotation
+            .as_ref()
+            .and_then(|config| config.animation_speed_ms)
+            .map(|ms| ms.as_u64() as f64)
+            .unwrap_or(0.0)
     });
     let animation_overshoot = slider(
         &fl!(loader, "row-animation-overshoot"),
@@ -381,10 +390,15 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         ],
     );
     connect_slider(&animation_overshoot, &updating, send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationOvershoot(value))
+        UiCommand::SetRotation(id, RotationProperty::AnimationOvershoot(Factor::new(value)))
     });
     populate_slider(&populators, &animation_overshoot, |info| {
-        info.config.rotation.as_ref().and_then(|config| config.animation_overshoot).unwrap_or(0.0)
+        info.config
+            .rotation
+            .as_ref()
+            .and_then(|config| config.animation_overshoot)
+            .map(|factor| factor.as_f64())
+            .unwrap_or(0.0)
     });
     let animation_zoom = slider(
         &fl!(loader, "row-animation-zoom"),
@@ -395,10 +409,15 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         &[(0.0, Some("0")), (0.25, None), (0.5, Some("0.5")), (0.75, None), (1.0, Some("1"))],
     );
     connect_slider(&animation_zoom, &updating, send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationZoom(value))
+        UiCommand::SetRotation(id, RotationProperty::AnimationZoom(ScaleFactor::new(value)))
     });
     populate_slider(&populators, &animation_zoom, |info| {
-        info.config.rotation.as_ref().and_then(|config| config.animation_zoom).unwrap_or(0.0)
+        info.config
+            .rotation
+            .as_ref()
+            .and_then(|config| config.animation_zoom)
+            .map(|factor| factor.as_f64())
+            .unwrap_or(0.0)
     });
     let animation_kind = toggle_group(&fl!(loader, "row-animation-kind"), &["rotation", "rotation-zoom"], send.clone(), |id, index| {
         UiCommand::SetRotation(id, RotationProperty::AnimationKind(ANIMATION_KINDS[index as usize]))
@@ -537,9 +556,10 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
                     .style
                     .as_ref()
                     .and_then(|config| config.named_colors.as_ref())
-                    .map(|colors| colors.as_map().clone())
+                    .map(|colors| BTreeMap::<String, String>::from(colors.clone()))
                     .unwrap_or_default(),
             );
+            editor.set_known_names(info.style_report.known_color_names.iter().map(|name| name.as_str().to_string()).collect());
         }
     }));
     for row in [
@@ -577,8 +597,23 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         let color = background_color.clone();
         let scale = background_opacity.scale.clone();
         move |info| {
-            color.set_hex(info.config.surface.as_ref().and_then(|config| config.background_color.as_deref()).unwrap_or(""));
-            scale.set_value(info.config.surface.as_ref().and_then(|config| config.background_opacity).unwrap_or(0.0));
+            color.set_hex(
+                &info
+                    .config
+                    .surface
+                    .as_ref()
+                    .and_then(|config| config.background_color)
+                    .map(|color| color.to_string())
+                    .unwrap_or_default(),
+            );
+            scale.set_value(
+                info.config
+                    .surface
+                    .as_ref()
+                    .and_then(|config| config.background_opacity)
+                    .map(|alpha| alpha.as_f64())
+                    .unwrap_or(0.0),
+            );
         }
     }));
     populators.borrow_mut().push(Box::new({
@@ -586,13 +621,22 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         let scale = child_background_opacity.scale.clone();
         move |info| {
             color.set_hex(
+                &info
+                    .config
+                    .surface
+                    .as_ref()
+                    .and_then(|config| config.child_background_color)
+                    .map(|color| color.to_string())
+                    .unwrap_or_default(),
+            );
+            scale.set_value(
                 info.config
                     .surface
                     .as_ref()
-                    .and_then(|config| config.child_background_color.as_deref())
-                    .unwrap_or(""),
+                    .and_then(|config| config.child_background_opacity)
+                    .map(|alpha| alpha.as_f64())
+                    .unwrap_or(0.0),
             );
-            scale.set_value(info.config.surface.as_ref().and_then(|config| config.child_background_opacity).unwrap_or(0.0));
         }
     }));
     let click_through = toggle(&fl!(loader, "row-click-through"), send.clone(), |id, value| {
@@ -623,10 +667,15 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         ],
     );
     connect_slider(&surface_speed, &updating, send.clone(), |id, value| {
-        UiCommand::SetSurface(id, SurfaceProperty::AnimationSpeedMs(value as u64))
+        UiCommand::SetSurface(id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
     });
     populate_slider(&populators, &surface_speed, |info| {
-        info.config.surface.as_ref().and_then(|config| config.animation_speed_ms).unwrap_or(0) as f64
+        info.config
+            .surface
+            .as_ref()
+            .and_then(|config| config.animation_speed_ms)
+            .map(|ms| ms.as_u64() as f64)
+            .unwrap_or(0.0)
     });
     let surface_easing = toggle_group_visual(
         &fl!(loader, "row-animation-easing"),
@@ -661,6 +710,29 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
     ] {
         surface_group.add(row);
     }
+    // The read-only `ClickThroughRegion` shows as the group's
+    // subtitle - the same live-state spot `presentation-live-*`
+    // uses on the Presentation group.
+    populators.borrow_mut().push(Box::new({
+        let group = surface_group.clone();
+        move |info| {
+            let region = info
+                .surface_report
+                .click_through_region
+                .as_ref()
+                .map(|region| {
+                    region
+                        .rects()
+                        .iter()
+                        .map(|rect| format!("({},{}) {}x{}", rect.min.x, rect.min.y, rect.size.x, rect.size.y))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .filter(|text| !text.is_empty())
+                .unwrap_or_else(|| "-".to_string());
+            group.set_description(Some(&format!("{} {}", fl!(language_loader(), "surface-live-region"), region)));
+        }
+    }));
     page.add(&surface_group);
 
     // io.smearor.Presentation1
@@ -691,14 +763,14 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
             .unwrap_or(0)
     });
     let exclusive_zone = toggle(&fl!(loader, "row-exclusive-zone"), send.clone(), |id, value| {
-        UiCommand::SetPresentation(id, PresentationProperty::ExclusiveZone(if value { 0 } else { -1 }))
+        UiCommand::SetPresentation(id, PresentationProperty::ExclusiveZone(if value { ExclusiveZone::None } else { ExclusiveZone::DontCare }))
     });
     populate_toggle(&populators, &exclusive_zone, |info| {
         info.config
             .presentation
             .as_ref()
             .and_then(|config| config.exclusive_zone)
-            .map(|zone| zone >= 0)
+            .map(|zone| zone.as_i32() >= 0)
             .unwrap_or(false) as u32
     });
     // The read-only live state (`IsLayer`/`Namespace`) shows as the
@@ -711,9 +783,9 @@ pub fn build(commands: Sender<UiCommand>) -> Sidebar {
         let exclusive = exclusive_zone.clone();
         move |info| {
             let presentation = info.config.presentation.as_ref();
-            let is_layer = presentation.and_then(|config| config.is_layer).unwrap_or(false);
+            let is_layer = info.presentation_report.is_layer.unwrap_or(false);
             let wants_layer = presentation.and_then(|config| config.mode) == Some(DisplayMode::Layer);
-            let namespace = presentation.and_then(|config| config.namespace.as_deref()).unwrap_or("-");
+            let namespace = info.presentation_report.namespace.as_deref().unwrap_or("-");
             group.set_description(Some(&if is_layer {
                 format!("{} {}", fl!(language_loader(), "presentation-live-layer"), namespace)
             } else {
@@ -895,8 +967,14 @@ struct NamedColorsEditor {
     color_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
     /// The trailing add row - rebuilt last so it stays at the bottom.
     add_row: adw::ActionRow,
-    /// The add row's name field.
+    /// The add row's name field - the free-text fallback shown while
+    /// the child reported no `KnownColorNames` vocabulary.
     name_entry: gtk4::Entry,
+    /// The add row's name picker - shown instead of `name_entry` once
+    /// the child declares its named-color slots.
+    name_dropdown: gtk4::DropDown,
+    /// The vocabulary model behind `name_dropdown`.
+    name_list: gtk4::StringList,
     /// The add row's pending color.
     add_swatch: smearor_dialog::SmearorColorDialogButton,
     /// The guarded command emitter shared with the other rows.
@@ -908,6 +986,18 @@ impl NamedColorsEditor {
     fn set_map(&self, map: BTreeMap<String, String>) {
         *self.colors.borrow_mut() = map;
         self.rebuild();
+    }
+
+    /// Swaps the add row's name control: a reported `KnownColorNames`
+    /// vocabulary turns the free-text entry into a drop-down of those
+    /// names; an empty or absent report keeps free text so GTK apps
+    /// without the report stay editable.
+    fn set_known_names(&self, names: Vec<String>) {
+        let strings: Vec<&str> = names.iter().map(String::as_str).collect();
+        self.name_list.splice(0, self.name_list.n_items(), &strings);
+        let known = !names.is_empty();
+        self.name_dropdown.set_visible(known);
+        self.name_entry.set_visible(!known);
     }
 
     /// Sends the current map through the `send` guard.
@@ -985,6 +1075,13 @@ fn named_colors_editor(title: &str, send: Send) -> NamedColorsEditor {
         .width_request(110)
         .valign(gtk4::Align::Center)
         .build();
+    let name_list = gtk4::StringList::new(&[]);
+    let name_dropdown = gtk4::DropDown::builder()
+        .model(&name_list)
+        .width_request(140)
+        .valign(gtk4::Align::Center)
+        .visible(false)
+        .build();
     let add_swatch = smearor_dialog::SmearorColorDialogButton::new();
     let add_button = gtk4::Button::builder()
         .icon_name("list-add-symbolic")
@@ -995,6 +1092,7 @@ fn named_colors_editor(title: &str, send: Send) -> NamedColorsEditor {
     let add_row = adw::ActionRow::builder().title(fl!(loader, "named-color-add")).build();
     add_row.add_suffix(&add_button);
     add_row.add_suffix(&add_swatch);
+    add_row.add_suffix(&name_dropdown);
     add_row.add_suffix(&name_entry);
     let editor = NamedColorsEditor {
         widget,
@@ -1002,13 +1100,24 @@ fn named_colors_editor(title: &str, send: Send) -> NamedColorsEditor {
         color_rows: Rc::new(RefCell::new(Vec::new())),
         add_row,
         name_entry,
+        name_dropdown,
+        name_list,
         add_swatch,
         send,
     };
     add_button.connect_clicked({
         let editor = editor.clone();
         move |_| {
-            let name = editor.name_entry.text().trim().to_string();
+            let name = if editor.name_dropdown.is_visible() {
+                editor
+                    .name_dropdown
+                    .selected_item()
+                    .and_then(|item| item.downcast::<gtk4::StringObject>().ok())
+                    .map(|object| object.string().to_string())
+                    .unwrap_or_default()
+            } else {
+                editor.name_entry.text().trim().to_string()
+            };
             let valid = !name.is_empty()
                 && name
                     .chars()
@@ -1403,6 +1512,7 @@ fn populate_slider(populators: &Populators, row: &SliderRow, read: impl Fn(&Proc
 #[cfg(test)]
 mod tests {
     use super::*;
+    use process_manager_client::translucency_model::SurfaceReport;
 
     /// A minimal `ProcessRow` for `set_process` calls.
     fn row(id: u64) -> ProcessRow {
@@ -1440,7 +1550,7 @@ mod tests {
             if let Ok(hit) = widget.clone().downcast::<T>() {
                 found.push(hit);
             }
-            found.extend(find::<T>(&widget));
+            found.extend(find_all::<T>(&widget));
             child = widget.next_sibling();
         }
         found
@@ -1499,7 +1609,7 @@ mod tests {
             config: std::sync::Arc::new(
                 process_manager_model::ProcessConfig::builder()
                     .command("app")
-                    .rotation(Some(process_manager_model::RotationConfig {
+                    .rotation(Some(smearor_rotation_model::RotationConfig {
                         fill: Some(true),
                         ..Default::default()
                     }))
@@ -1511,7 +1621,14 @@ mod tests {
             spawned_at: None,
             restart_count: 0,
             capabilities: Vec::new(),
+            presentation_report: smearor_presentation_model::PresentationReport::default(),
+            style_report: process_manager_client::theme_model::StyleReport::default(),
+            surface_report: SurfaceReport::default(),
         };
+        // Re-selecting clears `populate_hold` (a fresh selection means
+        // fresh data is wanted), so apply lands below instead of
+        // being skipped inside the setter's hold window.
+        sidebar.set_process(Some(&row(3)));
         sidebar.apply(ProcessId::from(3), Some(&info));
         assert!(rx.try_recv().is_err());
         assert!(on.is_active());
@@ -1538,10 +1655,10 @@ mod tests {
             config: std::sync::Arc::new(
                 process_manager_model::ProcessConfig::builder()
                     .command("app")
-                    .rotation(Some(process_manager_model::RotationConfig {
+                    .rotation(Some(smearor_rotation_model::RotationConfig {
                         rotation: Some(process_manager_model::Rotation::from_degrees(180.0)),
                         fill: Some(true),
-                        animation_speed_ms: Some(800),
+                        animation_speed_ms: Some(Milliseconds::new(800)),
                         ..Default::default()
                     }))
                     .build(),
@@ -1552,6 +1669,9 @@ mod tests {
             spawned_at: None,
             restart_count: 0,
             capabilities: Vec::new(),
+            presentation_report: smearor_presentation_model::PresentationReport::default(),
+            style_report: process_manager_client::theme_model::StyleReport::default(),
+            surface_report: SurfaceReport::default(),
         };
 
         sidebar.set_process(Some(&row(3)));

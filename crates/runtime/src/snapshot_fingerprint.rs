@@ -5,6 +5,9 @@ use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::Rotation;
+use smearor_presentation_model::PresentationReport;
+use smearor_theme_model::StyleReport;
+use smearor_translucency_model::SurfaceReport;
 use std::sync::Arc;
 
 /// The fields of a [`ProcessInfo`] the runtime watches for changes.
@@ -24,6 +27,18 @@ pub(crate) struct SnapshotFingerprint {
     /// The desired configuration - value-compared so `Set*`/`Report*`
     /// merges republish the snapshot.
     pub config: Arc<ProcessConfig>,
+
+    /// The mirrored `Presentation1` live report - value-compared so
+    /// `ReportPresentation`/`PropertiesChanged` republish the snapshot.
+    pub presentation_report: PresentationReport,
+
+    /// The mirrored `Style1` live report (`KnownColorNames`) -
+    /// value-compared like `presentation_report`.
+    pub style_report: StyleReport,
+
+    /// The mirrored `Surface1` live report (`ClickThroughRegion`) -
+    /// value-compared like `presentation_report`.
+    pub surface_report: SurfaceReport,
 }
 
 impl From<&ProcessInfo> for SnapshotFingerprint {
@@ -32,6 +47,9 @@ impl From<&ProcessInfo> for SnapshotFingerprint {
             state: info.state,
             rotation: info.rotation,
             config: info.config.clone(),
+            presentation_report: info.presentation_report.clone(),
+            style_report: info.style_report.clone(),
+            surface_report: info.surface_report.clone(),
         }
     }
 }

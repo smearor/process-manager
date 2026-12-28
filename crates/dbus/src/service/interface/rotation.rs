@@ -6,12 +6,16 @@
 
 use super::report_value;
 use crate::DbusError;
+use crate::properties::parse_wire;
 use crate::service::RotationService;
 use crate::service::dispatch::dispatch;
 use process_manager_model::Label;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
 use process_manager_runtime::ControlCommand;
+use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_timing::Milliseconds;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationProperty;
@@ -56,7 +60,7 @@ impl RotationService {
     async fn report_rotation(&self, id: ProcessId, properties: HashMap<String, OwnedVariant>) -> fdo::Result<()> {
         for (name, value) in properties {
             let Some(value) = report_value(&value) else { continue };
-            match RotationProperty::from_wire(&name, &value) {
+            match parse_wire::<RotationProperty>(&name, &value) {
                 Ok(property) => {
                     let (command, reply) = ControlCommand::set_rotation_property(id, property);
                     dispatch(self.handle(), command, reply).await?;
@@ -177,14 +181,14 @@ impl RotationService {
     /// transition duration in milliseconds. Same signal/forwarding
     /// semantics as `SetFill`.
     async fn set_animation_speed_ms(&self, id: ProcessId, speed_ms: u64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property(id, RotationProperty::AnimationSpeedMs(speed_ms));
+        let (command, reply) = ControlCommand::set_rotation_property(id, RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationSpeedMs` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_speed_ms_label(&self, label: Label, speed_ms: u64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label(label, RotationProperty::AnimationSpeedMs(speed_ms));
+        let (command, reply) = ControlCommand::set_rotation_property_label(label, RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -192,14 +196,14 @@ impl RotationService {
     /// of the rotation spring. Same signal/forwarding semantics as
     /// `SetFill`.
     async fn set_animation_overshoot(&self, id: ProcessId, overshoot: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property(id, RotationProperty::AnimationOvershoot(overshoot));
+        let (command, reply) = ControlCommand::set_rotation_property(id, RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationOvershoot` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_overshoot_label(&self, label: Label, overshoot: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label(label, RotationProperty::AnimationOvershoot(overshoot));
+        let (command, reply) = ControlCommand::set_rotation_property_label(label, RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -207,14 +211,14 @@ impl RotationService {
     /// animated rotations. Same signal/forwarding semantics as
     /// `SetFill`.
     async fn set_animation_zoom(&self, id: ProcessId, zoom: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property(id, RotationProperty::AnimationZoom(zoom));
+        let (command, reply) = ControlCommand::set_rotation_property(id, RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationZoom` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_zoom_label(&self, label: Label, zoom: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label(label, RotationProperty::AnimationZoom(zoom));
+        let (command, reply) = ControlCommand::set_rotation_property_label(label, RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         dispatch(self.handle(), command, reply).await
     }
 

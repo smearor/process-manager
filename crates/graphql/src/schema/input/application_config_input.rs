@@ -2,6 +2,10 @@
 //! [`StartApplicationArgs`]: `startApplication`'s config surface minus
 //! `command`/base `args`, which the resolved `.desktop` entry supplies.
 
+use smearor_presentation_model::PresentationConfig;
+use smearor_rotation_model::RotationConfig;
+use smearor_theme_model::StyleConfig;
+use smearor_translucency_model::SurfaceConfig;
 use std::collections::HashMap;
 
 use async_graphql::InputObject;
@@ -9,12 +13,8 @@ use async_graphql::Json;
 use process_manager_model::CommandWrapper;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
-use process_manager_model::PresentationConfig;
-use process_manager_model::RotationConfig;
 use process_manager_model::StartApplicationArgs;
 use process_manager_model::StdioConfig;
-use process_manager_model::StyleConfig;
-use process_manager_model::SurfaceConfig;
 
 /// Spawn parameters for `startApplication` - all optional; the
 /// `.desktop` entry supplies `command` and the base `args`.
@@ -55,8 +55,13 @@ pub struct ApplicationConfigInput {
     /// Spawn-time rotation contract as a `RotationConfig` JSON object -
     /// injected as `IO_SMEAROR_ROTATION_*` environment variables; the
     /// desired-state seed for the child's `io.smearor.Rotation1`
-    /// contract. `rotationArg` inside the group is argv mechanics.
+    /// contract.
     pub rotation: Option<Json<RotationConfig>>,
+    /// CLI flag through which the child accepts its rotation, e.g.
+    /// `"--rotation"` - argv mechanics, not a contract property:
+    /// appended as `<rotationArg> <degrees>` to the spawned argv when
+    /// `rotation.rotation` is also set.
+    pub rotation_arg: Option<String>,
     /// Spawn-time surface styling as a `SurfaceConfig` JSON object -
     /// injected as `IO_SMEAROR_SURFACE_*` environment variables; the
     /// desired-state seed for the child's `io.smearor.Surface1`
@@ -91,6 +96,7 @@ impl From<ApplicationConfigInput> for StartApplicationArgs {
             stdout: input.stdout,
             stderr: input.stderr,
             rotation: input.rotation.map(|rotation| rotation.0),
+            rotation_arg: input.rotation_arg,
             surface: input.surface.map(|surface| surface.0),
             style: input.style.map(|style| style.0),
             presentation: input.presentation.map(|presentation| presentation.0),

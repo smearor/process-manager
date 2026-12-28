@@ -7,7 +7,12 @@ use crate::process::SpawnSequence;
 use crate::process::SpawnedAt;
 use serde::Deserialize;
 use serde::Serialize;
+#[cfg(feature = "async-graphql")]
+use smearor_commons_geometry::Rectangle;
 use smearor_commons_geometry::Rotation;
+use smearor_presentation_model::PresentationReport;
+use smearor_theme_model::StyleReport;
+use smearor_translucency_model::SurfaceReport;
 use std::sync::Arc;
 
 /// A lightweight snapshot of a managed process.
@@ -44,6 +49,30 @@ pub struct ProcessInfo {
     /// keeps older daemons' responses decodable.
     #[serde(default)]
     pub rotation: Option<Rotation>,
+
+    /// Live mirror of `io.smearor.Presentation1`'s read-only properties
+    /// (`IsLayer`/`Namespace`) - filled from `GetAll`,
+    /// `PropertiesChanged` and `ReportPresentation`; `#[serde(default)]`
+    /// keeps older daemons' responses decodable.
+    #[serde(default)]
+    #[cfg_attr(feature = "async-graphql", graphql(skip))]
+    pub presentation_report: PresentationReport,
+
+    /// Live mirror of `io.smearor.Style1`'s read-only
+    /// `KnownColorNames` - filled from `GetAll`, `PropertiesChanged`
+    /// and `ReportStyle`; `#[serde(default)]` keeps older daemons'
+    /// responses decodable.
+    #[serde(default)]
+    #[cfg_attr(feature = "async-graphql", graphql(skip))]
+    pub style_report: StyleReport,
+
+    /// Live mirror of `io.smearor.Surface1`'s read-only
+    /// `ClickThroughRegion` - filled from `GetAll`,
+    /// `PropertiesChanged` and `ReportSurface`; `#[serde(default)]`
+    /// keeps older daemons' responses decodable.
+    #[serde(default)]
+    #[cfg_attr(feature = "async-graphql", graphql(skip))]
+    pub surface_report: SurfaceReport,
 
     /// The current lifecycle state of this process.
     ///
@@ -128,17 +157,17 @@ impl ProcessInfo {
 
     /// `AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
     async fn animation_speed_ms(&self) -> Option<u64> {
-        self.config.rotation.as_ref()?.animation_speed_ms
+        self.config.rotation.as_ref()?.animation_speed_ms.map(|ms| ms.as_u64())
     }
 
     /// `AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
     async fn animation_overshoot(&self) -> Option<f64> {
-        self.config.rotation.as_ref()?.animation_overshoot
+        self.config.rotation.as_ref()?.animation_overshoot.map(|factor| factor.as_f64())
     }
 
     /// `AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
     async fn animation_zoom(&self) -> Option<f64> {
-        self.config.rotation.as_ref()?.animation_zoom
+        self.config.rotation.as_ref()?.animation_zoom.map(|factor| factor.as_f64())
     }
 
     /// `AnimationKind` (Rotation1) - which transition animation runs.
@@ -166,14 +195,21 @@ impl ProcessInfo {
         self.config.style.as_ref()?.named_colors.clone().map(async_graphql::Json)
     }
 
+    /// `KnownColorNames` (Style1) - the named-color slots the child
+    /// declares; `None` while no vocabulary was reported.
+    async fn style_known_color_names(&self) -> Option<Vec<String>> {
+        let names = &self.style_report.known_color_names;
+        (!names.is_empty()).then(|| names.iter().map(|name| name.as_str().to_string()).collect())
+    }
+
     /// `BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
     async fn background_opacity(&self) -> Option<f64> {
-        self.config.surface.as_ref()?.background_opacity
+        self.config.surface.as_ref()?.background_opacity.map(|alpha| alpha.as_f64())
     }
 
     /// `BackgroundColor` (Surface1) - CSS color of the surface backdrop.
     async fn background_color(&self) -> Option<String> {
-        self.config.surface.as_ref()?.background_color.clone()
+        self.config.surface.as_ref()?.background_color.map(|color| color.to_string())
     }
 
     /// `ClickThrough` (Surface1) - pass input through the surface.
@@ -183,12 +219,12 @@ impl ProcessInfo {
 
     /// `ChildBackgroundOpacity` (Surface1) - opacity of the child backdrop.
     async fn child_background_opacity(&self) -> Option<f64> {
-        self.config.surface.as_ref()?.child_background_opacity
+        self.config.surface.as_ref()?.child_background_opacity.map(|alpha| alpha.as_f64())
     }
 
     /// `ChildBackgroundColor` (Surface1) - CSS color of the child backdrop.
     async fn child_background_color(&self) -> Option<String> {
-        self.config.surface.as_ref()?.child_background_color.clone()
+        self.config.surface.as_ref()?.child_background_color.map(|color| color.to_string())
     }
 
     /// `Animations` (Surface1) - animate opacity transitions (prefixed
@@ -200,12 +236,19 @@ impl ProcessInfo {
     /// `AnimationSpeedMs` (Surface1) - transition duration in
     /// milliseconds (prefixed like `surfaceAnimations`).
     async fn surface_animation_speed_ms(&self) -> Option<u64> {
-        self.config.surface.as_ref()?.animation_speed_ms
+        self.config.surface.as_ref()?.animation_speed_ms.map(|ms| ms.as_u64())
     }
 
     /// `AnimationEasing` (Surface1) - the transition timing curve.
     async fn surface_animation_easing(&self) -> Option<smearor_translucency_model::AnimationEasing> {
         self.config.surface.as_ref()?.animation_easing
+    }
+
+    /// `ClickThroughRegion` (Surface1, read) - the surface-coordinate
+    /// rectangles still taking input while `ClickThrough` is on, as
+    /// last reported by the child.
+    async fn surface_click_through_region(&self) -> Option<Vec<Rectangle<i32>>> {
+        self.surface_report.click_through_region.as_ref().map(|region| region.rects().to_vec())
     }
 
     /// `Mode` (Presentation1) - the desired surface mode (prefixed:
@@ -222,16 +265,16 @@ impl ProcessInfo {
     /// `ExclusiveZone` (Presentation1) - pixels reserved along the
     /// surface edges; `-2` asks for the automatic zone.
     async fn presentation_exclusive_zone(&self) -> Option<i32> {
-        self.config.presentation.as_ref()?.exclusive_zone
+        self.config.presentation.as_ref()?.exclusive_zone.map(|zone| zone.as_i32())
     }
 
     /// `IsLayer` (Presentation1) - the live surface is a layer surface.
     async fn presentation_is_layer(&self) -> Option<bool> {
-        self.config.presentation.as_ref()?.is_layer
+        self.presentation_report.is_layer
     }
 
     /// `Namespace` (Presentation1) - the layer-shell namespace.
     async fn presentation_namespace(&self) -> Option<String> {
-        self.config.presentation.as_ref()?.namespace.clone()
+        self.presentation_report.namespace.clone()
     }
 }

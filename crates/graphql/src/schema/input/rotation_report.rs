@@ -1,5 +1,8 @@
 use async_graphql::InputObject;
 use process_manager_model::Rotation;
+use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::ScaleFactor;
+use smearor_commons_timing::Milliseconds;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationProperty;
@@ -63,13 +66,13 @@ impl RotationReportInput {
             properties.push(RotationProperty::Animations(enabled));
         }
         if let Some(speed_ms) = self.animation_speed_ms {
-            properties.push(RotationProperty::AnimationSpeedMs(speed_ms));
+            properties.push(RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         }
         if let Some(overshoot) = self.animation_overshoot {
-            properties.push(RotationProperty::AnimationOvershoot(overshoot));
+            properties.push(RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         }
         if let Some(zoom) = self.animation_zoom {
-            properties.push(RotationProperty::AnimationZoom(zoom));
+            properties.push(RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         }
         if let Some(kind) = self.animation_kind {
             properties.push(RotationProperty::AnimationKind(kind));

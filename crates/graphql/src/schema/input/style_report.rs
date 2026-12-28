@@ -1,6 +1,7 @@
 use async_graphql::InputObject;
 use async_graphql::Json;
 use smearor_theme_model::ColorScheme;
+use smearor_theme_model::KnownColorNames;
 use smearor_theme_model::NamedColors;
 use smearor_theme_model::StyleProperty;
 
@@ -15,6 +16,9 @@ pub struct StyleReportInput {
     pub theme_name: Option<String>,
     /// `NamedColors` - `name -> CSS color` overrides in use.
     pub named_colors: Option<Json<NamedColors>>,
+    /// `KnownColorNames` - the named-color slots the backend honors
+    /// (read-only).
+    pub known_color_names: Option<Json<KnownColorNames>>,
 }
 
 impl StyleReportInput {
@@ -29,6 +33,9 @@ impl StyleReportInput {
         }
         if let Some(Json(colors)) = self.named_colors {
             properties.push(StyleProperty::NamedColors(colors));
+        }
+        if let Some(Json(names)) = self.known_color_names {
+            properties.push(StyleProperty::KnownColorNames(names));
         }
         properties
     }

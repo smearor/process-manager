@@ -11,6 +11,7 @@ use smearor_theme_model::StyleProperty;
 use crate::ClientError;
 use crate::ProcessManagerClient;
 use crate::contract_args::ColorSchemeArgument;
+use crate::contract_args::KnownColorNamesArgument;
 use crate::contract_args::NamedColorsArgument;
 
 /// The `StyleReportInput` fields - `None` fields are omitted from the
@@ -31,6 +32,10 @@ pub struct StyleReportInput {
     /// `NamedColors` - `name -> CSS color` overrides in use.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub named_colors: Option<NamedColorsArgument>,
+    /// `KnownColorNames` - the named-color slots the backend honors
+    /// (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub known_color_names: Option<KnownColorNamesArgument>,
 }
 
 impl FromIterator<StyleProperty> for StyleReportInput {
@@ -42,6 +47,7 @@ impl FromIterator<StyleProperty> for StyleReportInput {
                 StyleProperty::ColorScheme(scheme) => input.color_scheme = Some(scheme.into()),
                 StyleProperty::ThemeName(name) => input.theme_name = Some(name),
                 StyleProperty::NamedColors(colors) => input.named_colors = Some(colors.into()),
+                StyleProperty::KnownColorNames(names) => input.known_color_names = Some(names.into()),
             }
         }
         input

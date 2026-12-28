@@ -11,7 +11,6 @@ use crate::reaper::ReaperHandle;
 use crate::reaper::reaper_loop;
 use dashmap::DashMap;
 use process_manager_model::Label;
-use process_manager_model::PresentationConfig;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessConfigError;
 use process_manager_model::ProcessExitEvent;
@@ -19,16 +18,22 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
 use process_manager_model::Rotation;
-use process_manager_model::RotationConfig;
+use process_manager_model::Signal;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
 use process_manager_model::StdioConfig;
-use process_manager_model::StyleConfig;
-use process_manager_model::SurfaceConfig;
+use smearor_commons_contract::DBusProperty;
+use smearor_presentation_model::PresentationConfig;
 use smearor_presentation_model::PresentationProperty;
+use smearor_presentation_model::PresentationReport;
+use smearor_rotation_model::RotationConfig;
 use smearor_rotation_model::RotationProperty;
+use smearor_theme_model::StyleConfig;
 use smearor_theme_model::StyleProperty;
+use smearor_theme_model::StyleReport;
+use smearor_translucency_model::SurfaceConfig;
 use smearor_translucency_model::SurfaceProperty;
+use smearor_translucency_model::SurfaceReport;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
@@ -161,6 +166,9 @@ impl ProcessManager {
                 resolved_deps,
                 waiting_since: None,
                 spawned_at: Some(SpawnedAt::now()),
+                presentation_report: PresentationReport::default(),
+                style_report: StyleReport::default(),
+                surface_report: SurfaceReport::default(),
             };
             self.processes.insert(id, process);
 
@@ -192,6 +200,9 @@ impl ProcessManager {
                 resolved_deps,
                 waiting_since: Some(Instant::now()),
                 spawned_at: None,
+                presentation_report: PresentationReport::default(),
+                style_report: StyleReport::default(),
+                surface_report: SurfaceReport::default(),
             };
             self.processes.insert(id, process);
             debug!(
@@ -237,9 +248,7 @@ impl ProcessManager {
         // 2. Build Command
         let mut command = Command::new(&executable);
         command.args(&args);
-        if let Some(rotation) = &config.rotation
-            && let (Some(value), Some(flag)) = (rotation.rotation, &rotation.rotation_arg)
-        {
+        if let (Some(value), Some(flag)) = (config.rotation.as_ref().and_then(|rotation| rotation.rotation), &config.rotation_arg) {
             command.arg(flag).arg(value.degrees().to_string());
         }
 
@@ -498,10 +507,16 @@ impl ProcessManager {
     /// its value; the merge is infallible once constructed.
     pub fn set_style_property(&self, id: ProcessId, property: StyleProperty) -> Result<(), ProcessManagerError> {
         let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
-        let mut config = (*process.config).clone();
         debug!("Set Style1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-        config.style.get_or_insert_with(StyleConfig::default).apply(property);
-        process.config = Arc::new(config);
+        if property.is_writable() {
+            let mut config = (*process.config).clone();
+            config.style.get_or_insert_with(StyleConfig::default).apply(property);
+            process.config = Arc::new(config);
+        } else {
+            // Read-only `KnownColorNames` mirrors the child's reported
+            // state - it never merges into the desired config.
+            process.style_report.apply(property);
+        }
         Ok(())
     }
 
@@ -512,9 +527,13 @@ impl ProcessManager {
         let mut updated = Vec::new();
         for mut entry in self.processes.iter_mut() {
             if entry.label == label {
-                let mut config = (*entry.config).clone();
-                config.style.get_or_insert_with(StyleConfig::default).apply(property.clone());
-                entry.config = Arc::new(config);
+                if property.is_writable() {
+                    let mut config = (*entry.config).clone();
+                    config.style.get_or_insert_with(StyleConfig::default).apply(property.clone());
+                    entry.config = Arc::new(config);
+                } else {
+                    entry.style_report.apply(property.clone());
+                }
                 updated.push(entry.id);
             }
         }
@@ -533,10 +552,17 @@ impl ProcessManager {
     /// [`Self::set_style_property`].
     pub fn set_surface_property(&self, id: ProcessId, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
         let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
-        let mut config = (*process.config).clone();
         debug!("Set Surface1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-        config.surface.get_or_insert_with(SurfaceConfig::default).apply(property);
-        process.config = Arc::new(config);
+        if property.is_writable() {
+            let mut config = (*process.config).clone();
+            config.surface.get_or_insert_with(SurfaceConfig::default).apply(property);
+            process.config = Arc::new(config);
+        } else {
+            // Read-only `ClickThroughRegion` mirrors the child's
+            // reported state - it never merges into the desired
+            // config.
+            process.surface_report.apply(property);
+        }
         Ok(())
     }
 
@@ -547,9 +573,13 @@ impl ProcessManager {
         let mut updated = Vec::new();
         for mut entry in self.processes.iter_mut() {
             if entry.label == label {
-                let mut config = (*entry.config).clone();
-                config.surface.get_or_insert_with(SurfaceConfig::default).apply(property.clone());
-                entry.config = Arc::new(config);
+                if property.is_writable() {
+                    let mut config = (*entry.config).clone();
+                    config.surface.get_or_insert_with(SurfaceConfig::default).apply(property.clone());
+                    entry.config = Arc::new(config);
+                } else {
+                    entry.surface_report.apply(property.clone());
+                }
                 updated.push(entry.id);
             }
         }
@@ -568,10 +598,14 @@ impl ProcessManager {
     /// [`Self::set_surface_property`].
     pub fn set_presentation_property(&self, id: ProcessId, property: PresentationProperty) -> Result<(), ProcessManagerError> {
         let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
-        let mut config = (*process.config).clone();
         debug!("Set Presentation1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-        config.presentation.get_or_insert_with(PresentationConfig::default).apply(property);
-        process.config = Arc::new(config);
+        if property.is_writable() {
+            let mut config = (*process.config).clone();
+            config.presentation.get_or_insert_with(PresentationConfig::default).apply(property);
+            process.config = Arc::new(config);
+        } else {
+            process.presentation_report.apply(property);
+        }
         Ok(())
     }
 
@@ -583,9 +617,13 @@ impl ProcessManager {
         let mut updated = Vec::new();
         for mut entry in self.processes.iter_mut() {
             if entry.label == label {
-                let mut config = (*entry.config).clone();
-                config.presentation.get_or_insert_with(PresentationConfig::default).apply(property.clone());
-                entry.config = Arc::new(config);
+                if property.is_writable() {
+                    let mut config = (*entry.config).clone();
+                    config.presentation.get_or_insert_with(PresentationConfig::default).apply(property.clone());
+                    entry.config = Arc::new(config);
+                } else {
+                    entry.presentation_report.apply(property.clone());
+                }
                 updated.push(entry.id);
             }
         }
@@ -603,7 +641,7 @@ impl ProcessManager {
     ///
     /// Processes remain in the manager. Returns an error if any signal delivery
     /// fails, but still attempts all processes.
-    pub fn send_signal_label<L: Into<Label>>(&self, label: L, signal: process_manager_model::Signal) -> Result<(), StopManyError> {
+    pub fn send_signal_label<L: Into<Label>>(&self, label: L, signal: Signal) -> Result<(), StopManyError> {
         let label = label.into();
         let ids: Vec<ProcessId> = self
             .processes
@@ -980,6 +1018,9 @@ impl ProcessManager {
             resolved_deps: Vec::new(),
             waiting_since: None,
             spawned_at: Some(SpawnedAt::now()),
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
         };
 
         if is_restarting {
@@ -992,6 +1033,9 @@ impl ProcessManager {
             existing.stderr_reader = process.stderr_reader;
             existing.state = ProcessState::Starting;
             existing.spawned_at = process.spawned_at;
+            existing.presentation_report = process.presentation_report;
+            existing.style_report = process.style_report;
+            existing.surface_report = process.surface_report;
             if let Some(restart_state) = &mut existing.restart_state {
                 restart_state.mark_started(Instant::now());
             }

@@ -19,7 +19,11 @@ process-manager-dbus.workspace = true
 process-manager-engine.workspace = true
 process-manager-model = { workspace = true, features = ["async-graphql"] }
 process-manager-runtime.workspace = true
+smearor-commons-color = { workspace = true }
+smearor-commons-contract = { workspace = true }
+smearor-commons-geometry = { workspace = true }
 smearor-commons-layer = { workspace = true }
+smearor-commons-timing = { workspace = true }
 smearor-presentation-model = { workspace = true }
 smearor-rotation-model = { workspace = true }
 smearor-theme-model = { workspace = true }

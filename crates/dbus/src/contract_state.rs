@@ -16,28 +16,26 @@
 //! resolvers) see `None` on bus-less hosts and serve desired-state
 //! only.
 
-use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use process_manager_model::PresentationConfig;
 use process_manager_model::ProcessInfo;
-use process_manager_model::RotationConfig;
 use process_manager_model::SmearorInterface;
-use process_manager_model::StyleConfig;
-use process_manager_model::SurfaceConfig;
 use smearor_commons_geometry::Rotation;
+use smearor_presentation_model::PresentationConfig;
 use smearor_presentation_model::PresentationProperty;
+use smearor_rotation_model::RotationConfig;
 use smearor_rotation_model::RotationProperty;
-use smearor_theme_model::NamedColors;
+use smearor_theme_model::StyleConfig;
 use smearor_theme_model::StyleProperty;
+use smearor_translucency_model::SurfaceConfig;
 use smearor_translucency_model::SurfaceProperty;
 use tracing::debug;
 use zbus::Connection;
-use zbus::Dict;
 use zbus::OwnedVariant;
 
 use crate::discovery::ServiceMap;
+use crate::properties::decode_variant;
 
 /// Reads a managed child's live `io.smearor.*` contract properties
 /// over the session-bus connection.
@@ -97,7 +95,7 @@ fn apply_properties(info: &mut ProcessInfo, interface: SmearorInterface, propert
         SmearorInterface::Rotation => {
             let section = config.rotation.get_or_insert_with(RotationConfig::default);
             for (name, value) in properties {
-                if let Some(property) = rotation_property(name, value) {
+                if let Some(property) = decode_variant::<RotationProperty>(name, value) {
                     section.apply(property);
                 }
             }
@@ -109,117 +107,51 @@ fn apply_properties(info: &mut ProcessInfo, interface: SmearorInterface, propert
             }
         }
         SmearorInterface::Style => {
-            let section = config.style.get_or_insert_with(StyleConfig::default);
             for (name, value) in properties {
-                if let Some(property) = style_property(name, value) {
-                    section.apply(property);
+                if let Some(property) = decode_variant::<StyleProperty>(name, value) {
+                    // Writable properties are desired state and merge
+                    // into `config.style`; the read-only
+                    // `KnownColorNames` mirror lives on
+                    // `info.style_report`.
+                    if property.is_writable() {
+                        config.style.get_or_insert_with(StyleConfig::default).apply(property);
+                    } else {
+                        info.style_report.apply(property);
+                    }
                 }
             }
         }
         SmearorInterface::Surface => {
-            let section = config.surface.get_or_insert_with(SurfaceConfig::default);
             for (name, value) in properties {
-                if let Some(property) = surface_property(name, value) {
-                    section.apply(property);
+                if let Some(property) = decode_variant::<SurfaceProperty>(name, value) {
+                    // Writable properties are desired state and merge
+                    // into `config.surface`; the read-only
+                    // `ClickThroughRegion` mirror lives on
+                    // `info.surface_report`.
+                    if property.is_writable() {
+                        config.surface.get_or_insert_with(SurfaceConfig::default).apply(property);
+                    } else {
+                        info.surface_report.apply(property);
+                    }
                 }
             }
         }
         SmearorInterface::Presentation => {
-            let section = config.presentation.get_or_insert_with(PresentationConfig::default);
             for (name, value) in properties {
-                if let Some(property) = presentation_property(name, value) {
-                    section.apply(property);
+                if let Some(property) = decode_variant::<PresentationProperty>(name, value) {
+                    // Writable properties are desired state and merge
+                    // into `config.presentation`; the read-only
+                    // `IsLayer`/`Namespace` mirror lives on
+                    // `info.presentation_report`.
+                    if property.is_writable() {
+                        config.presentation.get_or_insert_with(PresentationConfig::default).apply(property);
+                    } else {
+                        info.presentation_report.apply(property);
+                    }
                 }
             }
         }
     }
-}
-
-/// Decodes one `io.smearor.Presentation1` property (`s`/`i`/`b`).
-pub(crate) fn presentation_property(name: &str, value: &OwnedVariant) -> Option<PresentationProperty> {
-    Some(match name {
-        "Mode" => PresentationProperty::Mode(text(value)?.parse().ok()?),
-        "Layer" => PresentationProperty::Layer(text(value)?.parse().ok()?),
-        "ExclusiveZone" => PresentationProperty::ExclusiveZone(zone(value)?),
-        "IsLayer" => PresentationProperty::IsLayer(flag(value)?),
-        "Namespace" => PresentationProperty::Namespace(text(value)?),
-        _ => return None,
-    })
-}
-
-/// An `i` variant (`i32` exclusive zone).
-fn zone(value: &OwnedVariant) -> Option<i32> {
-    value.downcast_ref::<i32>().ok()
-}
-
-/// Decodes one `io.smearor.Rotation1` property (`b`/`d`/`t`/`s`).
-pub(crate) fn rotation_property(name: &str, value: &OwnedVariant) -> Option<RotationProperty> {
-    Some(match name {
-        "Rotation" => RotationProperty::Rotation(float(value)?),
-        "Fill" => RotationProperty::Fill(flag(value)?),
-        "FillStrategy" => RotationProperty::FillStrategy(text(value)?.parse().ok()?),
-        "NaturalChildSize" => RotationProperty::NaturalChildSize(flag(value)?),
-        "MeasureRotatedBounds" => RotationProperty::MeasureRotatedBounds(flag(value)?),
-        "GestureRotation" => RotationProperty::GestureRotation(flag(value)?),
-        "Animations" => RotationProperty::Animations(flag(value)?),
-        "AnimationSpeedMs" => RotationProperty::AnimationSpeedMs(millis(value)?),
-        "AnimationOvershoot" => RotationProperty::AnimationOvershoot(float(value)?),
-        "AnimationZoom" => RotationProperty::AnimationZoom(float(value)?),
-        "AnimationKind" => RotationProperty::AnimationKind(text(value)?.parse().ok()?),
-        "InputRegion" => RotationProperty::InputRegion(flag(value)?),
-        _ => return None,
-    })
-}
-
-/// Decodes one `io.smearor.Style1` property (`s`/`a{ss}`).
-pub(crate) fn style_property(name: &str, value: &OwnedVariant) -> Option<StyleProperty> {
-    Some(match name {
-        "ColorScheme" => StyleProperty::ColorScheme(text(value)?.parse().ok()?),
-        "ThemeName" => StyleProperty::ThemeName(text(value)?),
-        "NamedColors" => StyleProperty::NamedColors(NamedColors::from(named_colors(value)?)),
-        _ => return None,
-    })
-}
-
-/// Decodes one `io.smearor.Surface1` property (`b`/`d`/`t`/`s`).
-pub(crate) fn surface_property(name: &str, value: &OwnedVariant) -> Option<SurfaceProperty> {
-    Some(match name {
-        "BackgroundColor" => SurfaceProperty::BackgroundColor(text(value)?),
-        "BackgroundOpacity" => SurfaceProperty::BackgroundOpacity(float(value)?),
-        "ChildBackgroundColor" => SurfaceProperty::ChildBackgroundColor(text(value)?),
-        "ChildBackgroundOpacity" => SurfaceProperty::ChildBackgroundOpacity(float(value)?),
-        "ClickThrough" => SurfaceProperty::ClickThrough(flag(value)?),
-        "Animations" => SurfaceProperty::Animations(flag(value)?),
-        "AnimationSpeedMs" => SurfaceProperty::AnimationSpeedMs(millis(value)?),
-        "AnimationEasing" => SurfaceProperty::AnimationEasing(text(value)?.parse().ok()?),
-        _ => return None,
-    })
-}
-
-/// A `b` variant.
-fn flag(value: &OwnedVariant) -> Option<bool> {
-    value.downcast_ref::<bool>().ok()
-}
-
-/// A `d` variant.
-fn float(value: &OwnedVariant) -> Option<f64> {
-    value.downcast_ref::<f64>().ok()
-}
-
-/// A `t` variant (`u64` milliseconds).
-fn millis(value: &OwnedVariant) -> Option<u64> {
-    value.downcast_ref::<u64>().ok()
-}
-
-/// An `s` variant as owned text.
-fn text(value: &OwnedVariant) -> Option<String> {
-    value.downcast_ref::<&str>().ok().map(ToString::to_string)
-}
-
-/// An `a{ss}` variant - `NamedColors`' map shape.
-fn named_colors(value: &OwnedVariant) -> Option<BTreeMap<String, String>> {
-    let dict = value.downcast_ref::<&Dict>().ok()?;
-    Some(dict.iter().map(|(name, color)| (name.to_string(), color.to_string())).collect())
 }
 
 #[cfg(test)]
@@ -244,6 +176,7 @@ mod tests {
         let strategy = owned("clamp");
         let kind = owned("rotation");
         let easing = owned("ease-out");
+        let rects = owned(vec![(3_i32, -7_i32, 40_i32, 12_i32)]);
         let scheme = owned("force-dark");
         let color = owned("#ff0000");
 
@@ -261,9 +194,9 @@ mod tests {
             ("AnimationKind", &kind),
             ("InputRegion", &flag),
         ] {
-            assert!(rotation_property(name, value).is_some(), "rotation: {name}");
+            assert!(decode_variant::<RotationProperty>(name, value).is_some(), "rotation: {name}");
         }
-        assert!(rotation_property("Bogus", &flag).is_none());
+        assert!(decode_variant::<RotationProperty>("Bogus", &flag).is_none());
 
         for (name, value) in [
             ("BackgroundColor", &color),
@@ -274,10 +207,11 @@ mod tests {
             ("Animations", &flag),
             ("AnimationSpeedMs", &millis),
             ("AnimationEasing", &easing),
+            ("ClickThroughRegion", &rects),
         ] {
-            assert!(surface_property(name, value).is_some(), "surface: {name}");
+            assert!(decode_variant::<SurfaceProperty>(name, value).is_some(), "surface: {name}");
         }
-        assert!(surface_property("Bogus", &flag).is_none());
+        assert!(decode_variant::<SurfaceProperty>("Bogus", &flag).is_none());
 
         let mode = owned("layer");
         let level = owned("top");
@@ -288,34 +222,34 @@ mod tests {
             ("IsLayer", &flag),
             ("Namespace", &scheme),
         ] {
-            assert!(presentation_property(name, value).is_some(), "presentation: {name}");
+            assert!(decode_variant::<PresentationProperty>(name, value).is_some(), "presentation: {name}");
         }
-        assert!(presentation_property("Bogus", &flag).is_none());
+        assert!(decode_variant::<PresentationProperty>("Bogus", &flag).is_none());
 
         for (name, value) in [("ColorScheme", &scheme), ("ThemeName", &scheme)] {
-            assert!(style_property(name, value).is_some(), "style: {name}");
+            assert!(decode_variant::<StyleProperty>(name, value).is_some(), "style: {name}");
         }
-        assert!(style_property("Bogus", &flag).is_none());
+        assert!(decode_variant::<StyleProperty>("Bogus", &flag).is_none());
     }
 
     /// Decoded values land on the property variants the config's
     /// `apply` expects (kebab enum names, degrees as `f64`).
     #[test]
     fn decoders_produce_typed_variants() {
-        let easing = surface_property("AnimationEasing", &owned("ease-out")).unwrap();
+        let easing = decode_variant::<SurfaceProperty>("AnimationEasing", &owned("ease-out")).unwrap();
         assert_eq!(easing, SurfaceProperty::AnimationEasing(smearor_translucency_model::AnimationEasing::EaseOut));
 
-        let strategy = rotation_property("FillStrategy", &owned("clamp")).unwrap();
+        let strategy = decode_variant::<RotationProperty>("FillStrategy", &owned("clamp")).unwrap();
         assert_eq!(strategy, RotationProperty::FillStrategy(smearor_rotation_model::FillStrategy::Clamp));
 
-        let rotation = rotation_property("Rotation", &owned(90.0)).unwrap();
+        let rotation = decode_variant::<RotationProperty>("Rotation", &owned(90.0)).unwrap();
         assert_eq!(rotation, RotationProperty::Rotation(90.0));
 
-        let speed = rotation_property("AnimationSpeedMs", &owned(800_u64)).unwrap();
-        assert_eq!(speed, RotationProperty::AnimationSpeedMs(800));
+        let speed = decode_variant::<RotationProperty>("AnimationSpeedMs", &owned(800_u64)).unwrap();
+        assert_eq!(speed, RotationProperty::AnimationSpeedMs(smearor_commons_timing::Milliseconds::new(800)));
 
         // Type mismatches decode as `None`, not panics.
-        assert!(rotation_property("Fill", &owned("true")).is_none());
-        assert!(rotation_property("Fill", &owned(1.0)).is_none());
+        assert!(decode_variant::<RotationProperty>("Fill", &owned("true")).is_none());
+        assert!(decode_variant::<RotationProperty>("Fill", &owned(1.0)).is_none());
     }
 }

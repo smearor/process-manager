@@ -18,6 +18,7 @@ pub mod discovery;
 mod error;
 mod forward;
 mod listen;
+mod properties;
 mod serve;
 mod service;
 
