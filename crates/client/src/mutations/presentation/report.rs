@@ -54,6 +54,18 @@ pub struct PresentationReportInput {
     /// `OnAllWorkspaces` - the all-workspaces pick.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub on_all_workspaces: Option<bool>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub supported_properties: Option<Vec<String>>,
+    /// `SupportedModes` - the `Mode` values the backend accepts
+    /// (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub supported_modes: Option<Vec<DisplayModeArgument>>,
+    /// `SupportedLayers` - the `Layer` values the backend accepts
+    /// (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub supported_layers: Option<Vec<SmearorLayerArgument>>,
 }
 
 impl FromIterator<PresentationProperty> for PresentationReportInput {
@@ -71,6 +83,9 @@ impl FromIterator<PresentationProperty> for PresentationReportInput {
                 PresentationProperty::Margins(margins) => input.margins = Some(margins.into()),
                 PresentationProperty::KeyboardInteractivity(mode) => input.keyboard_interactivity = Some(mode.into()),
                 PresentationProperty::OnAllWorkspaces(flag) => input.on_all_workspaces = Some(flag),
+                PresentationProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
+                PresentationProperty::SupportedModes(modes) => input.supported_modes = Some(modes.into_vec().into_iter().map(Into::into).collect()),
+                PresentationProperty::SupportedLayers(layers) => input.supported_layers = Some(layers.into_vec().into_iter().map(Into::into).collect()),
             }
         }
         input

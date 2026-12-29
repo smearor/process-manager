@@ -163,6 +163,44 @@ pub enum ControlCommand {
         /// Receives the `ProcessId`s whose config changed.
         reply: Reply<Vec<ProcessId>>,
     },
+    /// Apply one reported `io.smearor.Rotation1` property to the
+    /// process's live report mirror - the child's `PropertiesChanged`
+    /// ingest, which never touches desired state and never echoes a
+    /// `Properties.Set` back. A `RotationChanged` domain event is
+    /// emitted only for read-only properties.
+    ApplyRotationReport {
+        /// The process the report belongs to.
+        id: ProcessId,
+        /// The `io.smearor.Rotation1` property the child reported.
+        property: RotationProperty,
+    },
+    /// Apply one reported `io.smearor.Style1` property to the
+    /// process's live report mirror. Same semantics as
+    /// [`ControlCommand::ApplyRotationReport`].
+    ApplyStyleReport {
+        /// The process the report belongs to.
+        id: ProcessId,
+        /// The `io.smearor.Style1` property the child reported.
+        property: StyleProperty,
+    },
+    /// Apply one reported `io.smearor.Surface1` property to the
+    /// process's live report mirror. Same semantics as
+    /// [`ControlCommand::ApplyRotationReport`].
+    ApplySurfaceReport {
+        /// The process the report belongs to.
+        id: ProcessId,
+        /// The `io.smearor.Surface1` property the child reported.
+        property: SurfaceProperty,
+    },
+    /// Apply one reported `io.smearor.Presentation1` property to the
+    /// process's live report mirror. Same semantics as
+    /// [`ControlCommand::ApplyRotationReport`].
+    ApplyPresentationReport {
+        /// The process the report belongs to.
+        id: ProcessId,
+        /// The `io.smearor.Presentation1` property the child reported.
+        property: PresentationProperty,
+    },
     /// Shut the runtime down - the loop exits and the engine drops,
     /// terminating processes marked `terminate_on_exit`.
     Shutdown,
@@ -314,5 +352,26 @@ impl ControlCommand {
             },
             receiver,
         )
+    }
+
+    /// Creates a [`ControlCommand::ApplyRotationReport`] command - the
+    /// child's `PropertiesChanged` ingest carries no reply channel.
+    pub fn apply_rotation_report(id: ProcessId, property: RotationProperty) -> Self {
+        Self::ApplyRotationReport { id, property }
+    }
+
+    /// Creates a [`ControlCommand::ApplyStyleReport`] command.
+    pub fn apply_style_report(id: ProcessId, property: StyleProperty) -> Self {
+        Self::ApplyStyleReport { id, property }
+    }
+
+    /// Creates a [`ControlCommand::ApplySurfaceReport`] command.
+    pub fn apply_surface_report(id: ProcessId, property: SurfaceProperty) -> Self {
+        Self::ApplySurfaceReport { id, property }
+    }
+
+    /// Creates a [`ControlCommand::ApplyPresentationReport`] command.
+    pub fn apply_presentation_report(id: ProcessId, property: PresentationProperty) -> Self {
+        Self::ApplyPresentationReport { id, property }
     }
 }

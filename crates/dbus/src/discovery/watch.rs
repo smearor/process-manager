@@ -217,6 +217,7 @@ mod tests {
     use process_manager_model::SpawnSequence;
     use process_manager_model::SpawnedAt;
     use smearor_presentation_model::PresentationReport;
+    use smearor_rotation_model::RotationReport;
     use smearor_theme_model::StyleReport;
     use smearor_translucency_model::SurfaceReport;
     use std::sync::Arc;
@@ -235,6 +236,7 @@ mod tests {
             spawned_at: Some(SpawnedAt::now()),
             restart_count: 0,
             capabilities: Vec::new(),
+            rotation_report: RotationReport::default(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),

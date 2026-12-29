@@ -10,6 +10,7 @@ use process_manager_model::ProcessState;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
 use smearor_presentation_model::PresentationReport;
+use smearor_rotation_model::RotationReport;
 use smearor_theme_model::StyleReport;
 use smearor_translucency_model::SurfaceReport;
 use std::process::Child;
@@ -44,20 +45,25 @@ pub struct Process {
     /// The configuration this process was started with.
     pub config: Arc<ProcessConfig>,
 
+    /// Live mirror of `io.smearor.Rotation1`'s read-only
+    /// `SupportedProperties` - filled by `ReportRotation` and
+    /// `PropertiesChanged` routing through `apply_rotation_report`.
+    pub rotation_report: RotationReport,
+
     /// Live mirror of `io.smearor.Presentation1`'s read-only
     /// properties (`IsLayer`/`Namespace`) - filled by
     /// `ReportPresentation` and `PropertiesChanged` routing through
-    /// `set_presentation_property`.
+    /// `apply_presentation_report`.
     pub presentation_report: PresentationReport,
 
     /// Live mirror of `io.smearor.Style1`'s read-only
     /// `KnownColorNames` - filled by `ReportStyle` and
-    /// `PropertiesChanged` routing through `set_style_property`.
+    /// `PropertiesChanged` routing through `apply_style_report`.
     pub style_report: StyleReport,
 
     /// Live mirror of `io.smearor.Surface1`'s read-only
     /// `ClickThroughRegion` - filled by `ReportSurface` and
-    /// `PropertiesChanged` routing through `set_surface_property`.
+    /// `PropertiesChanged` routing through `apply_surface_report`.
     pub surface_report: SurfaceReport,
 
     /// The child process handle. Always `Some` - forked processes are also
@@ -277,6 +283,7 @@ impl From<&Process> for ProcessInfo {
             spawned_at: process.spawned_at,
             restart_count: process.restart_state.as_ref().map(RestartState::restart_count).unwrap_or(0),
             capabilities: Vec::new(),
+            rotation_report: process.rotation_report.clone(),
             presentation_report: process.presentation_report.clone(),
             style_report: process.style_report.clone(),
             surface_report: process.surface_report.clone(),
@@ -309,6 +316,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            rotation_report: RotationReport::default(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -343,6 +351,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            rotation_report: RotationReport::default(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -373,6 +382,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            rotation_report: RotationReport::default(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -403,6 +413,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            rotation_report: RotationReport::default(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -433,6 +444,7 @@ mod tests {
             cascade_flag: false,
             resolved_deps: Vec::new(),
             waiting_since: None,
+            rotation_report: RotationReport::default(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),

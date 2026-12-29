@@ -38,6 +38,10 @@ mod tests {
             "state",
             "spawnSequence",
             "config",
+            "capabilities",
+            "rotationSupportedProperties",
+            "surfaceSupportedProperties",
+            "presentationSupportedModes",
         ] {
             assert!(query.contains(field), "missing {field} in: {query}");
         }

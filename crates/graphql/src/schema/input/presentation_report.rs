@@ -7,6 +7,9 @@ use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
+use smearor_presentation_model::SupportedLayers;
+use smearor_presentation_model::SupportedModes;
+use smearor_presentation_model::SupportedProperties;
 
 /// The `io.smearor.Presentation1` properties a process reports as its
 /// actual state - the GraphQL spelling of the contract's `a{sv}`
@@ -34,6 +37,15 @@ pub struct PresentationReportInput {
     pub keyboard_interactivity: Option<KeyboardInteractivity>,
     /// `OnAllWorkspaces` - the all-workspaces pick.
     pub on_all_workspaces: Option<bool>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    pub supported_properties: Option<Vec<String>>,
+    /// `SupportedModes` - the `Mode` values the backend accepts
+    /// (read-only).
+    pub supported_modes: Option<Vec<DisplayMode>>,
+    /// `SupportedLayers` - the `Layer` values the backend accepts
+    /// (read-only).
+    pub supported_layers: Option<Vec<SmearorLayer>>,
 }
 
 impl PresentationReportInput {
@@ -68,6 +80,15 @@ impl PresentationReportInput {
         }
         if let Some(flag) = self.on_all_workspaces {
             properties.push(PresentationProperty::OnAllWorkspaces(flag));
+        }
+        if let Some(names) = self.supported_properties {
+            properties.push(PresentationProperty::SupportedProperties(SupportedProperties::from(names)));
+        }
+        if let Some(modes) = self.supported_modes {
+            properties.push(PresentationProperty::SupportedModes(SupportedModes::from(modes)));
+        }
+        if let Some(layers) = self.supported_layers {
+            properties.push(PresentationProperty::SupportedLayers(SupportedLayers::from(layers)));
         }
         properties
     }

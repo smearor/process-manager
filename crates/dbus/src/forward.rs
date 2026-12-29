@@ -80,14 +80,23 @@ pub(crate) async fn forward(connection: &Connection, services: &ServiceMap, even
 /// carries a contract property at all.
 fn forward_target(event: &DomainEvent) -> Option<ForwardTarget> {
     match event {
-        DomainEvent::RotationChanged { data, property } => Some(ForwardTarget {
-            id: data.id,
-            property: ContractProperty::Rotation(property.clone()),
-        }),
-        DomainEvent::StyleChanged { data, property } => Some(ForwardTarget {
-            id: data.id,
-            property: ContractProperty::Style(property.clone()),
-        }),
+        DomainEvent::RotationChanged { data, property } => {
+            // Read-only `SupportedProperties` updates only refresh the
+            // mirrored live state - `Properties.Set` would reject them.
+            property.is_writable().then_some(ForwardTarget {
+                id: data.id,
+                property: ContractProperty::Rotation(property.clone()),
+            })
+        }
+        DomainEvent::StyleChanged { data, property } => {
+            // Read-only `KnownColorNames`/`SupportedProperties` updates
+            // only refresh the mirrored live state - `Properties.Set`
+            // would reject them.
+            property.is_writable().then_some(ForwardTarget {
+                id: data.id,
+                property: ContractProperty::Style(property.clone()),
+            })
+        }
         DomainEvent::SurfaceChanged { data, property } => {
             // Read-only `ClickThroughRegion` updates only refresh the
             // mirrored live state - `Properties.Set` would reject
@@ -161,6 +170,7 @@ impl ContractProperty {
                 RotationProperty::FillStrategy(strategy) => Variant::new(strategy.to_string()),
                 RotationProperty::AnimationSpeedMs(milliseconds) => Variant::new(milliseconds.as_u64()),
                 RotationProperty::AnimationKind(kind) => Variant::new(kind.to_string()),
+                RotationProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
             },
             Self::Surface(property) => match property {
                 SurfaceProperty::BackgroundOpacity(opacity) | SurfaceProperty::ChildBackgroundOpacity(opacity) => Variant::new(opacity.as_f64()),
@@ -177,12 +187,14 @@ impl ContractProperty {
                 ),
                 SurfaceProperty::AnimationSpeedMs(milliseconds) => Variant::new(milliseconds.as_u64()),
                 SurfaceProperty::AnimationEasing(easing) => Variant::new(easing.to_string()),
+                SurfaceProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
             },
             Self::Style(property) => match property {
                 StyleProperty::ColorScheme(scheme) => Variant::new(scheme.to_string()),
                 StyleProperty::ThemeName(name) => Variant::new(name.clone()),
                 StyleProperty::NamedColors(colors) => Variant::from(BTreeMap::<String, String>::from(colors.clone())),
                 StyleProperty::KnownColorNames(names) => Variant::from(names.as_slice().iter().map(|name| name.as_str().to_string()).collect::<Vec<String>>()),
+                StyleProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
             },
             // Only writable properties reach `Properties.Set` (see
             // `forward_target`) - the read-only arms exist for
@@ -205,6 +217,13 @@ impl ContractProperty {
                 ),
                 PresentationProperty::KeyboardInteractivity(mode) => Variant::new(mode.to_string()),
                 PresentationProperty::OnAllWorkspaces(flag) => Variant::new(*flag),
+                PresentationProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
+                PresentationProperty::SupportedModes(modes) => {
+                    Variant::new(modes.as_slice().iter().map(|mode| mode.wire_name().to_string()).collect::<Vec<String>>())
+                }
+                PresentationProperty::SupportedLayers(layers) => {
+                    Variant::new(layers.as_slice().iter().map(|layer| layer.wire_name().to_string()).collect::<Vec<String>>())
+                }
             },
         }
     }
@@ -237,11 +256,17 @@ mod tests {
     use smearor_commons_layer::SmearorLayer;
     use smearor_commons_timing::Milliseconds;
     use smearor_presentation_model::ExclusiveZone;
+    use smearor_presentation_model::SupportedLayers;
+    use smearor_presentation_model::SupportedModes;
+    use smearor_presentation_model::SupportedProperties as PresentationSupportedProperties;
     use smearor_rotation_model::AnimationKind;
     use smearor_rotation_model::FillStrategy;
+    use smearor_rotation_model::SupportedProperties as RotationSupportedProperties;
     use smearor_theme_model::ColorScheme;
     use smearor_theme_model::NamedColors;
+    use smearor_theme_model::SupportedProperties as StyleSupportedProperties;
     use smearor_translucency_model::AnimationEasing;
+    use smearor_translucency_model::SupportedProperties as SurfaceSupportedProperties;
     use std::collections::BTreeMap;
 
     /// Every contract property encodes to its interface-XML signature.
@@ -260,6 +285,7 @@ mod tests {
             ContractProperty::Rotation(RotationProperty::AnimationZoom(ScaleFactor::new(0.8))),
             ContractProperty::Rotation(RotationProperty::AnimationKind(AnimationKind::RotationZoom)),
             ContractProperty::Rotation(RotationProperty::InputRegion(false)),
+            ContractProperty::Rotation(RotationProperty::SupportedProperties(RotationSupportedProperties::from(vec!["Rotation".to_string()]))),
             ContractProperty::Surface(SurfaceProperty::BackgroundOpacity(Alpha::new(0.7))),
             ContractProperty::Surface(SurfaceProperty::BackgroundColor(Some("#202020".parse().unwrap()))),
             ContractProperty::Surface(SurfaceProperty::ClickThrough(true)),
@@ -268,9 +294,11 @@ mod tests {
             ContractProperty::Surface(SurfaceProperty::Animations(false)),
             ContractProperty::Surface(SurfaceProperty::AnimationSpeedMs(Milliseconds::new(300))),
             ContractProperty::Surface(SurfaceProperty::AnimationEasing(AnimationEasing::EaseOut)),
+            ContractProperty::Surface(SurfaceProperty::SupportedProperties(SurfaceSupportedProperties::from(vec!["ClickThrough".to_string()]))),
             ContractProperty::Style(StyleProperty::ColorScheme(ColorScheme::ForceDark)),
             ContractProperty::Style(StyleProperty::ThemeName("Adwaita".to_string())),
             ContractProperty::Style(StyleProperty::NamedColors(NamedColors::from(BTreeMap::from([("accent".to_string(), "#fff".to_string())])))),
+            ContractProperty::Style(StyleProperty::SupportedProperties(StyleSupportedProperties::from(vec!["ColorScheme".to_string()]))),
             ContractProperty::Presentation(PresentationProperty::Mode(DisplayMode::Layer)),
             ContractProperty::Presentation(PresentationProperty::Layer(SmearorLayer::Top)),
             ContractProperty::Presentation(PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(24).unwrap())),
@@ -280,6 +308,9 @@ mod tests {
             ContractProperty::Presentation(PresentationProperty::Margins(Margins::from(BTreeMap::from([(AnchorEdge::Top, Pixels(12))])))),
             ContractProperty::Presentation(PresentationProperty::KeyboardInteractivity(KeyboardInteractivity::OnDemand)),
             ContractProperty::Presentation(PresentationProperty::OnAllWorkspaces(true)),
+            ContractProperty::Presentation(PresentationProperty::SupportedProperties(PresentationSupportedProperties::from(vec!["Mode".to_string()]))),
+            ContractProperty::Presentation(PresentationProperty::SupportedModes(SupportedModes::from(vec![DisplayMode::Fullscreen]))),
+            ContractProperty::Presentation(PresentationProperty::SupportedLayers(SupportedLayers::from(vec![SmearorLayer::Top]))),
         ] {
             assert!(!property.dbus_name().is_empty());
             let _ = property.to_variant();

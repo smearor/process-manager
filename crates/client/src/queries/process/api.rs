@@ -11,6 +11,7 @@ use crate::queries::process::query::ProcessByLabelQuery;
 use crate::queries::process::query::ProcessQuery;
 use crate::selector::LabelFilterVariables;
 use crate::selector::ProcessIdVariables;
+use crate::wire::ProcessWire;
 
 impl ProcessManagerClient {
     /// Processes matching `id` or `label` - a label can match several
@@ -18,12 +19,14 @@ impl ProcessManagerClient {
     pub async fn process(&self, selector: &ProcessSelector) -> Result<Vec<ProcessInfo>, ClientError> {
         match selector.id {
             Some(id) if selector.label.is_none() => {
-                let process: Option<ProcessInfo> = self.call_query::<ProcessQuery, _, _>("process", ProcessIdVariables { id }).await?;
-                Ok(process.into_iter().collect())
+                let process: Option<ProcessWire> = self.call_query::<ProcessQuery, _, _>("process", ProcessIdVariables { id }).await?;
+                Ok(process.into_iter().map(ProcessInfo::from).collect())
             }
             _ => {
-                self.call_query::<ProcessByLabelQuery, _, _>("processes", LabelFilterVariables { label: selector.label.clone() })
-                    .await
+                let wires: Vec<ProcessWire> = self
+                    .call_query::<ProcessByLabelQuery, _, _>("processes", LabelFilterVariables { label: selector.label.clone() })
+                    .await?;
+                Ok(wires.into_iter().map(ProcessInfo::from).collect())
             }
         }
     }

@@ -4,6 +4,7 @@ use smearor_theme_model::ColorScheme;
 use smearor_theme_model::KnownColorNames;
 use smearor_theme_model::NamedColors;
 use smearor_theme_model::StyleProperty;
+use smearor_theme_model::SupportedProperties;
 
 /// The `io.smearor.Style1` properties a process reports as its actual
 /// state - the GraphQL spelling of the contract's `a{sv}` property map
@@ -19,6 +20,9 @@ pub struct StyleReportInput {
     /// `KnownColorNames` - the named-color slots the backend honors
     /// (read-only).
     pub known_color_names: Option<Json<KnownColorNames>>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    pub supported_properties: Option<Vec<String>>,
 }
 
 impl StyleReportInput {
@@ -36,6 +40,9 @@ impl StyleReportInput {
         }
         if let Some(Json(names)) = self.known_color_names {
             properties.push(StyleProperty::KnownColorNames(names));
+        }
+        if let Some(names) = self.supported_properties {
+            properties.push(StyleProperty::SupportedProperties(SupportedProperties::from(names)));
         }
         properties
     }

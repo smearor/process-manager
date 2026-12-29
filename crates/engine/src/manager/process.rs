@@ -28,6 +28,7 @@ use smearor_presentation_model::PresentationProperty;
 use smearor_presentation_model::PresentationReport;
 use smearor_rotation_model::RotationConfig;
 use smearor_rotation_model::RotationProperty;
+use smearor_rotation_model::RotationReport;
 use smearor_theme_model::StyleConfig;
 use smearor_theme_model::StyleProperty;
 use smearor_theme_model::StyleReport;
@@ -169,6 +170,7 @@ impl ProcessManager {
                 presentation_report: PresentationReport::default(),
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
+                rotation_report: RotationReport::default(),
             };
             self.processes.insert(id, process);
 
@@ -203,6 +205,7 @@ impl ProcessManager {
                 presentation_report: PresentationReport::default(),
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
+                rotation_report: RotationReport::default(),
             };
             self.processes.insert(id, process);
             debug!(
@@ -463,10 +466,17 @@ impl ProcessManager {
     /// [`RotationProperty::Rotation`] covers the `SetRotation` case.
     pub fn set_rotation_property(&self, id: ProcessId, property: RotationProperty) -> Result<(), ProcessManagerError> {
         let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
-        let mut config = (*process.config).clone();
         debug!("Set Rotation1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-        config.rotation.get_or_insert_with(RotationConfig::default).apply(property);
-        process.config = Arc::new(config);
+        if property.is_writable() {
+            let mut config = (*process.config).clone();
+            config.rotation.get_or_insert_with(RotationConfig::default).apply(property);
+            process.config = Arc::new(config);
+        } else {
+            // Read-only `SupportedProperties` mirrors the child's
+            // reported state - it never merges into the desired
+            // config.
+            process.rotation_report.apply(property);
+        }
         Ok(())
     }
 
@@ -478,9 +488,13 @@ impl ProcessManager {
         let mut updated = Vec::new();
         for mut entry in self.processes.iter_mut() {
             if entry.label == label {
-                let mut config = (*entry.config).clone();
-                config.rotation.get_or_insert_with(RotationConfig::default).apply(property.clone());
-                entry.config = Arc::new(config);
+                if property.is_writable() {
+                    let mut config = (*entry.config).clone();
+                    config.rotation.get_or_insert_with(RotationConfig::default).apply(property.clone());
+                    entry.config = Arc::new(config);
+                } else {
+                    entry.rotation_report.apply(property.clone());
+                }
                 updated.push(entry.id);
             }
         }
@@ -635,6 +649,56 @@ impl ProcessManager {
             property
         );
         updated
+    }
+
+    /// Applies one reported `io.smearor.Rotation1` property to the
+    /// process's live report mirror - the child's `PropertiesChanged`
+    /// ingest. Reported values never merge into the desired
+    /// [`crate::ProcessConfig`]: the desired state only moves through
+    /// the `set_*_property` path and full `GetAll` refreshes, so a
+    /// transient (animated) reported value cannot bounce back as a
+    /// `Properties.Set`.
+    pub fn apply_rotation_report(&self, id: ProcessId, property: RotationProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        debug!("Report Rotation1.{} of process {} (label='{}') as '{}'", property.dbus_name(), id, process.label, property);
+        process.rotation_report.apply(property);
+        Ok(())
+    }
+
+    /// Applies one reported `io.smearor.Style1` property to the
+    /// process's live report mirror. Same semantics as
+    /// [`Self::apply_rotation_report`].
+    pub fn apply_style_report(&self, id: ProcessId, property: StyleProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        debug!("Report Style1.{} of process {} (label='{}') as '{}'", property.dbus_name(), id, process.label, property);
+        process.style_report.apply(property);
+        Ok(())
+    }
+
+    /// Applies one reported `io.smearor.Surface1` property to the
+    /// process's live report mirror. Same semantics as
+    /// [`Self::apply_rotation_report`].
+    pub fn apply_surface_report(&self, id: ProcessId, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        debug!("Report Surface1.{} of process {} (label='{}') as '{}'", property.dbus_name(), id, process.label, property);
+        process.surface_report.apply(property);
+        Ok(())
+    }
+
+    /// Applies one reported `io.smearor.Presentation1` property to the
+    /// process's live report mirror. Same semantics as
+    /// [`Self::apply_rotation_report`].
+    pub fn apply_presentation_report(&self, id: ProcessId, property: PresentationProperty) -> Result<(), ProcessManagerError> {
+        let mut process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
+        debug!(
+            "Report Presentation1.{} of process {} (label='{}') as '{}'",
+            property.dbus_name(),
+            id,
+            process.label,
+            property
+        );
+        process.presentation_report.apply(property);
+        Ok(())
     }
 
     /// Send a signal to all processes with a given label.
@@ -1021,6 +1085,7 @@ impl ProcessManager {
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
+            rotation_report: RotationReport::default(),
         };
 
         if is_restarting {

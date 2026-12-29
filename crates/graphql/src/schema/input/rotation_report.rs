@@ -6,6 +6,7 @@ use smearor_commons_timing::Milliseconds;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationProperty;
+use smearor_rotation_model::SupportedProperties;
 
 /// The `io.smearor.Rotation1` properties a process reports as its
 /// actual state - the GraphQL spelling of the contract's `a{sv}`
@@ -38,6 +39,9 @@ pub struct RotationReportInput {
     pub animation_kind: Option<AnimationKind>,
     /// `InputRegion` - rotate the input region along with the view.
     pub input_region: Option<bool>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    pub supported_properties: Option<Vec<String>>,
 }
 
 impl RotationReportInput {
@@ -79,6 +83,9 @@ impl RotationReportInput {
         }
         if let Some(enabled) = self.input_region {
             properties.push(RotationProperty::InputRegion(enabled));
+        }
+        if let Some(names) = self.supported_properties {
+            properties.push(RotationProperty::SupportedProperties(SupportedProperties::from(names)));
         }
         properties
     }

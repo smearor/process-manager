@@ -245,6 +245,55 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(Ok(ids));
             }
+            // The child's `PropertiesChanged` ingest: reported values
+            // only mirror into the live reports - desired state stays
+            // untouched so nothing forwards a stale desired value back
+            // to the child. Every report emits its `*Changed` event so
+            // subscribers see child-initiated writes; for writable
+            // properties the forwarder answers with a `Properties.Set`
+            // of the reported value, which the child's setter no-ops
+            // on (unchanged -> no notify -> no further
+            // `PropertiesChanged`), keeping the loop closed.
+            ControlCommand::ApplyRotationReport { id, property } => {
+                if self.manager.apply_rotation_report(id, property.clone()).is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::RotationChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+            }
+            ControlCommand::ApplyStyleReport { id, property } => {
+                if self.manager.apply_style_report(id, property.clone()).is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::StyleChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+            }
+            ControlCommand::ApplySurfaceReport { id, property } => {
+                if self.manager.apply_surface_report(id, property.clone()).is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::SurfaceChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+            }
+            ControlCommand::ApplyPresentationReport { id, property } => {
+                if self.manager.apply_presentation_report(id, property.clone()).is_ok()
+                    && let Some(info) = self.manager.get_info(id)
+                {
+                    self.hub.publish_event(DomainEvent::PresentationChanged {
+                        data: ProcessEventData::from(&info),
+                        property,
+                    });
+                }
+            }
             ControlCommand::Shutdown => {
                 self.shutdown = true;
             }
@@ -345,6 +394,7 @@ mod tests {
     use process_manager_model::ExitCode;
     use smearor_commons_daemon::DaemonSnapshotRevision;
     use smearor_commons_daemon::RuntimeLoop;
+    use smearor_presentation_model::PresentationProperty;
     use std::thread;
     use std::time::Instant;
     use tokio::sync::broadcast;
@@ -481,5 +531,48 @@ mod tests {
 
         runtime.run(Duration::from_millis(10));
         assert!(runtime.is_shutdown());
+    }
+
+    /// The child's `PropertiesChanged` ingest mirrors into the live
+    /// report only: a reported writable property leaves desired state
+    /// untouched but still emits its `*Changed` event (subscribers see
+    /// child-initiated writes; the forwarded `Properties.Set` of the
+    /// reported value no-ops on the child's setter), exactly like a
+    /// reported read-only property.
+    #[test]
+    fn apply_report_never_touches_desired_state() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let id = runtime.manager().start("test", &sleep_config()).unwrap();
+        let mut receiver = handle.subscribe();
+
+        // Writable report: desired stays empty, but the
+        // `PresentationChanged` event still leaves the runtime.
+        handle
+            .try_send_command(ControlCommand::apply_presentation_report(id, PresentationProperty::OnAllWorkspaces(true)))
+            .unwrap();
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::PresentationChanged, Duration::from_secs(1));
+        assert_eq!(event.data().id, id);
+        let info = runtime.manager().get_info(id).unwrap();
+        assert!(info.config.presentation.is_none());
+
+        // Read-only report: lands on the report mirror and still
+        // emits `PresentationChanged` for live-state consumers.
+        handle
+            .try_send_command(ControlCommand::apply_presentation_report(id, PresentationProperty::IsLayer(true)))
+            .unwrap();
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::PresentationChanged, Duration::from_secs(1));
+        assert_eq!(event.data().id, id);
+        let info = runtime.manager().get_info(id).unwrap();
+        assert_eq!(info.presentation_report.is_layer, Some(true));
+        assert!(info.config.presentation.is_none());
+
+        // The desired-state path is unaffected: `set_*_property`
+        // still merges into `config` and emits the event.
+        let (command, reply) = ControlCommand::set_presentation_property(id, PresentationProperty::OnAllWorkspaces(true));
+        handle.try_send_command(command).unwrap();
+        runtime.pump();
+        reply.blocking_recv().unwrap().unwrap();
+        let info = runtime.manager().get_info(id).unwrap();
+        assert_eq!(info.config.presentation.as_ref().and_then(|config| config.on_all_workspaces), Some(true));
     }
 }

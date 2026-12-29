@@ -45,6 +45,7 @@ impl_graphql_enum!(crate::EventKind, schema::EventKind, "EventKind");
 impl_graphql_enum!(crate::KillSignal, schema::KillSignal, "KillSignal");
 impl_graphql_enum!(crate::ProcessState, schema::ProcessState, "ProcessState");
 impl_graphql_enum!(crate::Signal, schema::Signal, "Signal");
+impl_graphql_enum!(crate::SmearorInterface, schema::SmearorInterface, "SmearorInterface");
 impl_graphql_enum!(crate::StdioConfig, schema::StdioConfig, "StdioConfig");
 
 // `startProcess` takes a `ProcessConfigInput!` - `StartProcessArgs`

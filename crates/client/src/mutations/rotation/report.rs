@@ -62,6 +62,10 @@ pub struct RotationReportInput {
     /// `InputRegion` - rotate the input region along with the view.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub input_region: Option<bool>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub supported_properties: Option<Vec<String>>,
 }
 
 impl FromIterator<RotationProperty> for RotationReportInput {
@@ -84,6 +88,7 @@ impl FromIterator<RotationProperty> for RotationReportInput {
                 RotationProperty::AnimationZoom(zoom) => input.animation_zoom = Some(zoom.as_f64()),
                 RotationProperty::AnimationKind(kind) => input.animation_kind = Some(kind.into()),
                 RotationProperty::InputRegion(enabled) => input.input_region = Some(enabled),
+                RotationProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
             }
         }
         input

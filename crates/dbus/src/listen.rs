@@ -74,15 +74,16 @@ pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: P
 }
 
 /// Decodes one changed property into the matching
-/// `ControlCommand::set_*_property` command; unknown names and
-/// undecodable values yield `None`.
+/// `ControlCommand::apply_*_report` command - the child's reported
+/// values mirror into the live reports, never into desired state;
+/// unknown names and undecodable values yield `None`.
 fn property_command(id: ProcessId, interface: SmearorInterface, name: &str, value: &OwnedVariant) -> Option<ControlCommand> {
     match interface {
-        SmearorInterface::Rotation => decode_variant::<RotationProperty>(name, value).map(|property| ControlCommand::set_rotation_property(id, property).0),
-        SmearorInterface::Surface => decode_variant::<SurfaceProperty>(name, value).map(|property| ControlCommand::set_surface_property(id, property).0),
-        SmearorInterface::Style => decode_variant::<StyleProperty>(name, value).map(|property| ControlCommand::set_style_property(id, property).0),
+        SmearorInterface::Rotation => decode_variant::<RotationProperty>(name, value).map(|property| ControlCommand::apply_rotation_report(id, property)),
+        SmearorInterface::Surface => decode_variant::<SurfaceProperty>(name, value).map(|property| ControlCommand::apply_surface_report(id, property)),
+        SmearorInterface::Style => decode_variant::<StyleProperty>(name, value).map(|property| ControlCommand::apply_style_report(id, property)),
         SmearorInterface::Presentation => {
-            decode_variant::<PresentationProperty>(name, value).map(|property| ControlCommand::set_presentation_property(id, property).0)
+            decode_variant::<PresentationProperty>(name, value).map(|property| ControlCommand::apply_presentation_report(id, property))
         }
     }
 }

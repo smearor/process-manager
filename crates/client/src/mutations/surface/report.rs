@@ -50,6 +50,10 @@ pub struct SurfaceReportInput {
     /// `AnimationEasing` - the transition timing curve.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub animation_easing: Option<AnimationEasingArgument>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub supported_properties: Option<Vec<String>>,
 }
 
 impl FromIterator<SurfaceProperty> for SurfaceReportInput {
@@ -69,6 +73,7 @@ impl FromIterator<SurfaceProperty> for SurfaceReportInput {
                 SurfaceProperty::Animations(enabled) => input.animations = Some(enabled),
                 SurfaceProperty::AnimationSpeedMs(speed_ms) => input.animation_speed_ms = Some(i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX)),
                 SurfaceProperty::AnimationEasing(easing) => input.animation_easing = Some(easing.into()),
+                SurfaceProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
             }
         }
         input

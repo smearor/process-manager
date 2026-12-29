@@ -10,8 +10,18 @@ use serde::Serialize;
 #[cfg(feature = "async-graphql")]
 use smearor_commons_geometry::Rectangle;
 use smearor_commons_geometry::Rotation;
+use smearor_commons_layer::DisplayMode;
+use smearor_commons_layer::KeyboardInteractivity;
+use smearor_commons_layer::Margins;
+use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::PresentationReport;
+use smearor_rotation_model::AnimationKind;
+use smearor_rotation_model::FillStrategy;
+use smearor_rotation_model::RotationReport;
+use smearor_theme_model::ColorScheme;
+use smearor_theme_model::NamedColors;
 use smearor_theme_model::StyleReport;
+use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::SurfaceReport;
 use std::sync::Arc;
 
@@ -49,6 +59,14 @@ pub struct ProcessInfo {
     /// keeps older daemons' responses decodable.
     #[serde(default)]
     pub rotation: Option<Rotation>,
+
+    /// Live mirror of `io.smearor.Rotation1`'s read-only
+    /// `SupportedProperties` - filled from `GetAll`,
+    /// `PropertiesChanged` and `ReportRotation`; `#[serde(default)]`
+    /// keeps older daemons' responses decodable.
+    #[serde(default)]
+    #[cfg_attr(feature = "async-graphql", graphql(skip))]
+    pub rotation_report: RotationReport,
 
     /// Live mirror of `io.smearor.Presentation1`'s read-only properties
     /// (`IsLayer`/`Namespace`) - filled from `GetAll`,
@@ -131,7 +149,7 @@ impl ProcessInfo {
     }
 
     /// `FillStrategy` (Rotation1) - how the child scales into the allocation.
-    async fn fill_strategy(&self) -> Option<smearor_rotation_model::FillStrategy> {
+    async fn fill_strategy(&self) -> Option<FillStrategy> {
         self.config.rotation.as_ref()?.fill_strategy
     }
 
@@ -171,7 +189,7 @@ impl ProcessInfo {
     }
 
     /// `AnimationKind` (Rotation1) - which transition animation runs.
-    async fn animation_kind(&self) -> Option<smearor_rotation_model::AnimationKind> {
+    async fn animation_kind(&self) -> Option<AnimationKind> {
         self.config.rotation.as_ref()?.animation_kind
     }
 
@@ -180,8 +198,15 @@ impl ProcessInfo {
         self.config.rotation.as_ref()?.input_region
     }
 
+    /// `SupportedProperties` (Rotation1) - the contract properties the
+    /// child's rotation backend declares; `None` while unreported.
+    async fn rotation_supported_properties(&self) -> Option<Vec<String>> {
+        let names = &self.rotation_report.supported_properties;
+        (!names.is_empty()).then(|| names.clone())
+    }
+
     /// `ColorScheme` (Style1) - the requested color scheme.
-    async fn color_scheme(&self) -> Option<smearor_theme_model::ColorScheme> {
+    async fn color_scheme(&self) -> Option<ColorScheme> {
         self.config.style.as_ref()?.color_scheme
     }
 
@@ -191,7 +216,7 @@ impl ProcessInfo {
     }
 
     /// `NamedColors` (Style1) - `name -> CSS color` overrides.
-    async fn named_colors(&self) -> Option<async_graphql::Json<smearor_theme_model::NamedColors>> {
+    async fn named_colors(&self) -> Option<async_graphql::Json<NamedColors>> {
         self.config.style.as_ref()?.named_colors.clone().map(async_graphql::Json)
     }
 
@@ -200,6 +225,13 @@ impl ProcessInfo {
     async fn style_known_color_names(&self) -> Option<Vec<String>> {
         let names = &self.style_report.known_color_names;
         (!names.is_empty()).then(|| names.iter().map(|name| name.as_str().to_string()).collect())
+    }
+
+    /// `SupportedProperties` (Style1) - the contract properties the
+    /// child's style backend declares; `None` while unreported.
+    async fn style_supported_properties(&self) -> Option<Vec<String>> {
+        let names = &self.style_report.supported_properties;
+        (!names.is_empty()).then(|| names.clone())
     }
 
     /// `BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
@@ -240,7 +272,7 @@ impl ProcessInfo {
     }
 
     /// `AnimationEasing` (Surface1) - the transition timing curve.
-    async fn surface_animation_easing(&self) -> Option<smearor_translucency_model::AnimationEasing> {
+    async fn surface_animation_easing(&self) -> Option<AnimationEasing> {
         self.config.surface.as_ref()?.animation_easing
     }
 
@@ -251,14 +283,21 @@ impl ProcessInfo {
         self.surface_report.click_through_region.as_ref().map(|region| region.rects().to_vec())
     }
 
+    /// `SupportedProperties` (Surface1) - the contract properties the
+    /// child's surface backend declares; `None` while unreported.
+    async fn surface_supported_properties(&self) -> Option<Vec<String>> {
+        let names = &self.surface_report.supported_properties;
+        (!names.is_empty()).then(|| names.clone())
+    }
+
     /// `Mode` (Presentation1) - the desired surface mode (prefixed:
     /// `mode`/`layer` are too generic for the flat field set).
-    async fn presentation_mode(&self) -> Option<smearor_commons_layer::DisplayMode> {
+    async fn presentation_mode(&self) -> Option<DisplayMode> {
         self.config.presentation.as_ref()?.mode
     }
 
     /// `Layer` (Presentation1) - the desired layer-shell level.
-    async fn presentation_layer(&self) -> Option<smearor_commons_layer::SmearorLayer> {
+    async fn presentation_layer(&self) -> Option<SmearorLayer> {
         self.config.presentation.as_ref()?.layer
     }
 
@@ -291,13 +330,13 @@ impl ProcessInfo {
 
     /// `Margins` (Presentation1) - the desired per-edge pixel offsets,
     /// as the contract's `a{si}` map.
-    async fn presentation_margins(&self) -> Option<async_graphql::Json<smearor_commons_layer::Margins>> {
+    async fn presentation_margins(&self) -> Option<async_graphql::Json<Margins>> {
         self.config.presentation.as_ref()?.margins.clone().map(async_graphql::Json)
     }
 
     /// `KeyboardInteractivity` (Presentation1) - the desired
     /// layer-shell keyboard mode.
-    async fn presentation_keyboard_interactivity(&self) -> Option<smearor_commons_layer::KeyboardInteractivity> {
+    async fn presentation_keyboard_interactivity(&self) -> Option<KeyboardInteractivity> {
         self.config.presentation.as_ref()?.keyboard_interactivity
     }
 
@@ -305,5 +344,27 @@ impl ProcessInfo {
     /// pick (inherent on layer surfaces; no toplevel apply path yet).
     async fn presentation_on_all_workspaces(&self) -> Option<bool> {
         self.config.presentation.as_ref()?.on_all_workspaces
+    }
+
+    /// `SupportedProperties` (Presentation1) - the contract properties
+    /// the child's presentation backend declares; `None` while
+    /// unreported.
+    async fn presentation_supported_properties(&self) -> Option<Vec<String>> {
+        let names = &self.presentation_report.supported_properties;
+        (!names.is_empty()).then(|| names.clone())
+    }
+
+    /// `SupportedModes` (Presentation1) - the `Mode` values the
+    /// child's backend accepts; `None` while unreported.
+    async fn presentation_supported_modes(&self) -> Option<Vec<DisplayMode>> {
+        let modes = &self.presentation_report.supported_modes;
+        (!modes.is_empty()).then(|| modes.clone())
+    }
+
+    /// `SupportedLayers` (Presentation1) - the `Layer` values the
+    /// child's backend accepts; `None` while unreported.
+    async fn presentation_supported_layers(&self) -> Option<Vec<SmearorLayer>> {
+        let layers = &self.presentation_report.supported_layers;
+        (!layers.is_empty()).then(|| layers.clone())
     }
 }

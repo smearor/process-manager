@@ -3,6 +3,7 @@ use smearor_commons_color::Alpha;
 use smearor_commons_contract::DBusProperty;
 use smearor_commons_timing::Milliseconds;
 use smearor_translucency_model::AnimationEasing;
+use smearor_translucency_model::SupportedProperties;
 use smearor_translucency_model::SurfaceProperty;
 use smearor_translucency_model::property;
 
@@ -31,6 +32,9 @@ pub struct SurfaceReportInput {
     pub animation_speed_ms: Option<u64>,
     /// `AnimationEasing` - the transition timing curve.
     pub animation_easing: Option<AnimationEasing>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    pub supported_properties: Option<Vec<String>>,
 }
 
 impl SurfaceReportInput {
@@ -69,6 +73,9 @@ impl SurfaceReportInput {
         }
         if let Some(easing) = self.animation_easing {
             properties.push(SurfaceProperty::AnimationEasing(easing));
+        }
+        if let Some(names) = self.supported_properties {
+            properties.push(SurfaceProperty::SupportedProperties(SupportedProperties::from(names)));
         }
         properties
     }

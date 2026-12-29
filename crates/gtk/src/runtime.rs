@@ -211,6 +211,10 @@ async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: Ro
         RotationProperty::AnimationZoom(factor) => client.set_animation_zoom(&selector, factor).await?,
         RotationProperty::AnimationKind(kind) => client.set_animation_kind(&selector, kind).await?,
         RotationProperty::InputRegion(value) => client.set_input_region(&selector, value).await?,
+        RotationProperty::SupportedProperties(_) => {
+            warn!("SetRotation got a read-only property - SupportedProperties arrives via reports only");
+            false
+        }
     };
     Ok(set.then_some("status-updated"))
 }
@@ -222,8 +226,8 @@ async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: Style
         StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, scheme).await?,
         StyleProperty::ThemeName(name) => client.set_theme_name(&selector, name).await?,
         StyleProperty::NamedColors(colors) => client.set_named_colors(&selector, colors).await?,
-        StyleProperty::KnownColorNames(_) => {
-            warn!("SetStyle got a read-only property - KnownColorNames arrives via reports only");
+        StyleProperty::KnownColorNames(_) | StyleProperty::SupportedProperties(_) => {
+            warn!("SetStyle got a read-only property - it arrives via reports only");
             false
         }
     };
@@ -255,8 +259,8 @@ async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: Sur
             warn!("SetSurface got a ChildBackground pair member - use SetSurfaceChildBackground");
             false
         }
-        SurfaceProperty::ClickThroughRegion(_) => {
-            warn!("SetSurface got a read-only property - ClickThroughRegion arrives via reports only");
+        SurfaceProperty::ClickThroughRegion(_) | SurfaceProperty::SupportedProperties(_) => {
+            warn!("SetSurface got a read-only property - it arrives via reports only");
             false
         }
     };
@@ -276,8 +280,12 @@ async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property
         PresentationProperty::Margins(margins) => client.set_margins(&selector, margins).await?,
         PresentationProperty::KeyboardInteractivity(mode) => client.set_keyboard_interactivity(&selector, mode).await?,
         PresentationProperty::OnAllWorkspaces(flag) => client.set_on_all_workspaces(&selector, flag).await?,
-        PresentationProperty::IsLayer(_) | PresentationProperty::Namespace(_) => {
-            warn!("SetPresentation got a read-only property - IsLayer/Namespace arrive via reports only");
+        PresentationProperty::IsLayer(_)
+        | PresentationProperty::Namespace(_)
+        | PresentationProperty::SupportedProperties(_)
+        | PresentationProperty::SupportedModes(_)
+        | PresentationProperty::SupportedLayers(_) => {
+            warn!("SetPresentation got a read-only property - it arrives via reports only");
             false
         }
     };

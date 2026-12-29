@@ -36,6 +36,10 @@ pub struct StyleReportInput {
     /// (read-only).
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub known_color_names: Option<KnownColorNamesArgument>,
+    /// `SupportedProperties` - the contract properties the backend
+    /// declares (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub supported_properties: Option<Vec<String>>,
 }
 
 impl FromIterator<StyleProperty> for StyleReportInput {
@@ -48,6 +52,7 @@ impl FromIterator<StyleProperty> for StyleReportInput {
                 StyleProperty::ThemeName(name) => input.theme_name = Some(name),
                 StyleProperty::NamedColors(colors) => input.named_colors = Some(colors.into()),
                 StyleProperty::KnownColorNames(names) => input.known_color_names = Some(names.into()),
+                StyleProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
             }
         }
         input

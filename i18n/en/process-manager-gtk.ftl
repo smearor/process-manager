@@ -86,6 +86,11 @@ edge-left = Left
 edge-right = Right
 presentation-workspaces-desired = inherent on layer surfaces; toplevels keep it as desired pick
 surface-live-region = live input region:
+surface-live-region-rects = { $rects ->
+    [one] { $rects } rectangle
+   *[other] { $rects } rectangles
+}
+surface-live-region-bounds = bounds ({ $x },{ $y }) { $w }x{ $h }
 presentation-live-layer = layer surface, namespace:
 presentation-live-toplevel = toplevel surface
 choice-off = Off

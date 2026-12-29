@@ -553,6 +553,21 @@ input PresentationReportInput {
 	`OnAllWorkspaces` - the all-workspaces pick.
 	"""
 	onAllWorkspaces: Boolean
+	"""
+	`SupportedProperties` - the contract properties the backend
+	declares (read-only).
+	"""
+	supportedProperties: [String!]
+	"""
+	`SupportedModes` - the `Mode` values the backend accepts
+	(read-only).
+	"""
+	supportedModes: [DisplayMode!]
+	"""
+	`SupportedLayers` - the `Layer` values the backend accepts
+	(read-only).
+	"""
+	supportedLayers: [SmearorLayer!]
 }
 
 """
@@ -673,6 +688,11 @@ type Process {
 	"""
 	inputRegion: Boolean
 	"""
+	`SupportedProperties` (Rotation1) - the contract properties the
+	child's rotation backend declares; `None` while unreported.
+	"""
+	rotationSupportedProperties: [String!]
+	"""
 	`ColorScheme` (Style1) - the requested color scheme.
 	"""
 	colorScheme: ColorScheme
@@ -689,6 +709,11 @@ type Process {
 	declares; `None` while no vocabulary was reported.
 	"""
 	styleKnownColorNames: [String!]
+	"""
+	`SupportedProperties` (Style1) - the contract properties the
+	child's style backend declares; `None` while unreported.
+	"""
+	styleSupportedProperties: [String!]
 	"""
 	`BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
 	"""
@@ -729,6 +754,11 @@ type Process {
 	last reported by the child.
 	"""
 	surfaceClickThroughRegion: [RectInt!]
+	"""
+	`SupportedProperties` (Surface1) - the contract properties the
+	child's surface backend declares; `None` while unreported.
+	"""
+	surfaceSupportedProperties: [String!]
 	"""
 	`Mode` (Presentation1) - the desired surface mode (prefixed:
 	`mode`/`layer` are too generic for the flat field set).
@@ -771,6 +801,22 @@ type Process {
 	pick (inherent on layer surfaces; no toplevel apply path yet).
 	"""
 	presentationOnAllWorkspaces: Boolean
+	"""
+	`SupportedProperties` (Presentation1) - the contract properties
+	the child's presentation backend declares; `None` while
+	unreported.
+	"""
+	presentationSupportedProperties: [String!]
+	"""
+	`SupportedModes` (Presentation1) - the `Mode` values the
+	child's backend accepts; `None` while unreported.
+	"""
+	presentationSupportedModes: [DisplayMode!]
+	"""
+	`SupportedLayers` (Presentation1) - the `Layer` values the
+	child's backend accepts; `None` while unreported.
+	"""
+	presentationSupportedLayers: [SmearorLayer!]
 }
 
 """
@@ -1338,6 +1384,11 @@ input RotationReportInput {
 	`InputRegion` - rotate the input region along with the view.
 	"""
 	inputRegion: Boolean
+	"""
+	`SupportedProperties` - the contract properties the backend
+	declares (read-only).
+	"""
+	supportedProperties: [String!]
 }
 
 """
@@ -1503,6 +1554,11 @@ input StyleReportInput {
 	(read-only).
 	"""
 	knownColorNames: JSON
+	"""
+	`SupportedProperties` - the contract properties the backend
+	declares (read-only).
+	"""
+	supportedProperties: [String!]
 }
 
 type SubscriptionRoot {
@@ -1558,6 +1614,11 @@ input SurfaceReportInput {
 	`AnimationEasing` - the transition timing curve.
 	"""
 	animationEasing: AnimationEasing
+	"""
+	`SupportedProperties` - the contract properties the backend
+	declares (read-only).
+	"""
+	supportedProperties: [String!]
 }
 
 """

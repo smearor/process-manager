@@ -54,7 +54,7 @@ mod tests {
         let query = cynic::Operation::<ProcessQuery, _>::query(ProcessIdVariables { id: ProcessId::new(1) })
             .query
             .to_string();
-        for field in ["$id: ProcessId!", "process", "programName", "config"] {
+        for field in ["$id: ProcessId!", "process", "programName", "config", "capabilities"] {
             assert!(query.contains(field), "missing {field} in: {query}");
         }
     }

@@ -96,7 +96,15 @@ fn apply_properties(info: &mut ProcessInfo, interface: SmearorInterface, propert
             let section = config.rotation.get_or_insert_with(RotationConfig::default);
             for (name, value) in properties {
                 if let Some(property) = decode_variant::<RotationProperty>(name, value) {
-                    section.apply(property);
+                    // Writable properties are desired state and merge
+                    // into `config.rotation`; the read-only
+                    // `SupportedProperties` mirror lives on
+                    // `info.rotation_report`.
+                    if property.is_writable() {
+                        section.apply(property);
+                    } else {
+                        info.rotation_report.apply(property);
+                    }
                 }
             }
             // `info.rotation` is the live-angle field the snapshot
@@ -157,6 +165,18 @@ fn apply_properties(info: &mut ProcessInfo, interface: SmearorInterface, propert
 #[cfg(test)]
 mod tests {
     use super::*;
+    use process_manager_model::Label;
+    use process_manager_model::ProcessConfig;
+    use process_manager_model::ProcessId;
+    use process_manager_model::ProcessState;
+    use process_manager_model::SpawnSequence;
+    use smearor_commons_timing::Milliseconds;
+    use smearor_presentation_model::PresentationReport;
+    use smearor_rotation_model::FillStrategy;
+    use smearor_rotation_model::RotationReport;
+    use smearor_theme_model::StyleReport;
+    use smearor_translucency_model::AnimationEasing;
+    use smearor_translucency_model::SurfaceReport;
     use zbus::Variant;
 
     /// Helper boxing a `Value` as the `OwnedVariant` `GetAll` yields.
@@ -237,19 +257,59 @@ mod tests {
     #[test]
     fn decoders_produce_typed_variants() {
         let easing = decode_variant::<SurfaceProperty>("AnimationEasing", &owned("ease-out")).unwrap();
-        assert_eq!(easing, SurfaceProperty::AnimationEasing(smearor_translucency_model::AnimationEasing::EaseOut));
+        assert_eq!(easing, SurfaceProperty::AnimationEasing(AnimationEasing::EaseOut));
 
         let strategy = decode_variant::<RotationProperty>("FillStrategy", &owned("clamp")).unwrap();
-        assert_eq!(strategy, RotationProperty::FillStrategy(smearor_rotation_model::FillStrategy::Clamp));
+        assert_eq!(strategy, RotationProperty::FillStrategy(FillStrategy::Clamp));
 
         let rotation = decode_variant::<RotationProperty>("Rotation", &owned(90.0)).unwrap();
         assert_eq!(rotation, RotationProperty::Rotation(90.0));
 
         let speed = decode_variant::<RotationProperty>("AnimationSpeedMs", &owned(800_u64)).unwrap();
-        assert_eq!(speed, RotationProperty::AnimationSpeedMs(smearor_commons_timing::Milliseconds::new(800)));
+        assert_eq!(speed, RotationProperty::AnimationSpeedMs(Milliseconds::new(800)));
 
         // Type mismatches decode as `None`, not panics.
         assert!(decode_variant::<RotationProperty>("Fill", &owned("true")).is_none());
         assert!(decode_variant::<RotationProperty>("Fill", &owned(1.0)).is_none());
+    }
+
+    /// A `GetAll` `a{sv}` payload merges writable properties into
+    /// `config.*` and read-only reports into `info.*_report` - the
+    /// `SupportedProperties` mirror lands on the report, not the
+    /// desired state.
+    #[test]
+    fn get_all_reports_merge_into_reports_not_desired() {
+        let mut info = ProcessInfo {
+            id: ProcessId::new(7),
+            pid: 42,
+            program_name: "app".to_string(),
+            label: Label::new("test"),
+            terminate_on_exit: false,
+            config: Arc::new(ProcessConfig::builder().command("app").build()),
+            rotation: None,
+            state: ProcessState::Running,
+            spawn_sequence: SpawnSequence::new(0),
+            spawned_at: None,
+            restart_count: 0,
+            capabilities: Vec::new(),
+            rotation_report: RotationReport::default(),
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
+        };
+
+        let properties = HashMap::from([
+            ("BackgroundColor".to_string(), owned("#102030")),
+            ("ClickThroughRegion".to_string(), owned(vec![(1_i32, 2_i32, 3_i32, 4_i32)])),
+            ("SupportedProperties".to_string(), owned(vec!["ClickThrough".to_string(), "ClickThroughRegion".to_string()])),
+        ]);
+        apply_properties(&mut info, SmearorInterface::Surface, &properties);
+
+        // The writable property is desired state.
+        assert!(info.config.surface.as_ref().is_some_and(|section| section.background_color.is_some()));
+        // The reports mirror read-only state - they stay out of `config`.
+        assert_eq!(info.surface_report.supported_properties, ["ClickThrough", "ClickThroughRegion"]);
+        assert!(info.surface_report.click_through_region.is_some());
+        assert!(info.config.surface.as_ref().is_some_and(|section| section.click_through.is_none()));
     }
 }
