@@ -23,6 +23,10 @@ use std::sync::Arc;
 pub(crate) struct SnapshotFingerprint {
     /// The process's lifecycle state.
     pub state: ProcessState,
+    /// The tracked OS pid - a respawn under an unchanged state and
+    /// config still republishes: the bus-side discovery resolves
+    /// name owners by pid, so the snapshot must carry the new one.
+    pub pid: u32,
     /// The process's current view orientation.
     pub rotation: Option<Rotation>,
     /// The desired configuration - value-compared so `Set*`/`Report*`
@@ -50,6 +54,7 @@ impl From<&ProcessInfo> for SnapshotFingerprint {
     fn from(info: &ProcessInfo) -> Self {
         Self {
             state: info.state,
+            pid: info.pid,
             rotation: info.rotation,
             config: info.config.clone(),
             rotation_report: info.rotation_report.clone(),
