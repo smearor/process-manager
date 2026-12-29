@@ -16,6 +16,7 @@ use smearor_commons_layer::Margins;
 use smearor_commons_layer::SmearorLayer;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
+use smearor_rotation_model::RotationMode;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::KnownColorNames;
 use smearor_theme_model::NamedColors;
@@ -141,6 +142,7 @@ contract_arg_scalar!(KnownColorNamesArgument(KnownColorNames) => JSON, "`names` 
 contract_arg_scalar!(AnchorsArgument(Anchors) => JSON, "`anchors` argument - the `Anchors` edge list as `JSON`.");
 contract_arg_scalar!(MarginsArgument(Margins) => JSON, "`margins` argument - the `Margins` edge map as `JSON`.");
 contract_arg_enum_lowercase!(KeyboardInteractivityArgument(KeyboardInteractivity) => KeyboardInteractivity, "KeyboardInteractivity", "`keyboardInteractivity` argument - the `KeyboardInteractivity` enum.");
+contract_arg_enum_lowercase!(RotationModeArgument(RotationMode) => RotationMode, "RotationMode", "`rotationMode` argument/field - the `RotationMode` enum.");
 
 #[cfg(test)]
 mod tests {

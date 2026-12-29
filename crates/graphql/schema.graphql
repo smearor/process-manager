@@ -693,6 +693,17 @@ type Process {
 	"""
 	rotationSupportedProperties: [String!]
 	"""
+	`RotationMode` (Rotation1) - the rotation vocabulary the
+	child's backend honors (`none`/`steps`/`free`); `None` while
+	unreported.
+	"""
+	rotationMode: RotationMode
+	"""
+	`AllowedRotations` (Rotation1) - the positions a `steps`-mode
+	backend honors, in degrees; `None` while unreported.
+	"""
+	allowedRotations: [Float!]
+	"""
 	`ColorScheme` (Style1) - the requested color scheme.
 	"""
 	colorScheme: ColorScheme
@@ -1329,6 +1340,37 @@ type RectInt {
 scalar Rotation
 
 """
+The rotation vocabulary a backend honors - the payload of the
+read-only `io.smearor.Rotation1` `RotationMode` property.
+
+`Free` is the default every existing backend reports: any angle is
+writable. `Steps` restricts `set_rotation` to the positions
+`AllowedRotations` lists (an empty list means fixed - no rotation
+at all). `None` reports a readable-but-unwritable orientation.
+
+The `Display`/`FromStr` pair carries the wire name used by
+`io.smearor.Rotation1`'s `RotationMode` (`"none"`, `"steps"` or
+`"free"`).
+"""
+enum RotationMode {
+	"""
+	No rotation - the backend reports its (fixed) orientation
+	read-only.
+	"""
+	none
+	"""
+	`set_rotation` snaps to the positions `AllowedRotations` lists;
+	an empty list means fixed.
+	"""
+	steps
+	"""
+	Any angle is writable - the de-facto behavior of every backend
+	before the vocabulary existed.
+	"""
+	free
+}
+
+"""
 The `io.smearor.Rotation1` properties a process reports as its
 actual state - the GraphQL spelling of the contract's `a{sv}`
 property map (`ReportRotation` on D-Bus). Every set field merges
@@ -1389,6 +1431,16 @@ input RotationReportInput {
 	declares (read-only).
 	"""
 	supportedProperties: [String!]
+	"""
+	`RotationMode` - the rotation vocabulary the backend honors
+	(read-only).
+	"""
+	rotationMode: RotationMode
+	"""
+	`AllowedRotations` - the positions a `steps`-mode backend
+	honors, in degrees like `rotation` (read-only).
+	"""
+	allowedRotations: [Float!]
 }
 
 """

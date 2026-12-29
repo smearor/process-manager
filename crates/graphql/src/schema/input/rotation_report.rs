@@ -1,10 +1,12 @@
 use async_graphql::InputObject;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::Rotation;
+use smearor_commons_geometry::RotationRad;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_timing::Milliseconds;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
+use smearor_rotation_model::RotationMode;
 use smearor_rotation_model::RotationProperty;
 use smearor_rotation_model::SupportedProperties;
 
@@ -42,6 +44,12 @@ pub struct RotationReportInput {
     /// `SupportedProperties` - the contract properties the backend
     /// declares (read-only).
     pub supported_properties: Option<Vec<String>>,
+    /// `RotationMode` - the rotation vocabulary the backend honors
+    /// (read-only).
+    pub rotation_mode: Option<RotationMode>,
+    /// `AllowedRotations` - the positions a `steps`-mode backend
+    /// honors, in degrees like `rotation` (read-only).
+    pub allowed_rotations: Option<Vec<f64>>,
 }
 
 impl RotationReportInput {
@@ -86,6 +94,12 @@ impl RotationReportInput {
         }
         if let Some(names) = self.supported_properties {
             properties.push(RotationProperty::SupportedProperties(SupportedProperties::from(names)));
+        }
+        if let Some(mode) = self.rotation_mode {
+            properties.push(RotationProperty::RotationMode(mode));
+        }
+        if let Some(degrees) = self.allowed_rotations {
+            properties.push(RotationProperty::AllowedRotations(degrees.into_iter().map(RotationRad::from_degrees).collect()));
         }
         properties
     }

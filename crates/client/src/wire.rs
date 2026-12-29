@@ -22,9 +22,11 @@ use process_manager_model::SmearorInterface;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
 use serde::Deserialize;
+use smearor_commons_geometry::RotationRad;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::PresentationReport;
+use smearor_rotation_model::RotationMode;
 use smearor_rotation_model::RotationReport;
 use smearor_theme_model::NamedColor;
 use smearor_theme_model::StyleReport;
@@ -34,6 +36,7 @@ use smearor_translucency_model::SurfaceReport;
 use crate::ClientError;
 use crate::ProcessEvent;
 use crate::contract_args::DisplayModeArgument;
+use crate::contract_args::RotationModeArgument;
 use crate::contract_args::SmearorLayerArgument;
 
 use std::sync::Arc;
@@ -74,6 +77,10 @@ pub(crate) struct ProcessFields {
     /// `rotationSupportedProperties` field - folded into
     /// `ProcessInfo::rotation_report` on decode.
     pub rotation_supported_properties: Option<Vec<String>>,
+    /// `rotationMode` field - folded into `rotation_report`.
+    pub rotation_mode: Option<RotationModeArgument>,
+    /// `allowedRotations` field - folded into `rotation_report`.
+    pub allowed_rotations: Option<Vec<f64>>,
     /// `styleKnownColorNames` field - folded into
     /// `ProcessInfo::style_report`.
     pub style_known_color_names: Option<Vec<String>>,
@@ -171,6 +178,12 @@ pub(crate) struct ProcessWire {
     /// `rotationSupportedProperties` (`null` while unreported).
     #[serde(default)]
     pub rotation_supported_properties: Option<Vec<String>>,
+    /// `rotationMode` (`null` while unreported).
+    #[serde(default)]
+    pub rotation_mode: Option<RotationMode>,
+    /// `allowedRotations` (`null` while unreported).
+    #[serde(default)]
+    pub allowed_rotations: Option<Vec<f64>>,
     /// `styleKnownColorNames` (`null` while unreported).
     #[serde(default)]
     pub style_known_color_names: Option<Vec<String>>,
@@ -216,6 +229,11 @@ impl From<ProcessWire> for ProcessInfo {
             rotation: None,
             rotation_report: RotationReport {
                 supported_properties: wire.rotation_supported_properties.unwrap_or_default(),
+                rotation_mode: wire.rotation_mode,
+                allowed_rotations: wire
+                    .allowed_rotations
+                    .map(|degrees| degrees.into_iter().map(RotationRad::from_degrees).collect())
+                    .unwrap_or_default(),
             },
             presentation_report: PresentationReport {
                 is_layer: wire.presentation_is_layer,

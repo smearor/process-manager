@@ -3,13 +3,13 @@
 //! so `build` iterates `ALL` once instead of repeating the
 //! `sortable(text_column(...), compare)` shape per column.
 
+use adw::prelude::*;
 use gtk4::ColumnViewColumn;
 use gtk4::CustomSorter;
 use gtk4::Label;
 use gtk4::ListItem;
 use gtk4::SignalListItemFactory;
 use gtk4::glib::BoxedAnyObject;
-use adw::prelude::*;
 use smearor_commons_i18n::fl;
 use std::cmp::Ordering;
 use std::rc::Rc;

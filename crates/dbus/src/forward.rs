@@ -171,6 +171,8 @@ impl ContractProperty {
                 RotationProperty::AnimationSpeedMs(milliseconds) => Variant::new(milliseconds.as_u64()),
                 RotationProperty::AnimationKind(kind) => Variant::new(kind.to_string()),
                 RotationProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
+                RotationProperty::RotationMode(mode) => Variant::new(mode.to_string()),
+                RotationProperty::AllowedRotations(angles) => Variant::new(angles.to_degrees_vec()),
             },
             Self::Surface(property) => match property {
                 SurfaceProperty::BackgroundOpacity(opacity) | SurfaceProperty::ChildBackgroundOpacity(opacity) => Variant::new(opacity.as_f64()),
@@ -247,6 +249,7 @@ mod tests {
     use smearor_commons_color::Alpha;
     use smearor_commons_geometry::Factor;
     use smearor_commons_geometry::Pixels;
+    use smearor_commons_geometry::RotationRad;
     use smearor_commons_geometry::ScaleFactor;
     use smearor_commons_layer::AnchorEdge;
     use smearor_commons_layer::Anchors;
@@ -259,8 +262,10 @@ mod tests {
     use smearor_presentation_model::SupportedLayers;
     use smearor_presentation_model::SupportedModes;
     use smearor_presentation_model::SupportedProperties as PresentationSupportedProperties;
+    use smearor_rotation_model::AllowedRotations;
     use smearor_rotation_model::AnimationKind;
     use smearor_rotation_model::FillStrategy;
+    use smearor_rotation_model::RotationMode;
     use smearor_rotation_model::SupportedProperties as RotationSupportedProperties;
     use smearor_theme_model::ColorScheme;
     use smearor_theme_model::NamedColors;
@@ -286,6 +291,8 @@ mod tests {
             ContractProperty::Rotation(RotationProperty::AnimationKind(AnimationKind::RotationZoom)),
             ContractProperty::Rotation(RotationProperty::InputRegion(false)),
             ContractProperty::Rotation(RotationProperty::SupportedProperties(RotationSupportedProperties::from(vec!["Rotation".to_string()]))),
+            ContractProperty::Rotation(RotationProperty::RotationMode(RotationMode::Steps)),
+            ContractProperty::Rotation(RotationProperty::AllowedRotations(AllowedRotations::from(vec![RotationRad::QUARTER_TURN]))),
             ContractProperty::Surface(SurfaceProperty::BackgroundOpacity(Alpha::new(0.7))),
             ContractProperty::Surface(SurfaceProperty::BackgroundColor(Some("#202020".parse().unwrap()))),
             ContractProperty::Surface(SurfaceProperty::ClickThrough(true)),

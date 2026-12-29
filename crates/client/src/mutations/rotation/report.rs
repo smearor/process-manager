@@ -15,6 +15,7 @@ use crate::ProcessManagerClient;
 use crate::contract_args::AnimationKindArgument;
 use crate::contract_args::FillStrategyArgument;
 use crate::contract_args::RotationArgument;
+use crate::contract_args::RotationModeArgument;
 
 /// The `RotationReportInput` fields - `None` fields are omitted from
 /// the document, so a report only carries the properties a process
@@ -66,6 +67,14 @@ pub struct RotationReportInput {
     /// declares (read-only).
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub supported_properties: Option<Vec<String>>,
+    /// `RotationMode` - the rotation vocabulary the backend honors
+    /// (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub rotation_mode: Option<RotationModeArgument>,
+    /// `AllowedRotations` - the positions a `steps`-mode backend
+    /// honors, in degrees like `rotation` (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub allowed_rotations: Option<Vec<f64>>,
 }
 
 impl FromIterator<RotationProperty> for RotationReportInput {
@@ -89,6 +98,8 @@ impl FromIterator<RotationProperty> for RotationReportInput {
                 RotationProperty::AnimationKind(kind) => input.animation_kind = Some(kind.into()),
                 RotationProperty::InputRegion(enabled) => input.input_region = Some(enabled),
                 RotationProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
+                RotationProperty::RotationMode(mode) => input.rotation_mode = Some(mode.into()),
+                RotationProperty::AllowedRotations(angles) => input.allowed_rotations = Some(angles.to_degrees_vec()),
             }
         }
         input
