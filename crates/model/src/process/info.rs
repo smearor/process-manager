@@ -10,18 +10,28 @@ use serde::Serialize;
 #[cfg(feature = "async-graphql")]
 use smearor_commons_geometry::Rectangle;
 use smearor_commons_geometry::Rotation;
+#[cfg(feature = "async-graphql")]
 use smearor_commons_layer::DisplayMode;
+#[cfg(feature = "async-graphql")]
 use smearor_commons_layer::KeyboardInteractivity;
+#[cfg(feature = "async-graphql")]
 use smearor_commons_layer::Margins;
+#[cfg(feature = "async-graphql")]
 use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::PresentationReport;
+#[cfg(feature = "async-graphql")]
 use smearor_rotation_model::AnimationKind;
+#[cfg(feature = "async-graphql")]
 use smearor_rotation_model::FillStrategy;
+#[cfg(feature = "async-graphql")]
 use smearor_rotation_model::RotationMode;
 use smearor_rotation_model::RotationReport;
+#[cfg(feature = "async-graphql")]
 use smearor_theme_model::ColorScheme;
+#[cfg(feature = "async-graphql")]
 use smearor_theme_model::NamedColors;
 use smearor_theme_model::StyleReport;
+#[cfg(feature = "async-graphql")]
 use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::SurfaceReport;
 use std::sync::Arc;
