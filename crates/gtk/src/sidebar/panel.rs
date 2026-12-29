@@ -43,10 +43,15 @@ pub struct Sidebar {
     actions: PreferencesGroup,
     /// The info rows at the sidebar's top, filled by `set_process`.
     info: InfoGroup,
-    /// Populates are skipped while this is in the future - setters
-    /// bump it so a fetch mid-animation cannot revert the user's
-    /// just-entered value to the animating intermediate state.
-    populate_hold: Rc<Cell<Option<Instant>>>,
+    /// Populates are skipped while this is in the future for that
+    /// process - setters bump it so a fetch mid-animation cannot
+    /// revert the user's just-entered value to the animating
+    /// intermediate state. Keyed on the `ProcessId` because a
+    /// snapshot rebuild's transient deselect/reselect of the same
+    /// process re-fires `set_process` + `FetchContract`, which may
+    /// still race the daemon's forward; a different process's fetch
+    /// is never held.
+    populate_hold: Rc<Cell<Option<(ProcessId, Instant)>>>,
 }
 
 impl Sidebar {
@@ -55,7 +60,7 @@ impl Sidebar {
     pub fn new(commands: Sender<UiCommand>) -> Self {
         let selected = Rc::new(Cell::new(None::<ProcessId>));
         let updating = Rc::new(Cell::new(false));
-        let populate_hold = Rc::new(Cell::new(None::<Instant>));
+        let populate_hold = Rc::new(Cell::new(None::<(ProcessId, Instant)>));
         let populators = RefCell::new(Vec::<Box<dyn Fn(&ProcessInfo)>>::new());
 
         let page = PreferencesPage::new();
@@ -102,10 +107,11 @@ impl Sidebar {
 
     /// Remembers which process the next setter commands target, fills
     /// the info group and gates the action rows on there being one.
-    /// A selection change also clears the populate hold - another
-    /// process's fetch must not be suppressed by this one's edit.
+    /// The populate hold stays untouched: it is keyed on the
+    /// `ProcessId`, so a snapshot rebuild's transient deselect/reselect
+    /// of the same process cannot reopen the post-set fetch window it
+    /// guards, and a different process's fetch skips it anyway.
     pub fn set_process(&self, process: Option<&ProcessRow>) {
-        self.populate_hold.set(None);
         self.selected.set(process.map(|row| ProcessId::from(row.id)));
         self.actions.set_sensitive(process.is_some());
         self.info.group.set_sensitive(process.is_some());
@@ -140,7 +146,7 @@ impl Sidebar {
         if self.selected.get() != Some(id) {
             return;
         }
-        if self.populate_hold.get().is_some_and(|until| Instant::now() < until) {
+        if self.populate_hold.get().is_some_and(|(held, until)| held == id && Instant::now() < until) {
             return;
         }
         self.updating.set(true);
@@ -381,12 +387,18 @@ mod tests {
                 style_report: process_manager_client::theme_model::StyleReport::default(),
                 surface_report: SurfaceReport::default(),
             };
-            // Re-selecting clears `populate_hold` (a fresh selection means
-            // fresh data is wanted), so apply lands below instead of
-            // being skipped inside the setter's hold window.
+            // The setter's hold survives a same-process reselect (the
+            // snapshot rebuild's transient deselect/reselect must not
+            // land a fetch that still races the daemon's forward) -
+            // the populate is skipped.
             sidebar.set_process(Some(&row(3)));
             sidebar.apply(ProcessId::from(3), Some(&info));
             assert!(rx.try_recv().is_err());
+            assert!(!on.is_active());
+
+            // A different process's fetch is never held back.
+            sidebar.set_process(Some(&row(4)));
+            sidebar.apply(ProcessId::from(4), Some(&info));
             assert!(on.is_active());
         });
     }

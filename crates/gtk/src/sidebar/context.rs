@@ -47,7 +47,7 @@ pub(crate) fn sender(
     commands: &Sender<UiCommand>,
     selected: &Rc<Cell<Option<ProcessId>>>,
     updating: &Rc<Cell<bool>>,
-    populate_hold: &Rc<Cell<Option<Instant>>>,
+    populate_hold: &Rc<Cell<Option<(ProcessId, Instant)>>>,
 ) -> Send {
     let commands = commands.clone();
     let selected = selected.clone();
@@ -59,7 +59,7 @@ pub(crate) fn sender(
         }
         if let Some(id) = selected.get() {
             let _ = commands.try_send(command(id));
-            populate_hold.set(Some(Instant::now() + POPULATE_HOLD));
+            populate_hold.set(Some((id, Instant::now() + POPULATE_HOLD)));
             let commands = commands.clone();
             timeout_add_local_once(SETTLE_REFETCH, move || {
                 let _ = commands.try_send(UiCommand::FetchContract(id));
