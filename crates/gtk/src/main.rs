@@ -2,6 +2,7 @@
 //! processes: live list via the `processEvents` subscription, actions
 //! (stop/restart/signal) dispatched through `process-manager-client`.
 
+mod action_done;
 mod app;
 mod command;
 mod contract_service;

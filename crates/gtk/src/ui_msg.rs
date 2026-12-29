@@ -4,8 +4,10 @@
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 
-/// A runtime update for the UI; status kinds carry fluent keys so
-/// the GTK side renders them translated.
+use crate::action_done::ActionDone;
+
+/// A runtime update for the UI; `ActionDone` resolves its status
+/// text's fluent key so the GTK side renders it translated.
 #[derive(Debug)]
 pub enum UiMsg {
     /// A fresh process snapshot replaces the list.
@@ -18,9 +20,9 @@ pub enum UiMsg {
     AllowedCommands(Vec<String>),
     /// The connection dropped; the runtime retries with backoff.
     Disconnected,
-    /// An action finished - carries the fluent key for the status
-    /// text (`status-stopped`, `status-restarted`, `status-signal-sent`).
-    ActionDone(&'static str),
+    /// An action finished - the variant resolves the status text's
+    /// fluent key.
+    ActionDone(ActionDone),
     /// The selected process's full record for the contract sidebar.
     /// `id` echoes the request so a stale reply can't overwrite a
     /// newer selection; `info` is `None` when the process vanished

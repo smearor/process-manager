@@ -23,6 +23,7 @@ use smearor_commons_geometry::Rotation;
 use tracing::debug;
 use tracing::warn;
 
+use crate::action_done::ActionDone;
 use crate::command::UiCommand;
 use crate::ui_msg::UiMsg;
 
@@ -142,19 +143,19 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
             refresh(client, ui).await;
             return false;
         }
-        UiCommand::Start { label, input } => client.start_process(&label, input.as_ref()).await.map(|_| Some("status-started")),
+        UiCommand::Start { label, input } => client.start_process(&label, input.as_ref()).await.map(|_| Some(ActionDone::Started)),
         UiCommand::Stop(id) => client
             .stop_process(&ProcessSelector::id(id))
             .await
-            .map(|stopped| stopped.then_some("status-stopped")),
+            .map(|stopped| stopped.then_some(ActionDone::Stopped)),
         UiCommand::Restart(id) => client
             .restart_process(&ProcessSelector::id(id))
             .await
-            .map(|ids| (!ids.is_empty()).then_some("status-restarted")),
+            .map(|ids| (!ids.is_empty()).then_some(ActionDone::Restarted)),
         UiCommand::SendSignal(id, signal) => client
             .send_signal(&ProcessSelector::id(id), signal)
             .await
-            .map(|sent| sent.then_some("status-signal-sent")),
+            .map(|sent| sent.then_some(ActionDone::SignalSent)),
         UiCommand::FetchContract(id) => {
             let message = match client.process(&ProcessSelector::id(id)).await {
                 Ok(mut infos) => UiMsg::ContractState {
@@ -172,15 +173,15 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
         UiCommand::SetSurfaceBackground { id, color, opacity } => client
             .set_background(&ProcessSelector::id(id), color, opacity)
             .await
-            .map(|set| set.then_some("status-updated")),
+            .map(|set| set.then_some(ActionDone::Updated)),
         UiCommand::SetSurfaceChildBackground { id, color, opacity } => client
             .set_child_background(&ProcessSelector::id(id), color, opacity)
             .await
-            .map(|set| set.then_some("status-updated")),
+            .map(|set| set.then_some(ActionDone::Updated)),
         UiCommand::SetPresentation(id, property) => set_presentation(client, id, property).await,
     };
     let message = match result {
-        Ok(Some(key)) => UiMsg::ActionDone(key),
+        Ok(Some(action)) => UiMsg::ActionDone(action),
         // `false` means the daemon reached the engine but nothing
         // matched - surface it like a failure.
         Ok(None) => UiMsg::Error("nothing matched".into()),
@@ -192,7 +193,7 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
 
 /// `io.smearor.Rotation1` - one property variant onto its named
 /// setter (`process(id) { set* }`).
-async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: RotationProperty) -> Result<Option<&'static str>, ClientError> {
+async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: RotationProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         RotationProperty::Rotation(degrees) => client.set_rotation(&selector, Rotation::from_degrees(degrees)).await?,
@@ -216,11 +217,11 @@ async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: Ro
             false
         }
     };
-    Ok(set.then_some("status-updated"))
+    Ok(set.then_some(ActionDone::Updated))
 }
 
 /// `io.smearor.Style1` - one property variant onto its named setter.
-async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: StyleProperty) -> Result<Option<&'static str>, ClientError> {
+async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: StyleProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, scheme).await?,
@@ -231,13 +232,13 @@ async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: Style
             false
         }
     };
-    Ok(set.then_some("status-updated"))
+    Ok(set.then_some(ActionDone::Updated))
 }
 
 /// `io.smearor.Surface1` - one property variant onto its named
 /// setter; the `SetBackground`/`SetChildBackground` pairs go through
 /// their own commands.
-async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: SurfaceProperty) -> Result<Option<&'static str>, ClientError> {
+async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: SurfaceProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         SurfaceProperty::ClickThrough(value) => client.set_click_through(&selector, value).await?,
@@ -264,13 +265,13 @@ async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: Sur
             false
         }
     };
-    Ok(set.then_some("status-updated"))
+    Ok(set.then_some(ActionDone::Updated))
 }
 
 /// `io.smearor.Presentation1` - one property variant onto its named
 /// setter; the read-only `IsLayer`/`Namespace` variants have no
 /// setter (reports only).
-async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property: PresentationProperty) -> Result<Option<&'static str>, ClientError> {
+async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property: PresentationProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
         PresentationProperty::Mode(mode) => client.set_mode(&selector, mode).await?,
@@ -289,7 +290,7 @@ async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property
             false
         }
     };
-    Ok(set.then_some("status-updated"))
+    Ok(set.then_some(ActionDone::Updated))
 }
 
 /// Fetches `processes()` and pushes the snapshot to the UI.
