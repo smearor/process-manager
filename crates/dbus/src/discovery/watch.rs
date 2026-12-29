@@ -98,10 +98,7 @@ impl Discovery {
         let BusName::WellKnown(well_known) = name.clone() else {
             return;
         };
-        let Ok(pid) = dbus.get_connection_unix_process_id(name).await else {
-            return;
-        };
-        let Some(id) = resolve_process_id(&self.handle.snapshot().state, pid) else {
+        let Some(id) = self.resolve_settling(dbus, &well_known).await else {
             self.unwatch_bus_name(well_known.as_str());
             return;
         };
@@ -151,6 +148,30 @@ impl Discovery {
                 self.unwatch(id);
             }
         }
+    }
+
+    /// pid -> `ProcessId` resolution, retried while the claim
+    /// settles: a respawned child re-registers its bus name before
+    /// the fingerprint-gated engine snapshot necessarily republishes
+    /// the new pid, and the claim is stable - a single failed
+    /// resolve would lose the process for the name's whole lifetime
+    /// (no second `NameOwnerChanged` follows). Only `io.smearor.*`
+    /// owners earn the settle budget; foreign name owners resolve in
+    /// one pass like before.
+    async fn resolve_settling(&self, dbus: &DBusProxy<'_>, bus_name: &WellKnownName<'_>) -> Option<ProcessId> {
+        const ATTEMPTS: u32 = 5;
+        for attempt in 1..=ATTEMPTS {
+            if let Ok(pid) = dbus.get_connection_unix_process_id(BusName::WellKnown(bus_name.clone())).await
+                && let Some(id) = resolve_process_id(&self.handle.snapshot().state, pid)
+            {
+                return Some(id);
+            }
+            if attempt == ATTEMPTS || !bus_name.as_str().starts_with("io.smearor.") {
+                return None;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        None
     }
 
     /// Retries the introspection probe while the child is still
