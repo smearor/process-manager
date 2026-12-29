@@ -17,6 +17,7 @@ use smearor_commons_layer::SmearorLayer;
 use smearor_presentation_model::PresentationReport;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
+use smearor_rotation_model::RotationMode;
 use smearor_rotation_model::RotationReport;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::NamedColors;
@@ -203,6 +204,20 @@ impl ProcessInfo {
     async fn rotation_supported_properties(&self) -> Option<Vec<String>> {
         let names = &self.rotation_report.supported_properties;
         (!names.is_empty()).then(|| names.clone())
+    }
+
+    /// `RotationMode` (Rotation1) - the rotation vocabulary the
+    /// child's backend honors (`none`/`steps`/`free`); `None` while
+    /// unreported.
+    async fn rotation_mode(&self) -> Option<RotationMode> {
+        self.rotation_report.rotation_mode
+    }
+
+    /// `AllowedRotations` (Rotation1) - the positions a `steps`-mode
+    /// backend honors, in degrees; `None` while unreported.
+    async fn allowed_rotations(&self) -> Option<Vec<f64>> {
+        let angles = &self.rotation_report.allowed_rotations;
+        (!angles.as_slice().is_empty()).then(|| angles.to_degrees_vec())
     }
 
     /// `ColorScheme` (Style1) - the requested color scheme.
