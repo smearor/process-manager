@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-1f62910a.js";
+            window.path_to_searchindex_js = "searchindex-08e9504b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29986a9a.js"></script>
@@ -1163,7 +1163,7 @@ camelCase serde shape (<code>events</code> streams NDJSON) instead of tables.</p
 <p>Selectors are one-of positional <code>id</code> or <code>--label</code>; <code>start</code>’s label
 defaults to the command’s base name, and <code>--namespace</code> scopes it as
 <code>"&lt;ns&gt;:&lt;label&gt;"</code>. <code>--rotation &lt;deg&gt;</code> makes orientation a managed
-attribute (<code>PROCESS_MANAGER_ROTATION</code> env on spawn, survives
+attribute (<code>IO_SMEAROR_ROTATION_ROTATION</code> env on spawn, survives
 restarts); <code>--rotation-arg "--flag"</code> additionally appends the flag
 and value to the child’s argv.</p>
 <h2 id="exit-codes"><a class="header" href="#exit-codes">Exit codes</a></h2>
@@ -1303,7 +1303,7 @@ stable, degrees cross as <code>f64</code>.</li>
 is authoritative).</li>
 </ul>
 <p>The running child picks the value up from the event; the next
-incarnation additionally gets <code>PROCESS_MANAGER_ROTATION</code> injected at
+incarnation additionally gets <code>IO_SMEAROR_ROTATION_ROTATION</code> injected at
 spawn — the rotation survives <code>restart</code>/<code>restart_on_exit</code> (<a href="#processconfig">Rotation
 in ProcessConfig</a>).</p>
 <h2 id="lagged-semantics"><a class="header" href="#lagged-semantics"><code>LAGGED</code> semantics</a></h2>
@@ -1465,7 +1465,7 @@ first.</p>
 <tr><td><code>stdout</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard output configuration</td></tr>
 <tr><td><code>stderr</code></td><td><code>StdioConfig</code></td><td><code>Null</code></td><td>Standard error configuration</td></tr>
 <tr><td><code>socket</code></td><td><code>Option&lt;Socket&gt;</code></td><td><code>None</code></td><td>Wayland socket - sets <code>WAYLAND_DISPLAY</code> in child environment</td></tr>
-<tr><td><code>rotation</code></td><td><code>Option&lt;Rotation&gt;</code></td><td><code>None</code></td><td>Managed view orientation - injected as <code>PROCESS_MANAGER_ROTATION=&lt;degrees&gt;</code> on every spawn; survives restarts</td></tr>
+<tr><td><code>rotation</code></td><td><code>Option&lt;Rotation&gt;</code></td><td><code>None</code></td><td>Managed view orientation - injected as <code>IO_SMEAROR_ROTATION_ROTATION=&lt;degrees&gt;</code> on every spawn; survives restarts</td></tr>
 <tr><td><code>rotation_arg</code></td><td><code>Option&lt;String&gt;</code></td><td><code>None</code></td><td>CLI flag the child takes its rotation through - appends <code>&lt;flag&gt; &lt;degrees&gt;</code> to argv when <code>rotation</code> is also set</td></tr>
 </tbody>
 </table>
@@ -1550,7 +1550,7 @@ let config = ProcessConfig::builder()
 <li><strong><code>rotation = None</code></strong>: No orientation management - the daemon injects
 nothing and <code>GetRotation</code> returns <code>null</code>; the child keeps its own
 default. <code>Some</code> makes rotation a <em>managed</em> attribute:
-<code>PROCESS_MANAGER_ROTATION</code> is set on every spawn, <code>set_rotation</code>
+<code>IO_SMEAROR_ROTATION_ROTATION</code> is set on every spawn, <code>set_rotation</code>
 updates the live value (<code>ROTATION_CHANGED</code> event), and the current
 value rides into the next incarnation on <code>restart</code>/<code>restart_on_exit</code>
 because <code>set_rotation</code> swaps the stored <code>Arc&lt;ProcessConfig&gt;</code>.</li>
@@ -3925,7 +3925,7 @@ against <code>allowed_commands</code>.</p>
 <code>{"Free": &lt;radians&gt;}</code>.</p>
 <p>The wrapper’s own flags live in <code>wrapper.args</code> (the consumer knows its
 wrapper’s CLI contract); the managed <code>rotation</code> travels independently
-via <code>PROCESS_MANAGER_ROTATION</code> and updates live through
+via <code>IO_SMEAROR_ROTATION_ROTATION</code> and updates live through
 <code>setRotation</code>/<code>ROTATION_CHANGED</code>.</p>
 <h3 id="firejail--sandboxed-launch"><a class="header" href="#firejail--sandboxed-launch">firejail — sandboxed launch</a></h3>
 <pre><code class="language-json">"wrapper": {"command": "firejail", "args": ["--private", "--net=none"]}
