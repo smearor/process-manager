@@ -54,4 +54,3 @@ pub use process::SpawnSequence;
 pub use process::SpawnedAt;
 pub use signal::KillSignal;
 pub use signal::Signal;
-pub use smearor_commons_geometry::Rotation;

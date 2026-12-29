@@ -4,7 +4,7 @@
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
-use process_manager_model::Rotation;
+use smearor_commons_geometry::Rotation;
 use smearor_presentation_model::PresentationReport;
 use smearor_rotation_model::RotationReport;
 use smearor_theme_model::StyleReport;

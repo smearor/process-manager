@@ -7,30 +7,50 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::rc::Rc;
 
-use adw::prelude::*;
-use async_channel::Receiver;
-use async_channel::Sender;
-use gtk4::ColumnView;
-use gtk4::ColumnViewColumn;
-use gtk4::Label;
-use gtk4::ListItem;
-use gtk4::ScrolledWindow;
-use gtk4::SignalListItemFactory;
-use gtk4::SingleSelection;
-use gtk4::gio;
-use gtk4::glib;
-use gtk4::glib::BoxedAnyObject;
-use i18n_embed_fl::fl;
-use process_manager_model::ProcessId;
-
 use crate::command::UiCommand;
 use crate::contract_service::ContractService;
 use crate::format;
 use crate::i18n::language_loader;
 use crate::row::ProcessRow;
-use crate::sidebar;
+use crate::sidebar::Sidebar;
 use crate::start_dialog;
 use crate::ui_msg::UiMsg;
+use adw::{ApplicationWindow, Toast};
+use adw::ButtonContent;
+use adw::HeaderBar;
+use adw::ToastOverlay;
+use adw::ToolbarView;
+use adw::WindowTitle;
+use adw::prelude::*;
+use async_channel::Receiver;
+use async_channel::Sender;
+use gtk4::{Button, CustomSorter, PickFlags};
+use gtk4::ColumnView;
+use gtk4::ColumnViewColumn;
+use gtk4::GestureClick;
+use gtk4::Label;
+use gtk4::ListItem;
+use gtk4::Orientation;
+use gtk4::PropagationPhase;
+use gtk4::Revealer;
+use gtk4::RevealerTransitionType;
+use gtk4::ScrolledWindow;
+use gtk4::SignalListItemFactory;
+use gtk4::SingleSelection;
+use gtk4::SortListModel;
+use gtk4::ToggleButton;
+use gtk4::Widget;
+use gtk4::gdk::BUTTON_PRIMARY;
+use gtk4::gio;
+use gtk4::gio::{ListModel, ListStore};
+use gtk4::glib;
+use gtk4::glib::BoxedAnyObject;
+use gtk4::glib::ControlFlow;
+use gtk4::glib::MainContext;
+use gtk4::glib::timeout_add_seconds_local;
+use process_manager_model::ProcessId;
+use smearor_commons_i18n::fl;
+use smearor_dialog::SmearorOverlay;
 
 /// Builds the main window and starts the message pump translating
 /// [`UiMsg`]s from the client runtime into widget updates.
@@ -59,7 +79,7 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
     // wrapping the store in a SortListModel driven by the view's
     // internal ColumnViewSorter, which reads the per-column sorters.
     // Header clicks then toggle which column sorts and its direction.
-    let sort_model = gtk4::SortListModel::new(Some(store.clone()), view.sorter());
+    let sort_model = SortListModel::new(Some(store.clone()), view.sorter());
     // Ctrl+click on the selected row deselects it - the sidebar
     // closes via `selected-item`'s `None` branch. `autoselect` must
     // stay off: each snapshot rebuild would otherwise re-select the
@@ -74,17 +94,17 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
 
     // The contract sidebar (right side): shows and edits the selected
     // process's `io.smearor.*1` state; opens on selection.
-    let sidebar = Rc::new(sidebar::build(commands.clone()));
-    let sidebar_revealer = gtk4::Revealer::builder()
+    let sidebar = Rc::new(Sidebar::new(commands.clone()));
+    let sidebar_revealer = Revealer::builder()
         .child(&sidebar.widget)
-        .transition_type(gtk4::RevealerTransitionType::SlideLeft)
+        .transition_type(RevealerTransitionType::SlideLeft)
         .reveal_child(false)
         .visible(false)
         .build();
-    let content_split = gtk4::Box::builder().orientation(gtk4::Orientation::Horizontal).build();
+    let content_split = gtk4::Box::builder().orientation(Orientation::Horizontal).build();
     content_split.append(&scrolled);
     content_split.append(&sidebar_revealer);
-    let sidebar_toggle = gtk4::ToggleButton::builder()
+    let sidebar_toggle = ToggleButton::builder()
         .icon_name("sidebar-show-symbolic")
         .tooltip_text(fl!(loader, "action-contracts"))
         .active(false)
@@ -108,33 +128,33 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
         }
     });
 
-    let title = adw::WindowTitle::new(&fl!(loader, "window-title"), &fl!(loader, "status-connecting"));
+    let title = WindowTitle::new(&fl!(loader, "window-title"), &fl!(loader, "status-connecting"));
     let refresh = icon_button("view-refresh-symbolic", &fl!(loader, "action-refresh"));
-    let start_content = adw::ButtonContent::builder()
+    let start_content = ButtonContent::builder()
         .label(fl!(loader, "action-start"))
         .icon_name("list-add-symbolic")
         .build();
-    let start_button = gtk4::Button::builder().child(&start_content).tooltip_text(fl!(loader, "action-start")).build();
+    let start_button = Button::builder().child(&start_content).tooltip_text(fl!(loader, "action-start")).build();
 
-    let header = adw::HeaderBar::new();
+    let header = HeaderBar::new();
     header.set_title_widget(Some(&title));
     header.pack_start(&refresh);
     header.pack_start(&start_button);
     header.pack_end(&sidebar_toggle);
 
-    let toolbar = adw::ToolbarView::new();
+    let toolbar = ToolbarView::new();
     toolbar.add_top_bar(&header);
     // Dialog host like in smearor-news-flash-gtk: `SmearorDialog`s
     // (the in-window color picker) cover the content area instead of
     // opening separate toplevel windows.
-    let dialog_overlay = smearor_dialog::SmearorOverlay::new();
-    dialog_overlay.set_child(Some(content_split.upcast_ref::<gtk4::Widget>()));
-    toolbar.set_content(Some(dialog_overlay.upcast_ref::<gtk4::Widget>()));
+    let dialog_overlay = SmearorOverlay::new();
+    dialog_overlay.set_child(Some(content_split.upcast_ref::<Widget>()));
+    toolbar.set_content(Some(dialog_overlay.upcast_ref::<Widget>()));
 
-    let toast_overlay = adw::ToastOverlay::new();
+    let toast_overlay = ToastOverlay::new();
     toast_overlay.set_child(Some(&toolbar));
 
-    let window = adw::ApplicationWindow::builder()
+    let window = ApplicationWindow::builder()
         .application(app)
         .default_width(920)
         .default_height(440)
@@ -187,9 +207,9 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
     // header, separators) clears the selection, which closes the
     // sidebar via the `None` branch above.
     let pressed_selected = Rc::new(Cell::new(None::<ProcessId>));
-    let press_probe = gtk4::GestureClick::new();
-    press_probe.set_button(gtk4::gdk::BUTTON_PRIMARY);
-    press_probe.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    let press_probe = GestureClick::new();
+    press_probe.set_button(BUTTON_PRIMARY);
+    press_probe.set_propagation_phase(PropagationPhase::Capture);
     {
         let selection = selection.clone();
         let pressed_selected = pressed_selected.clone();
@@ -198,8 +218,8 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
         });
     }
     view.add_controller(press_probe);
-    let click = gtk4::GestureClick::new();
-    click.set_button(gtk4::gdk::BUTTON_PRIMARY);
+    let click = GestureClick::new();
+    click.set_button(BUTTON_PRIMARY);
     {
         let view = view.clone();
         let selection = selection.clone();
@@ -245,7 +265,7 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
             selection,
             sidebar_toggle,
         };
-        glib::MainContext::default().spawn_local(async move {
+        MainContext::default().spawn_local(async move {
             while let Ok(message) = ui.recv().await {
                 widgets.apply(message);
             }
@@ -255,12 +275,12 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
     // Uptime cells re-render once a second: `items_changed(0, n, n)`
     // forces the factories to unbind and re-bind visible rows with
     // freshly computed text.
-    glib::timeout_add_seconds_local(1, move || {
+    timeout_add_seconds_local(1, move || {
         let items = store.n_items();
         if items > 0 {
             store.items_changed(0, items, items);
         }
-        glib::ControlFlow::Continue
+        ControlFlow::Continue
     });
 
     window.present();
@@ -270,19 +290,19 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
 /// under the argument-count lint).
 struct Widgets {
     /// The process rows backing the `ColumnView`.
-    store: gio::ListStore,
+    store: ListStore,
     /// The header-bar title showing the connection state.
-    title: adw::WindowTitle,
+    title: WindowTitle,
     /// Where action outcomes and errors surface.
-    toast_overlay: adw::ToastOverlay,
+    toast_overlay: ToastOverlay,
     /// The daemon's start-allowlist for the start dialog.
     allowlist: Rc<RefCell<Vec<String>>>,
     /// The contract panel's populate entry point.
-    sidebar: Rc<sidebar::Sidebar>,
+    sidebar: Rc<Sidebar>,
     /// The list's selection model.
     selection: SingleSelection,
     /// The header button toggling the sidebar.
-    sidebar_toggle: gtk4::ToggleButton,
+    sidebar_toggle: ToggleButton,
 }
 
 impl Widgets {
@@ -337,9 +357,9 @@ impl Widgets {
                     "status-updated" => fl!(loader, "status-updated"),
                     _ => fl!(loader, "status-stopped"),
                 };
-                self.toast_overlay.add_toast(adw::Toast::new(&text));
+                self.toast_overlay.add_toast(Toast::new(&text));
             }
-            UiMsg::Error(error) => self.toast_overlay.add_toast(adw::Toast::new(&fl!(loader, "status-error", error = error))),
+            UiMsg::Error(error) => self.toast_overlay.add_toast(Toast::new(&fl!(loader, "status-error", error = error))),
         }
     }
 }
@@ -349,7 +369,7 @@ impl Widgets {
 /// sorting numerically (the label's rendered text would sort
 /// lexicographically).
 fn sortable(column: ColumnViewColumn, compare: impl Fn(&ProcessRow, &ProcessRow) -> Ordering + 'static) -> ColumnViewColumn {
-    column.set_sorter(Some(&gtk4::CustomSorter::new(move |a, b| {
+    column.set_sorter(Some(&CustomSorter::new(move |a, b| {
         let left = a.downcast_ref::<BoxedAnyObject>().map(|object| object.borrow::<ProcessRow>());
         let right = b.downcast_ref::<BoxedAnyObject>().map(|object| object.borrow::<ProcessRow>());
         match (left, right) {
@@ -367,7 +387,7 @@ fn sortable(column: ColumnViewColumn, compare: impl Fn(&ProcessRow, &ProcessRow)
 /// The model position of the row for `id`, if it still exists - the
 /// caller passes the selection's model so positions stay valid under
 /// column sorting.
-fn position_of(model: &gio::ListModel, id: ProcessId) -> Option<u32> {
+fn position_of(model: &ListModel, id: ProcessId) -> Option<u32> {
     (0..model.n_items()).find(|&index| {
         model
             .item(index)
@@ -389,7 +409,7 @@ fn selected_id(selection: &SingleSelection) -> Option<ProcessId> {
 /// name, so separators, the header and the empty area below the rows
 /// all count as misses.
 fn hits_row(view: &ColumnView, x: f64, y: f64) -> bool {
-    let mut widget = view.pick(x, y, gtk4::PickFlags::DEFAULT);
+    let mut widget = view.pick(x, y, PickFlags::DEFAULT);
     while let Some(current) = widget {
         if current.has_css_class("pm-cell") || current.type_().name() == "GtkColumnViewRowWidget" {
             return true;

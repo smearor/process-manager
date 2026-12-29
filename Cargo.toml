@@ -26,6 +26,7 @@ smearor-commons-color = { git = "https://github.com/smearor/smearor-commons.git"
 smearor-commons-contract = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-daemon = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-geometry = { git = "https://github.com/smearor/smearor-commons.git" }
+smearor-commons-i18n = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-layer = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-timing = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-commons-xdg = { git = "https://github.com/smearor/smearor-commons.git" }
@@ -49,15 +50,12 @@ clap = { version = "4", features = ["derive"] }
 cynic = "3.11"
 dashmap = "6"
 dirs = "6.0"
-fluent-bundle = "0.16"
 freedesktop_entry_parser = "2.0"
 futures = "0.3"
 futures-core = "0.3"
 futures-lite = "2"
 graphql-ws-client = "0.13"
 gtk4 = "0.11"
-i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
-i18n-embed-fl = "0.10"
 adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
 libc = "0.2"
 miette = "7.6"
@@ -65,7 +63,6 @@ nix = { version = "0.32", features = ["fs", "poll", "process", "signal", "term"]
 serde = { version = "1.0", features = ["derive"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rmcp = { version = "3.5", features = ["server", "macros", "schemars", "transport-io", "transport-streamable-http-server"] }
-rust-embed = "8"
 schemars = "1"
 serde_json = "1.0"
 tabled = "0.22"

@@ -15,6 +15,7 @@ futures-lite.workspace = true
 miette = { workspace = true, features = ["fancy"] }
 process-manager-client.workspace = true
 process-manager-model.workspace = true
+smearor-commons-geometry.workspace = true
 smearor-rotation-model.workspace = true
 serde.workspace = true
 serde_json.workspace = true

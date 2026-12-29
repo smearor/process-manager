@@ -23,9 +23,9 @@ use gtk4::SelectionMode;
 use gtk4::Widget;
 use gtk4::gio::ListStore;
 use gtk4::glib::BoxedAnyObject;
-use i18n_embed_fl::fl;
 use process_manager_model::Label;
 use process_manager_model::StartProcessArgs;
+use smearor_commons_i18n::fl;
 use std::collections::HashMap;
 use std::path::Path;
 

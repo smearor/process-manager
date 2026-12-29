@@ -6,8 +6,8 @@ use cynic::InputObject;
 use cynic::QueryFragment;
 use cynic::QueryVariables;
 use process_manager_model::ProcessId;
-use process_manager_model::Rotation;
 use serde::Deserialize;
+use smearor_commons_geometry::Rotation;
 use smearor_rotation_model::RotationProperty;
 
 use crate::ClientError;

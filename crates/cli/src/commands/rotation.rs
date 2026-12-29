@@ -6,8 +6,8 @@ use process_manager_client::ProcessManagerClient;
 use process_manager_client::ProcessSelector;
 use process_manager_client::RotationReportInput;
 use process_manager_client::model::ProcessId;
-use process_manager_client::model::Rotation;
 use process_manager_client::rotation_model::RotationProperty;
+use smearor_commons_geometry::Rotation;
 
 use crate::args::ReportArgs;
 use crate::args::RotationArgs;

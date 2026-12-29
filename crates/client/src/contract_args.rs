@@ -7,8 +7,8 @@
 //! serde vocabulary is kebab-case - the `Serialize` impls below
 //! translate the wire name.
 
-use process_manager_model::Rotation;
 use serde::Serializer;
+use smearor_commons_geometry::Rotation;
 use smearor_commons_layer::Anchors;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::KeyboardInteractivity;

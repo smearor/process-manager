@@ -4,9 +4,9 @@
 use process_manager_client::model::KillSignal;
 use process_manager_client::model::Label;
 use process_manager_client::model::Namespace;
-use process_manager_client::model::Rotation;
 use process_manager_client::model::StartProcessArgs;
 use process_manager_client::model::StdioConfig;
+use smearor_commons_geometry::Rotation;
 use smearor_rotation_model::RotationConfig;
 
 use crate::parse;

@@ -1,6 +1,6 @@
 use async_graphql::InputObject;
-use process_manager_model::Rotation;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::Rotation;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_timing::Milliseconds;
 use smearor_rotation_model::AnimationKind;

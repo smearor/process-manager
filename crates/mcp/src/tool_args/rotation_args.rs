@@ -5,9 +5,9 @@
 
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
-use process_manager_model::Rotation;
 use schemars::JsonSchema;
 use serde::Deserialize;
+use smearor_commons_geometry::Rotation;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationProperty;

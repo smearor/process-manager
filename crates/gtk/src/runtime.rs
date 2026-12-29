@@ -14,12 +14,12 @@ use process_manager_client::ProcessEvent;
 use process_manager_client::ProcessEventsFilter;
 use process_manager_client::ProcessManagerClient;
 use process_manager_client::ProcessSelector;
-use process_manager_client::model::Rotation;
 use process_manager_client::presentation_model::PresentationProperty;
 use process_manager_client::rotation_model::RotationProperty;
 use process_manager_client::theme_model::StyleProperty;
 use process_manager_client::translucency_model::SurfaceProperty;
 use process_manager_model::ProcessId;
+use smearor_commons_geometry::Rotation;
 use tracing::debug;
 use tracing::warn;
 
@@ -91,7 +91,7 @@ async fn report_once(ui: &Sender<UiMsg>, last_error: &mut Option<String>, error:
 /// snapshot refreshes until the stream or the UI goes away.
 async fn session(
     client: ProcessManagerClient,
-    mut events: std::pin::Pin<Box<impl futures_lite::Stream<Item = Result<ProcessEvent, process_manager_client::ClientError>>>>,
+    mut events: std::pin::Pin<Box<impl futures_lite::Stream<Item = Result<ProcessEvent, ClientError>>>>,
     commands: &Receiver<UiCommand>,
     ui: &Sender<UiMsg>,
 ) {
