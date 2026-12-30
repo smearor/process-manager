@@ -124,7 +124,7 @@ impl Sidebar {
         self.selected.set(process.map(|row| ProcessId::from(row.id)));
         self.actions.set_sensitive(process.is_some());
         self.info.group.set_sensitive(process.is_some());
-        let texts: [String; 9] = process.map_or_else(Default::default, |row| {
+        let texts: [String; 11] = process.map_or_else(Default::default, |row| {
             [
                 row.id.to_string(),
                 row.pid.to_string(),
@@ -135,6 +135,8 @@ impl Sidebar {
                 row.state.clone(),
                 format::uptime(row.spawned_at),
                 row.restarts.to_string(),
+                format::percent(row.cpu_percent),
+                format::bytes(row.rss_bytes),
             ]
         });
         for (value, text) in self.info.values.iter().zip(texts) {
@@ -211,6 +213,8 @@ mod tests {
             state: "RUNNING".to_string(),
             spawned_at: None,
             restarts: 0,
+            cpu_percent: None,
+            rss_bytes: None,
         }
     }
 
@@ -243,21 +247,6 @@ mod tests {
             Ok(Err(panic)) => std::panic::resume_unwind(panic),
             Err(_) => panic!("gtk worker died"),
         }
-    }
-
-    /// Depth-first search for the first widget of type `T`.
-    fn find<T: IsA<gtk4::Widget>>(widget: &gtk4::Widget) -> Option<T> {
-        let mut child = widget.first_child();
-        while let Some(widget) = child {
-            if let Ok(found) = widget.clone().downcast::<T>() {
-                return Some(found);
-            }
-            if let Some(found) = find::<T>(&widget) {
-                return Some(found);
-            }
-            child = widget.next_sibling();
-        }
-        None
     }
 
     /// Depth-first search collecting every widget of type `T`.
@@ -428,9 +417,10 @@ mod tests {
             }
             let (tx, _rx) = async_channel::unbounded();
             let sidebar = Sidebar::new(tx);
+            let loader = language_loader();
             let off = find_toggle(&sidebar.widget.clone().upcast(), "Aus").unwrap();
             let on = find_toggle(&sidebar.widget.clone().upcast(), "Ein").unwrap();
-            let scale: gtk4::Scale = find(&sidebar.widget.clone().upcast()).unwrap();
+            let quarter_turn = find_row(&sidebar.widget.clone().upcast(), &fl!(loader, "row-quarter-turn")).unwrap();
             let info = ProcessInfo {
                 id: ProcessId::new(3),
                 pid: 42,
@@ -465,7 +455,11 @@ mod tests {
 
             assert!(on.is_active());
             assert!(!off.is_active());
-            assert_eq!(scale.value(), 180.0);
+            // The quarter-turn pick marks the populated 180° -
+            // `QuarterTurn::ALL` orders Deg0/Deg90/Deg180/Deg270.
+            let buttons: Vec<gtk4::ToggleButton> = find_all(&quarter_turn.upcast());
+            assert_eq!(buttons.len(), 4);
+            assert!(buttons[2].is_active());
         });
     }
 

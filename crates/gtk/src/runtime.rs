@@ -18,6 +18,7 @@ use process_manager_client::presentation_model::PresentationProperty;
 use process_manager_client::rotation_model::RotationProperty;
 use process_manager_client::theme_model::StyleProperty;
 use process_manager_client::translucency_model::SurfaceProperty;
+use process_manager_model::EventKind;
 use process_manager_model::ProcessId;
 use smearor_commons_geometry::Rotation;
 use tracing::debug;
@@ -115,6 +116,15 @@ async fn session(
                 Err(_) => return,
             },
             item = events.next() => match item {
+                // Metrics events carry their own payload - a full
+                // snapshot fetch would defeat the push channel.
+                Some(Ok(ProcessEvent::Domain { kind: EventKind::Metrics, data, metrics })) => {
+                    if let Some(metrics) = metrics
+                        && ui.send(UiMsg::Metrics { id: data.id, metrics }).await.is_err()
+                    {
+                        return;
+                    }
+                }
                 // Any domain event (and every LAGGED notice) refreshes
                 // the snapshot - cheaper than tracking per-row deltas
                 // and always consistent after a gap.

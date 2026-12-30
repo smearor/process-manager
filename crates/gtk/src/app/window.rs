@@ -255,9 +255,9 @@ pub fn build(app: &adw::Application, ui: Receiver<UiMsg>, commands: Sender<UiCom
         });
     }
 
-    // Uptime cells re-render once a second: `items_changed(0, n, n)`
-    // forces the factories to unbind and re-bind visible rows with
-    // freshly computed text.
+    // Uptime sorting re-evaluates once a second: `items_changed`
+    // makes the `SortListModel` re-order the rows (the cells
+    // themselves re-render via their tick callbacks).
     timeout_add_seconds_local(1, move || {
         let items = store.n_items();
         if items > 0 {

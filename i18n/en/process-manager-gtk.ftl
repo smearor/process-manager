@@ -10,6 +10,8 @@ col-program = Program
 col-state = State
 col-uptime = Uptime
 col-restarts = Restarts
+col-cpu = CPU
+col-memory = Memory
 
 # Actions
 action-stop = Stop

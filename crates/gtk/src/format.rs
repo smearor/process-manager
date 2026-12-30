@@ -22,3 +22,27 @@ pub fn uptime(spawned_at: Option<u64>) -> String {
         None => "-".to_string(),
     }
 }
+
+/// CPU-percentage text: `7%`, `123%` (multi-core processes exceed
+/// 100), `-` before the first delta sample.
+pub fn percent(cpu_percent: Option<f64>) -> String {
+    cpu_percent.map_or_else(|| "-".to_string(), |percent| format!("{percent:.0}%"))
+}
+
+/// Byte-count text: `512 B`, `4.2 MiB`, `1.1 GiB`, `-` without a
+/// sample.
+pub fn bytes(bytes: Option<u64>) -> String {
+    const UNITS: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
+    let Some(bytes) = bytes else { return "-".to_string() };
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
+}

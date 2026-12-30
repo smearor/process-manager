@@ -3,6 +3,7 @@
 
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
+use process_manager_model::ProcessMetrics;
 
 use crate::action_done::ActionDone;
 
@@ -32,6 +33,14 @@ pub enum UiMsg {
         id: ProcessId,
         /// The fetched record (`config` carries the contract state).
         info: Option<Box<ProcessInfo>>,
+    },
+    /// A `/proc` utilization sample for one process - arrives on the
+    /// daemon's metrics interval and updates the row in place.
+    Metrics {
+        /// The process the sample belongs to.
+        id: ProcessId,
+        /// The latest sample.
+        metrics: ProcessMetrics,
     },
     /// A call failed; the error text is shown verbatim.
     Error(String),

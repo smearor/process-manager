@@ -12,6 +12,7 @@ use gtk4::gio::ListModel;
 use gtk4::gio::ListStore;
 use gtk4::glib::BoxedAnyObject;
 use process_manager_model::ProcessId;
+use process_manager_model::ProcessMetrics;
 use smearor_commons_i18n::fl;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -84,9 +85,32 @@ impl Widgets {
                 self.title.set_subtitle(&fl!(loader, "status-disconnected", seconds = 3));
             }
             UiMsg::ContractState { id, info } => self.sidebar.apply(id, info.as_deref()),
+            UiMsg::Metrics { id, metrics } => self.update_metrics(id, &metrics),
             UiMsg::ActionDone(action) => self.toast_overlay.add_toast(Toast::new(&fl!(loader, action.fl_key()))),
             UiMsg::Error(error) => self.toast_overlay.add_toast(Toast::new(&fl!(loader, "status-error", error = error))),
         }
+    }
+
+    /// Patches one row's utilization fields in place - the cells
+    /// re-render via their tick callbacks and the sidebar's info rows
+    /// refresh when it's the selected process.
+    fn update_metrics(&self, id: ProcessId, metrics: &ProcessMetrics) {
+        let Some(position) = position_of(self.store.upcast_ref(), id) else { return };
+        let Some(object) = self.store.item(position).and_downcast::<BoxedAnyObject>() else {
+            return;
+        };
+        {
+            let mut row = object.borrow_mut::<ProcessRow>();
+            row.cpu_percent = metrics.cpu_percent;
+            row.rss_bytes = metrics.rss_bytes;
+            if self.sidebar.process() == Some(id) {
+                self.sidebar.set_process(Some(&row));
+            }
+        }
+        // `items_changed` does not rebind the same `GtkListItem:item`
+        // (the cells re-render per tick), but it lets the
+        // `SortListModel` re-sort the row under a CPU/memory ordering.
+        self.store.items_changed(position, 1, 1);
     }
 }
 

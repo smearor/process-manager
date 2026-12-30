@@ -13,7 +13,7 @@ use crate::i18n::language_loader;
 
 /// The read-only process-info rows shown at the sidebar's top;
 /// `values` mirrors `set_process`'s fill order (id, pid, label, path,
-/// program, working dir, state, uptime, restarts).
+/// program, working dir, state, uptime, restarts, cpu, memory).
 pub(crate) struct InfoGroup {
     /// The preferences group - insensitive without a selection.
     pub group: PreferencesGroup,
@@ -36,6 +36,8 @@ pub(crate) fn build() -> InfoGroup {
         fl!(loader, "col-state"),
         fl!(loader, "col-uptime"),
         fl!(loader, "col-restarts"),
+        fl!(loader, "col-cpu"),
+        fl!(loader, "col-memory"),
     ] {
         let value = Label::builder().selectable(true).ellipsize(EllipsizeMode::End).build();
         let row = ActionRow::builder().title(title).build();

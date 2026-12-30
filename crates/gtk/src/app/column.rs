@@ -10,6 +10,7 @@ use gtk4::Label;
 use gtk4::ListItem;
 use gtk4::SignalListItemFactory;
 use gtk4::glib::BoxedAnyObject;
+use gtk4::glib::ControlFlow;
 use smearor_commons_i18n::fl;
 use std::cmp::Ordering;
 use std::rc::Rc;
@@ -36,11 +37,25 @@ pub(crate) enum ProcessColumn {
     Uptime,
     /// `col-restarts` - the restart count, numeric.
     Restarts,
+    /// `col-cpu` - CPU utilization in percent of one core, numeric.
+    Cpu,
+    /// `col-memory` - the resident set size, numeric.
+    Memory,
 }
 
 impl ProcessColumn {
     /// Every column in display order.
-    pub(crate) const ALL: [Self; 7] = [Self::Id, Self::Pid, Self::Label, Self::Program, Self::State, Self::Uptime, Self::Restarts];
+    pub(crate) const ALL: [Self; 9] = [
+        Self::Id,
+        Self::Pid,
+        Self::Label,
+        Self::Program,
+        Self::State,
+        Self::Uptime,
+        Self::Restarts,
+        Self::Cpu,
+        Self::Memory,
+    ];
 
     /// The fluent key of the column's header title.
     fn fl_key(self) -> &'static str {
@@ -52,6 +67,8 @@ impl ProcessColumn {
             Self::State => "col-state",
             Self::Uptime => "col-uptime",
             Self::Restarts => "col-restarts",
+            Self::Cpu => "col-cpu",
+            Self::Memory => "col-memory",
         }
     }
 
@@ -66,12 +83,14 @@ impl ProcessColumn {
             Self::State => row.state.clone(),
             Self::Uptime => format::uptime(row.spawned_at),
             Self::Restarts => row.restarts.to_string(),
+            Self::Cpu => format::percent(row.cpu_percent),
+            Self::Memory => format::bytes(row.rss_bytes),
         }
     }
 
     /// Whether the cells get the tabular-figures/dimmed treatment.
     fn numeric(self) -> bool {
-        matches!(self, Self::Id | Self::Pid | Self::Uptime | Self::Restarts)
+        matches!(self, Self::Id | Self::Pid | Self::Uptime | Self::Restarts | Self::Cpu | Self::Memory)
     }
 
     /// The sort comparator - comparing the model fields keeps
@@ -86,6 +105,8 @@ impl ProcessColumn {
             Self::State => a.state.cmp(&b.state),
             Self::Uptime => a.spawned_at.cmp(&b.spawned_at),
             Self::Restarts => a.restarts.cmp(&b.restarts),
+            Self::Cpu => a.cpu_percent.partial_cmp(&b.cpu_percent).unwrap_or(Ordering::Equal),
+            Self::Memory => a.rss_bytes.cmp(&b.rss_bytes),
         }
     }
 
@@ -125,20 +146,37 @@ fn sortable(column: ColumnViewColumn, compare: impl Fn(&ProcessRow, &ProcessRow)
 /// A text [`ColumnViewColumn`] bound via [`SignalListItemFactory`] to
 /// `render(row)` - `numeric` adds the Adwaita tabular-figures class.
 fn text_column(title: &str, render: impl Fn(&ProcessRow) -> String + 'static, numeric: bool) -> ColumnViewColumn {
+    let render = Rc::new(render);
     let factory = SignalListItemFactory::new();
-    factory.connect_setup(move |_, item| {
-        if let Some(item) = item.downcast_ref::<ListItem>() {
-            let label = Label::new(None);
-            label.add_css_class("pm-cell");
-            label.set_xalign(0.0);
-            if numeric {
-                label.add_css_class("numeric");
-                label.add_css_class("dim-label");
+    factory.connect_setup({
+        let render = render.clone();
+        move |_, item| {
+            if let Some(item) = item.downcast_ref::<ListItem>() {
+                let label = Label::new(None);
+                label.add_css_class("pm-cell");
+                label.set_xalign(0.0);
+                if numeric {
+                    label.add_css_class("numeric");
+                    label.add_css_class("dim-label");
+                }
+                item.set_child(Some(&label));
+                // Boxed rows mutate in place and `items_changed` does
+                // not rebind an unchanged `GtkListItem:item`, so
+                // volatile cells (uptime, CPU, memory) re-render
+                // every frame from the currently bound object.
+                let item = item.downgrade();
+                let render = render.clone();
+                label.add_tick_callback(move |label, _| {
+                    let Some(item) = item.upgrade() else { return ControlFlow::Break };
+                    let Some(object) = item.item().and_downcast::<BoxedAnyObject>() else {
+                        return ControlFlow::Continue;
+                    };
+                    label.set_text(&render(&object.borrow::<ProcessRow>()));
+                    ControlFlow::Continue
+                });
             }
-            item.set_child(Some(&label));
         }
     });
-    let render = Rc::new(render);
     factory.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<ListItem>() else { return };
         let Some(object) = item.item().and_downcast::<BoxedAnyObject>() else { return };
