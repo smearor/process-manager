@@ -16,6 +16,7 @@ use process_manager_model::ProcessConfigError;
 use process_manager_model::ProcessExitEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
+use process_manager_model::ProcessMetrics;
 use process_manager_model::ProcessState;
 use process_manager_model::Signal;
 use process_manager_model::SpawnSequence;
@@ -167,6 +168,7 @@ impl ProcessManager {
                 resolved_deps,
                 waiting_since: None,
                 spawned_at: Some(SpawnedAt::now()),
+                cpu_sample: None,
                 presentation_report: PresentationReport::default(),
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
@@ -202,6 +204,7 @@ impl ProcessManager {
                 resolved_deps,
                 waiting_since: Some(Instant::now()),
                 spawned_at: None,
+                cpu_sample: None,
                 presentation_report: PresentationReport::default(),
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
@@ -370,6 +373,21 @@ impl ProcessManager {
             let _ = entry.state();
             ProcessInfo::from(entry.value())
         })
+    }
+
+    /// Samples `/proc` utilization for every tracked process and
+    /// returns refreshed snapshots with the sample - the CPU window
+    /// spans the previous call, so callers emit this on their metrics
+    /// interval.
+    pub fn sample_metrics(&self) -> Vec<(ProcessInfo, ProcessMetrics)> {
+        self.processes
+            .iter_mut()
+            .map(|mut entry| {
+                let _ = entry.state();
+                let metrics = entry.sample_metrics();
+                (ProcessInfo::from(entry.value()), metrics)
+            })
+            .collect()
     }
 
     /// Whether the process with the given ID was started in forked mode.
@@ -1082,6 +1100,7 @@ impl ProcessManager {
             resolved_deps: Vec::new(),
             waiting_since: None,
             spawned_at: Some(SpawnedAt::now()),
+            cpu_sample: None,
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),

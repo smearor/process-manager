@@ -1,4 +1,5 @@
 use crate::process::RestartState;
+use crate::process::procfs::ProcStats;
 use nix::sys::signal::Signal;
 use nix::unistd::Pid;
 use process_manager_model::KillSignal;
@@ -6,6 +7,7 @@ use process_manager_model::Label;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
+use process_manager_model::ProcessMetrics;
 use process_manager_model::ProcessState;
 use process_manager_model::SpawnSequence;
 use process_manager_model::SpawnedAt;
@@ -147,6 +149,12 @@ pub struct Process {
     /// on every restart. `None` while the process waits on
     /// dependencies - nothing has spawned yet.
     pub spawned_at: Option<SpawnedAt>,
+
+    /// CPU sampling state for [`Process::sample_metrics`] - the
+    /// previous `/proc` reading (jiffies + timestamp) the next sample
+    /// deltas against. `None` before the first sample and reset when
+    /// the pid stops answering (respawn starts a clean window).
+    pub cpu_sample: Option<(u64, Instant)>,
 }
 
 impl Process {
@@ -266,6 +274,35 @@ impl Process {
             }
         }
     }
+
+    /// Samples `/proc/<pid>` utilization; `cpu_percent` is the delta
+    /// to the previous call's reading (top-style percent of one core,
+    /// so multithreaded processes can exceed 100) and `rss_bytes` the
+    /// current resident set size. Returns `ProcessMetrics::default()`
+    /// (`None`s) when `/proc` is unreadable - dead or unsampled
+    /// process - and resets the delta window so a respawn starts
+    /// clean.
+    pub fn sample_metrics(&mut self) -> ProcessMetrics {
+        match ProcStats::read(self.pid) {
+            Some(stats) => {
+                let now = Instant::now();
+                let cpu_percent = self.cpu_sample.and_then(|(jiffies, sampled_at)| {
+                    let cpu_seconds = stats.cpu_jiffies.checked_sub(jiffies)? as f64 / ProcStats::ticks_per_second();
+                    let wall_seconds = now.duration_since(sampled_at).as_secs_f64();
+                    (wall_seconds > 0.0).then_some(100.0 * cpu_seconds / wall_seconds)
+                });
+                self.cpu_sample = Some((stats.cpu_jiffies, now));
+                ProcessMetrics {
+                    cpu_percent,
+                    rss_bytes: Some(stats.rss_bytes),
+                }
+            }
+            None => {
+                self.cpu_sample = None;
+                ProcessMetrics::default()
+            }
+        }
+    }
 }
 
 impl From<&Process> for ProcessInfo {
@@ -321,6 +358,7 @@ mod tests {
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
+            cpu_sample: None,
         };
         assert!(process.is_running());
         assert_eq!(process.state, ProcessState::Running);
@@ -356,6 +394,7 @@ mod tests {
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
+            cpu_sample: None,
         };
         assert!(!process.is_running());
         assert_eq!(process.state, ProcessState::Stopped);
@@ -387,6 +426,7 @@ mod tests {
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
+            cpu_sample: None,
         };
         let state = process.state();
         assert_eq!(state, ProcessState::Crashed);
@@ -418,6 +458,7 @@ mod tests {
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
+            cpu_sample: None,
         };
         let result = process.send_signal(KillSignal::Sigterm);
         assert!(result.is_ok());
@@ -449,6 +490,7 @@ mod tests {
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             spawned_at: Some(SpawnedAt::now()),
+            cpu_sample: None,
         };
         let result = process.force_kill();
         assert!(result.is_ok());
