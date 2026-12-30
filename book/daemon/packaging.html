@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "coal";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-08e9504b.js";
+            window.path_to_searchindex_js = "../searchindex-23fd2d2b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29986a9a.js"></script>
@@ -179,13 +179,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="debian-package"><a class="header" href="#debian-package">Debian Package</a></h1>
-<p><code>process-managerd</code> and <code>process-manager-gtk</code> ship as two <code>.deb</code>
-packages built with <a href="https://crates.io/crates/cargo-deb"><code>cargo-deb</code></a>.
-The metadata lives in <code>[package.metadata.deb]</code> sections of the crate
-<code>Cargo.toml</code>s — no separate <code>debian/</code> directory.</p>
+<p><code>process-managerd</code>, <code>process-manager-cli</code> and <code>process-manager-gtk</code>
+ship as three <code>.deb</code> packages built with
+<a href="https://crates.io/crates/cargo-deb"><code>cargo-deb</code></a>. The metadata lives
+in <code>[package.metadata.deb]</code> sections of the crate <code>Cargo.toml</code>s —
+no separate <code>debian/</code> directory.</p>
 <h2 id="building"><a class="header" href="#building">Building</a></h2>
 <pre><code class="language-bash">cargo deb -p process-managerd     # → target/debian/process-managerd_&lt;ver&gt;_amd64.deb
 cargo deb -p process-manager-gtk  # → target/debian/process-manager-gtk_&lt;ver&gt;_amd64.deb
+cargo deb -p process-manager-cli  # → target/debian/process-manager-cli_&lt;ver&gt;_amd64.deb
 </code></pre>
 <p><code>cargo deb</code> builds the <code>release</code> profile (LTO + strip per workspace
 profile) and packs the binary plus the declared <code>assets</code>.</p>
@@ -219,6 +221,31 @@ Rust binary.</p>
 </div>
 <p><code>depends = "$auto"</code> resolves the linked libraries:
 <code>libgtk-4-1</code>, <code>libadwaita-1-0</code>, <code>libglib2.0-0</code>, <code>libc6</code>.</p>
+<h2 id="process-manager-cli-package"><a class="header" href="#process-manager-cli-package"><code>process-manager-cli</code> package</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>Content</th></tr>
+</thead>
+<tbody>
+<tr><td><code>/usr/bin/process-manager-cli</code></td><td>the remote control CLI</td></tr>
+<tr><td><code>/usr/share/bash-completion/completions/process-manager-cli</code></td><td>bash completion</td></tr>
+<tr><td><code>/usr/share/zsh/functions/Completion/Base/_process-manager-cli</code></td><td>zsh completion</td></tr>
+<tr><td><code>/usr/share/fish/vendor_completions.d/process-manager-cli.fish</code></td><td>fish completion</td></tr>
+</tbody>
+</table>
+</div>
+<p>No maintainer scripts, no unit - a plain client tool. <code>depends = "$auto"</code> resolves to just <code>libc6</code> (the GraphQL client uses rustls, so
+no system TLS library is linked). Install it on any host that should
+drive a reachable daemon; the endpoint defaults to
+<code>http://127.0.0.1:7080/graphql</code>
+(<code>--endpoint</code>/<code>PROCESS_MANAGER_ENDPOINT</code>).</p>
+<p>The shell completions are checked in under <code>crates/cli/debian/</code> and
+produced by the binary itself (<code>process-manager-cli shell-completions print &lt;SHELL&gt;</code>), so they always match the clap
+command tree. Regenerate them before building the package:</p>
+<pre><code class="language-bash">tools/update-debian-package.sh    # release build + regenerate completions
+cargo deb -p process-manager-cli  # bundle
+</code></pre>
 <h2 id="session-integration"><a class="header" href="#session-integration">Session integration</a></h2>
 <p>The packaged unit uses <code>WantedBy=graphical-session.target</code> +
 <code>PartOf=</code> — the daemon starts with any session that activates that
@@ -228,7 +255,8 @@ stops with it (graceful <code>stop_all</code>, no orphan children). See
 <a href="systemd.html">systemd</a> for the unit itself.</p>
 <h2 id="installing"><a class="header" href="#installing">Installing</a></h2>
 <pre><code class="language-bash">sudo dpkg -i process-managerd_0.1.0-1_amd64.deb \
-             process-manager-gtk_0.1.0-1_amd64.deb
+             process-manager-gtk_0.1.0-1_amd64.deb \
+             process-manager-cli_0.1.0-1_amd64.deb
 systemctl --user start process-managerd   # start now, or relog
 </code></pre>
 
