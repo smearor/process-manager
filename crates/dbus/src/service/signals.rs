@@ -39,6 +39,9 @@ pub(crate) async fn emit_signal(emitter: &SignalEmitter<'_>, event: &DomainEvent
             PresentationService::process_presentation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
         }
         DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
+        // Utilization stays off the bus - volatile metrics belong to
+        // the subscription stream, not the lifecycle signal surface.
+        DomainEvent::Metrics { .. } => Ok(()),
     };
     if let Err(error) = result {
         warn!(%error, "failed to emit D-Bus signal");
