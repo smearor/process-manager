@@ -173,6 +173,7 @@ impl ContractProperty {
                 RotationProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
                 RotationProperty::RotationMode(mode) => Variant::new(mode.to_string()),
                 RotationProperty::AllowedRotations(angles) => Variant::new(angles.to_degrees_vec()),
+                RotationProperty::PreferredRotations(angles) => Variant::new(angles.to_degrees_vec()),
             },
             Self::Surface(property) => match property {
                 SurfaceProperty::BackgroundOpacity(opacity) | SurfaceProperty::ChildBackgroundOpacity(opacity) => Variant::new(opacity.as_f64()),
@@ -293,6 +294,7 @@ mod tests {
             ContractProperty::Rotation(RotationProperty::SupportedProperties(RotationSupportedProperties::from(vec!["Rotation".to_string()]))),
             ContractProperty::Rotation(RotationProperty::RotationMode(RotationMode::Steps)),
             ContractProperty::Rotation(RotationProperty::AllowedRotations(AllowedRotations::from(vec![RotationRad::QUARTER_TURN]))),
+            ContractProperty::Rotation(RotationProperty::PreferredRotations(AllowedRotations::from(vec![RotationRad::QUARTER_TURN]))),
             ContractProperty::Surface(SurfaceProperty::BackgroundOpacity(Alpha::new(0.7))),
             ContractProperty::Surface(SurfaceProperty::BackgroundColor(Some("#202020".parse().unwrap()))),
             ContractProperty::Surface(SurfaceProperty::ClickThrough(true)),

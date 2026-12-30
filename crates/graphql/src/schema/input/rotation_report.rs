@@ -50,6 +50,9 @@ pub struct RotationReportInput {
     /// `AllowedRotations` - the positions a `steps`-mode backend
     /// honors, in degrees like `rotation` (read-only).
     pub allowed_rotations: Option<Vec<f64>>,
+    /// `PreferredRotations` - the soft snap targets a `free`-mode
+    /// backend suggests, in degrees like `rotation` (read-only).
+    pub preferred_rotations: Option<Vec<f64>>,
 }
 
 impl RotationReportInput {
@@ -100,6 +103,9 @@ impl RotationReportInput {
         }
         if let Some(degrees) = self.allowed_rotations {
             properties.push(RotationProperty::AllowedRotations(degrees.into_iter().map(RotationRad::from_degrees).collect()));
+        }
+        if let Some(degrees) = self.preferred_rotations {
+            properties.push(RotationProperty::PreferredRotations(degrees.into_iter().map(RotationRad::from_degrees).collect()));
         }
         properties
     }

@@ -21,6 +21,7 @@ use crate::row::ProcessRow;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::context::sender;
 use crate::sidebar::groups::actions;
+use crate::sidebar::groups::environment;
 use crate::sidebar::groups::info;
 use crate::sidebar::groups::info::InfoGroup;
 use crate::sidebar::groups::presentation;
@@ -43,6 +44,8 @@ pub struct Sidebar {
     actions: PreferencesGroup,
     /// The info rows at the sidebar's top, filled by `set_process`.
     info: InfoGroup,
+    /// The environment-variable rows, filled by `set_process`.
+    environment: environment::EnvironmentGroup,
     /// Populates are skipped while this is in the future for that
     /// process - setters bump it so a fetch mid-animation cannot
     /// revert the user's just-entered value to the animating
@@ -71,6 +74,11 @@ impl Sidebar {
         // acting on it.
         let info = info::build();
         page.add(&info.group);
+
+        // The configured environment - listed below the info rows,
+        // hidden while the selected process declares no extras.
+        let environment = environment::build();
+        page.add(&environment.group);
 
         // Process actions - the former header-bar controls, scoped to the
         // selected process through the same `send` guard as the contract
@@ -101,6 +109,7 @@ impl Sidebar {
             populators: context.populators,
             actions,
             info,
+            environment,
             populate_hold,
         }
     }
@@ -115,12 +124,14 @@ impl Sidebar {
         self.selected.set(process.map(|row| ProcessId::from(row.id)));
         self.actions.set_sensitive(process.is_some());
         self.info.group.set_sensitive(process.is_some());
-        let texts: [String; 7] = process.map_or_else(Default::default, |row| {
+        let texts: [String; 9] = process.map_or_else(Default::default, |row| {
             [
                 row.id.to_string(),
                 row.pid.to_string(),
                 row.label.clone(),
+                row.command.clone(),
                 row.program.clone(),
+                row.working_dir.clone().unwrap_or_default(),
                 row.state.clone(),
                 format::uptime(row.spawned_at),
                 row.restarts.to_string(),
@@ -129,6 +140,7 @@ impl Sidebar {
         for (value, text) in self.info.values.iter().zip(texts) {
             value.set_text(&text);
         }
+        self.environment.set_map(process.map(|row| row.env.clone()));
     }
 
     /// The currently targeted process, if any.
@@ -192,7 +204,10 @@ mod tests {
             id,
             pid: 42,
             label: "test".to_string(),
+            command: "/usr/bin/app".to_string(),
             program: "app".to_string(),
+            working_dir: None,
+            env: std::collections::BTreeMap::new(),
             state: "RUNNING".to_string(),
             spawned_at: None,
             restarts: 0,

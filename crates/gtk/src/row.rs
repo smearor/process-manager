@@ -3,6 +3,8 @@
 //! no GObject subclassing is needed.
 
 use process_manager_model::ProcessInfo;
+use std::collections::BTreeMap;
+use std::path::Path;
 
 /// One row of the process list - plain data, wrapped by
 /// [`gtk4::glib::BoxedAnyObject`] for the column model.
@@ -14,8 +16,14 @@ pub struct ProcessRow {
     pub pid: u32,
     /// Grouping label.
     pub label: String,
-    /// Program name.
+    /// The configured command verbatim (name or absolute path).
+    pub command: String,
+    /// The executable name - `command`'s last path segment.
     pub program: String,
+    /// The configured working directory, if any.
+    pub working_dir: Option<String>,
+    /// The configured extra environment, sorted by name.
+    pub env: BTreeMap<String, String>,
     /// Lifecycle state wire name (`RUNNING`, ...).
     pub state: String,
     /// Spawn time as epoch milliseconds; `None` while waiting on
@@ -32,12 +40,25 @@ impl From<&ProcessInfo> for ProcessRow {
             id: info.id.raw(),
             pid: info.pid,
             label: info.label.as_str().to_string(),
-            program: info.program_name.clone(),
+            command: info.program_name.clone(),
+            program: executable_name(&info.program_name),
+            working_dir: info.config.working_dir.as_ref().map(|dir| dir.display().to_string()),
+            env: info.config.env.iter().map(|(name, value)| (name.clone(), value.clone())).collect(),
             state: wire_name(&info.state),
             spawned_at: info.spawned_at.map(|spawned| spawned.raw()),
             restarts: info.restart_count,
         }
     }
+}
+
+/// The executable name of a configured command - the last path
+/// segment (`/usr/bin/foo` -> `foo`); a bare command name passes
+/// through unchanged.
+fn executable_name(command: &str) -> String {
+    Path::new(command)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| command.to_string())
 }
 
 /// Wire name of a serde enum value for display (`Signal::Sigterm` →

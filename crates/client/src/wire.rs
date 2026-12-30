@@ -81,6 +81,8 @@ pub(crate) struct ProcessFields {
     pub rotation_mode: Option<RotationModeArgument>,
     /// `allowedRotations` field - folded into `rotation_report`.
     pub allowed_rotations: Option<Vec<f64>>,
+    /// `preferredRotations` field - folded into `rotation_report`.
+    pub preferred_rotations: Option<Vec<f64>>,
     /// `styleKnownColorNames` field - folded into
     /// `ProcessInfo::style_report`.
     pub style_known_color_names: Option<Vec<String>>,
@@ -184,6 +186,9 @@ pub(crate) struct ProcessWire {
     /// `allowedRotations` (`null` while unreported).
     #[serde(default)]
     pub allowed_rotations: Option<Vec<f64>>,
+    /// `preferredRotations` (`null` while unreported).
+    #[serde(default)]
+    pub preferred_rotations: Option<Vec<f64>>,
     /// `styleKnownColorNames` (`null` while unreported).
     #[serde(default)]
     pub style_known_color_names: Option<Vec<String>>,
@@ -232,6 +237,10 @@ impl From<ProcessWire> for ProcessInfo {
                 rotation_mode: wire.rotation_mode,
                 allowed_rotations: wire
                     .allowed_rotations
+                    .map(|degrees| degrees.into_iter().map(RotationRad::from_degrees).collect())
+                    .unwrap_or_default(),
+                preferred_rotations: wire
+                    .preferred_rotations
                     .map(|degrees| degrees.into_iter().map(RotationRad::from_degrees).collect())
                     .unwrap_or_default(),
             },

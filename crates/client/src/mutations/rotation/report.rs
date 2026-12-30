@@ -75,6 +75,10 @@ pub struct RotationReportInput {
     /// honors, in degrees like `rotation` (read-only).
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub allowed_rotations: Option<Vec<f64>>,
+    /// `PreferredRotations` - the soft snap targets a `free`-mode
+    /// backend suggests, in degrees like `rotation` (read-only).
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub preferred_rotations: Option<Vec<f64>>,
 }
 
 impl FromIterator<RotationProperty> for RotationReportInput {
@@ -100,6 +104,7 @@ impl FromIterator<RotationProperty> for RotationReportInput {
                 RotationProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
                 RotationProperty::RotationMode(mode) => input.rotation_mode = Some(mode.into()),
                 RotationProperty::AllowedRotations(angles) => input.allowed_rotations = Some(angles.to_degrees_vec()),
+                RotationProperty::PreferredRotations(angles) => input.preferred_rotations = Some(angles.to_degrees_vec()),
             }
         }
         input

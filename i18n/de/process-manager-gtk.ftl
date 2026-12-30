@@ -44,11 +44,14 @@ status-started = Gestartet
 # Contract-Sidebar (io.smearor.*1 Anzeige + Steuerung)
 action-contracts = Contracts
 group-process = Prozess
+group-environment = Umgebungsvariablen
 group-actions = Aktionen
 group-rotation = Rotation
 group-style = Stil
 group-surface = Oberflaeche
 row-process = Prozess
+row-path = Pfad
+row-working-dir = Arbeitsverzeichnis
 row-rotation = Orientierung (Grad)
 row-fill = Fuellen
 row-fill-strategy = Fuellstrategie

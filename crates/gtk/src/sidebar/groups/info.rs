@@ -12,12 +12,12 @@ use smearor_commons_i18n::fl;
 use crate::i18n::language_loader;
 
 /// The read-only process-info rows shown at the sidebar's top;
-/// `values` mirrors the `col-*` column order (id, pid, label,
-/// program, state, uptime, restarts).
+/// `values` mirrors `set_process`'s fill order (id, pid, label, path,
+/// program, working dir, state, uptime, restarts).
 pub(crate) struct InfoGroup {
     /// The preferences group - insensitive without a selection.
     pub group: PreferencesGroup,
-    /// The value labels in `col-*` order.
+    /// The value labels in fill order.
     pub values: Vec<Label>,
 }
 
@@ -30,7 +30,9 @@ pub(crate) fn build() -> InfoGroup {
         fl!(loader, "col-id"),
         fl!(loader, "col-pid"),
         fl!(loader, "col-label"),
+        fl!(loader, "row-path"),
         fl!(loader, "col-program"),
+        fl!(loader, "row-working-dir"),
         fl!(loader, "col-state"),
         fl!(loader, "col-uptime"),
         fl!(loader, "col-restarts"),

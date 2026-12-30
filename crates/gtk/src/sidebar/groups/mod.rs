@@ -3,6 +3,7 @@
 //! `io.smearor.*1` interface.
 
 pub(crate) mod actions;
+pub(crate) mod environment;
 pub(crate) mod info;
 pub(crate) mod presentation;
 pub(crate) mod rotation;

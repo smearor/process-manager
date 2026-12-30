@@ -216,7 +216,7 @@ async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: Ro
             warn!("SetRotation got a read-only property - SupportedProperties arrives via reports only");
             false
         }
-        RotationProperty::RotationMode(_) | RotationProperty::AllowedRotations(_) => {
+        RotationProperty::RotationMode(_) | RotationProperty::AllowedRotations(_) | RotationProperty::PreferredRotations(_) => {
             warn!("SetRotation got a read-only property - the vocabulary arrives via reports only");
             false
         }

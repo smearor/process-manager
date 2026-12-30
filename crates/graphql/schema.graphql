@@ -704,6 +704,12 @@ type Process {
 	"""
 	allowedRotations: [Float!]
 	"""
+	`PreferredRotations` (Rotation1) - the soft snap targets a
+	`free`-mode backend suggests, in degrees; `None` while
+	unreported.
+	"""
+	preferredRotations: [Float!]
+	"""
 	`ColorScheme` (Style1) - the requested color scheme.
 	"""
 	colorScheme: ColorScheme
@@ -1441,6 +1447,11 @@ input RotationReportInput {
 	honors, in degrees like `rotation` (read-only).
 	"""
 	allowedRotations: [Float!]
+	"""
+	`PreferredRotations` - the soft snap targets a `free`-mode
+	backend suggests, in degrees like `rotation` (read-only).
+	"""
+	preferredRotations: [Float!]
 }
 
 """

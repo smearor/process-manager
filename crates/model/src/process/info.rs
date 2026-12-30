@@ -230,6 +230,14 @@ impl ProcessInfo {
         (!angles.as_slice().is_empty()).then(|| angles.to_degrees_vec())
     }
 
+    /// `PreferredRotations` (Rotation1) - the soft snap targets a
+    /// `free`-mode backend suggests, in degrees; `None` while
+    /// unreported.
+    async fn preferred_rotations(&self) -> Option<Vec<f64>> {
+        let angles = &self.rotation_report.preferred_rotations;
+        (!angles.as_slice().is_empty()).then(|| angles.to_degrees_vec())
+    }
+
     /// `ColorScheme` (Style1) - the requested color scheme.
     async fn color_scheme(&self) -> Option<ColorScheme> {
         self.config.style.as_ref()?.color_scheme
