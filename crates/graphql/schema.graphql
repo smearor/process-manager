@@ -361,6 +361,11 @@ enum EventKind {
 	"""
 	HEALTH_CHECK_FAILED
 	"""
+	A periodic `/proc` utilization sample for a process - emitted
+	on the runtime's metrics interval, not on a state transition.
+	"""
+	METRICS
+	"""
 	Synthetic kind emitted by interfaces when the broadcast stream
 	lagged - never produced by the engine itself.
 	"""
@@ -981,6 +986,10 @@ type ProcessEvent {
 	value - set only on `PRESENTATION_CHANGED`.
 	"""
 	presentationProperty: JSON
+	"""
+	The latest `/proc` utilization sample - set only on `METRICS`.
+	"""
+	metrics: ProcessMetrics
 }
 
 """
@@ -1028,6 +1037,31 @@ type ProcessEventData {
 }
 
 scalar ProcessId
+
+"""
+One `/proc/<pid>` utilization sample, carried per process by
+[`crate::process::DomainEvent::Metrics`] emissions.
+
+Volatile by design - it never joins the snapshot fingerprint and
+stays off `ProcessInfo`; consumers needing the latest values
+subscribe to the event stream.
+"""
+type ProcessMetrics {
+	"""
+	CPU utilization in percent of one core - `100 × Δprocess_time /
+	Δwall_time` since the previous sample (top-style, so
+	multithreaded processes can exceed 100). `None` before the
+	second sample and for processes without a readable `/proc`
+	entry (waiting, restarting, gone).
+	"""
+	cpuPercent: Float
+	"""
+	Resident set size in bytes - physical memory only, swapped
+	pages excluded. `None` under the same conditions as
+	`cpu_percent`.
+	"""
+	rssBytes: Int
+}
 
 type ProcessMutation {
 	"""

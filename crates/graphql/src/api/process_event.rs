@@ -3,6 +3,7 @@ use async_graphql::SimpleObject;
 use process_manager_model::DomainEvent;
 use process_manager_model::EventKind;
 use process_manager_model::ProcessEventData;
+use process_manager_model::ProcessMetrics;
 use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
@@ -35,6 +36,8 @@ pub struct ProcessEvent {
     /// The changed `io.smearor.Presentation1` property with its new
     /// value - set only on `PRESENTATION_CHANGED`.
     pub presentation_property: Option<Json<PresentationProperty>>,
+    /// The latest `/proc` utilization sample - set only on `METRICS`.
+    pub metrics: Option<ProcessMetrics>,
 }
 
 impl ProcessEvent {
@@ -48,6 +51,7 @@ impl ProcessEvent {
             style_property: None,
             surface_property: None,
             presentation_property: None,
+            metrics: None,
         }
     }
 }
@@ -72,6 +76,10 @@ impl From<&DomainEvent> for ProcessEvent {
             },
             presentation_property: match event {
                 DomainEvent::PresentationChanged { property, .. } => Some(Json(property.clone())),
+                _ => None,
+            },
+            metrics: match event {
+                DomainEvent::Metrics { metrics, .. } => Some(*metrics),
                 _ => None,
             },
         }
