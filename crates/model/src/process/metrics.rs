@@ -20,8 +20,10 @@ pub struct ProcessMetrics {
     /// entry (waiting, restarting, gone).
     pub cpu_percent: Option<f64>,
 
-    /// Resident set size in bytes - physical memory only, swapped
-    /// pages excluded. `None` under the same conditions as
+    /// Proportional set size in bytes - the fair share of physical
+    /// memory (shared pages counted divided by their sharer count, so
+    /// common library stacks are attributed proportionally instead of
+    /// in full like RSS). `None` under the same conditions as
     /// `cpu_percent`.
-    pub rss_bytes: Option<u64>,
+    pub pss_bytes: Option<u64>,
 }

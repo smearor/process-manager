@@ -345,8 +345,8 @@ pub(crate) struct ProcessEventFields {
 pub(crate) struct ProcessMetricsFields {
     /// `cpuPercent` field.
     pub cpu_percent: Option<f64>,
-    /// `rssBytes` field (`Int` is `i32` on the wire).
-    pub rss_bytes: Option<i32>,
+    /// `pssBytes` field (`Int` is `i32` on the wire).
+    pub pss_bytes: Option<i32>,
 }
 
 /// Decode target for a `data.processEvents` payload - the public

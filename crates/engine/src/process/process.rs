@@ -277,8 +277,8 @@ impl Process {
 
     /// Samples `/proc/<pid>` utilization; `cpu_percent` is the delta
     /// to the previous call's reading (top-style percent of one core,
-    /// so multithreaded processes can exceed 100) and `rss_bytes` the
-    /// current resident set size. Returns `ProcessMetrics::default()`
+    /// so multithreaded processes can exceed 100) and `pss_bytes` the
+    /// proportional set size. Returns `ProcessMetrics::default()`
     /// (`None`s) when `/proc` is unreadable - dead or unsampled
     /// process - and resets the delta window so a respawn starts
     /// clean.
@@ -294,7 +294,7 @@ impl Process {
                 self.cpu_sample = Some((stats.cpu_jiffies, now));
                 ProcessMetrics {
                     cpu_percent,
-                    rss_bytes: Some(stats.rss_bytes),
+                    pss_bytes: Some(stats.pss_bytes),
                 }
             }
             None => {

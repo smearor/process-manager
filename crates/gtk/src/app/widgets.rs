@@ -102,7 +102,7 @@ impl Widgets {
         {
             let mut row = object.borrow_mut::<ProcessRow>();
             row.cpu_percent = metrics.cpu_percent;
-            row.rss_bytes = metrics.rss_bytes;
+            row.pss_bytes = metrics.pss_bytes;
             if self.sidebar.process() == Some(id) {
                 self.sidebar.set_process(Some(&row));
             }

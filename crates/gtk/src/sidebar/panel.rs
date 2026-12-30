@@ -136,7 +136,7 @@ impl Sidebar {
                 format::uptime(row.spawned_at),
                 row.restarts.to_string(),
                 format::percent(row.cpu_percent),
-                format::bytes(row.rss_bytes),
+                format::bytes(row.pss_bytes),
             ]
         });
         for (value, text) in self.info.values.iter().zip(texts) {
@@ -214,7 +214,7 @@ mod tests {
             spawned_at: None,
             restarts: 0,
             cpu_percent: None,
-            rss_bytes: None,
+            pss_bytes: None,
         }
     }
 

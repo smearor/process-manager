@@ -34,9 +34,9 @@ pub struct ProcessRow {
     /// CPU utilization in percent of one core - `None` until the
     /// second `UiMsg::Metrics` sample lands (first has no delta).
     pub cpu_percent: Option<f64>,
-    /// Resident set size in bytes - `None` until a metrics sample
-    /// lands.
-    pub rss_bytes: Option<u64>,
+    /// Proportional set size in bytes - `None` until a metrics
+    /// sample lands.
+    pub pss_bytes: Option<u64>,
 }
 
 impl From<&ProcessInfo> for ProcessRow {
@@ -54,7 +54,7 @@ impl From<&ProcessInfo> for ProcessRow {
             spawned_at: info.spawned_at.map(|spawned| spawned.raw()),
             restarts: info.restart_count,
             cpu_percent: None,
-            rss_bytes: None,
+            pss_bytes: None,
         }
     }
 }

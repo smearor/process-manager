@@ -1056,11 +1056,13 @@ type ProcessMetrics {
 	"""
 	cpuPercent: Float
 	"""
-	Resident set size in bytes - physical memory only, swapped
-	pages excluded. `None` under the same conditions as
+	Proportional set size in bytes - the fair share of physical
+	memory (shared pages counted divided by their sharer count, so
+	common library stacks are attributed proportionally instead of
+	in full like RSS). `None` under the same conditions as
 	`cpu_percent`.
 	"""
-	rssBytes: Int
+	pssBytes: Int
 }
 
 type ProcessMutation {

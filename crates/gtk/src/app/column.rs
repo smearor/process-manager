@@ -84,7 +84,7 @@ impl ProcessColumn {
             Self::Uptime => format::uptime(row.spawned_at),
             Self::Restarts => row.restarts.to_string(),
             Self::Cpu => format::percent(row.cpu_percent),
-            Self::Memory => format::bytes(row.rss_bytes),
+            Self::Memory => format::bytes(row.pss_bytes),
         }
     }
 
@@ -106,7 +106,7 @@ impl ProcessColumn {
             Self::Uptime => a.spawned_at.cmp(&b.spawned_at),
             Self::Restarts => a.restarts.cmp(&b.restarts),
             Self::Cpu => a.cpu_percent.partial_cmp(&b.cpu_percent).unwrap_or(Ordering::Equal),
-            Self::Memory => a.rss_bytes.cmp(&b.rss_bytes),
+            Self::Memory => a.pss_bytes.cmp(&b.pss_bytes),
         }
     }
 

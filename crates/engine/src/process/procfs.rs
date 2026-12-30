@@ -3,14 +3,16 @@
 use std::fs;
 
 /// One `/proc/<pid>` sample - CPU jiffies (`utime` + `stime` from
-/// `stat`) and resident bytes (`resident` pages from `statm` -
-/// physical memory only, swapped pages excluded).
+/// `stat`) and the proportional set size (`Pss` from `smaps_rollup` -
+/// shared pages attributed divided by their sharer count, so the
+/// figure reflects the process's own contribution to memory
+/// pressure).
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ProcStats {
     /// Accumulated CPU time in scheduler ticks (`_SC_CLK_TCK`).
     pub cpu_jiffies: u64,
-    /// Resident set size in bytes.
-    pub rss_bytes: u64,
+    /// Proportional set size in bytes.
+    pub pss_bytes: u64,
 }
 
 impl ProcStats {
@@ -26,12 +28,19 @@ impl ProcStats {
         let utime: u64 = fields.get(11)?.parse().ok()?;
         let stime: u64 = fields.get(12)?.parse().ok()?;
 
-        let statm = fs::read_to_string(format!("/proc/{pid}/statm")).ok()?;
-        // `size resident shared ...` - resident pages at index 1.
-        let resident_pages: u64 = statm.split_whitespace().nth(1)?.parse().ok()?;
+        // `Pss: <kB> kB` - the summed proportional attribution over
+        // all mappings; `smaps_rollup` costs one VMA walk per read.
+        let rollup = fs::read_to_string(format!("/proc/{pid}/smaps_rollup")).ok()?;
+        let pss_kb: u64 = rollup
+            .lines()
+            .find_map(|line| line.strip_prefix("Pss:"))?
+            .split_whitespace()
+            .next()?
+            .parse()
+            .ok()?;
         Some(Self {
             cpu_jiffies: utime + stime,
-            rss_bytes: resident_pages * page_size(),
+            pss_bytes: pss_kb * 1024,
         })
     }
 
@@ -42,10 +51,4 @@ impl ProcStats {
         let ticks = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
         if ticks > 0 { ticks as f64 } else { 100.0 }
     }
-}
-
-/// `_SC_PAGESIZE` - bytes per memory page; falls back to 4 KiB.
-fn page_size() -> u64 {
-    let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if size > 0 { size as u64 } else { 4096 }
 }
