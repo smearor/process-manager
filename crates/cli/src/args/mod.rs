@@ -16,6 +16,8 @@ mod surface;
 use clap::Parser;
 use clap::Subcommand;
 
+use crate::completions::ShellCompletionsAction;
+
 pub use events::EventsArgs;
 pub use report::ReportArgs;
 pub use restart::RestartArgs;
@@ -74,4 +76,8 @@ pub enum Command {
     Surface(SurfaceArgs),
     /// Shut the daemon down (stops all managed processes first).
     Shutdown,
+    /// Prints or installs shell completions - generated from the clap
+    /// command tree, no daemon connection needed.
+    #[command(subcommand)]
+    ShellCompletions(ShellCompletionsAction),
 }

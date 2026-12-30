@@ -34,5 +34,8 @@ pub async fn run(client: &ProcessManagerClient, args: &Cli) -> Result<(), Client
         Command::Style(style) => style::run(client, style, args.json).await,
         Command::Surface(surface) => surface::run(client, surface, args.json).await,
         Command::Shutdown => shutdown::run(client, args.json).await,
+        // `main` intercepts this local command before the runtime
+        // starts - reaching it here is a no-op.
+        Command::ShellCompletions(_) => Ok(()),
     }
 }

@@ -1,15 +1,17 @@
 # Debian Package
 
-`process-managerd` and `process-manager-gtk` ship as two `.deb`
-packages built with [`cargo-deb`](https://crates.io/crates/cargo-deb).
-The metadata lives in `[package.metadata.deb]` sections of the crate
-`Cargo.toml`s — no separate `debian/` directory.
+`process-managerd`, `process-manager-cli` and `process-manager-gtk`
+ship as three `.deb` packages built with
+[`cargo-deb`](https://crates.io/crates/cargo-deb). The metadata lives
+in `[package.metadata.deb]` sections of the crate `Cargo.toml`s —
+no separate `debian/` directory.
 
 ## Building
 
 ```bash
 cargo deb -p process-managerd     # → target/debian/process-managerd_<ver>_amd64.deb
 cargo deb -p process-manager-gtk  # → target/debian/process-manager-gtk_<ver>_amd64.deb
+cargo deb -p process-manager-cli  # → target/debian/process-manager-cli_<ver>_amd64.deb
 ```
 
 `cargo deb` builds the `release` profile (LTO + strip per workspace
@@ -37,6 +39,32 @@ Rust binary.
 `depends = "$auto"` resolves the linked libraries:
 `libgtk-4-1`, `libadwaita-1-0`, `libglib2.0-0`, `libc6`.
 
+## `process-manager-cli` package
+
+| Path | Content |
+|------|---------|
+| `/usr/bin/process-manager-cli` | the remote control CLI |
+| `/usr/share/bash-completion/completions/process-manager-cli` | bash completion |
+| `/usr/share/zsh/functions/Completion/Base/_process-manager-cli` | zsh completion |
+| `/usr/share/fish/vendor_completions.d/process-manager-cli.fish` | fish completion |
+
+No maintainer scripts, no unit - a plain client tool. `depends =
+"$auto"` resolves to just `libc6` (the GraphQL client uses rustls, so
+no system TLS library is linked). Install it on any host that should
+drive a reachable daemon; the endpoint defaults to
+`http://127.0.0.1:7080/graphql`
+(`--endpoint`/`PROCESS_MANAGER_ENDPOINT`).
+
+The shell completions are checked in under `crates/cli/debian/` and
+produced by the binary itself (`process-manager-cli
+shell-completions print <SHELL>`), so they always match the clap
+command tree. Regenerate them before building the package:
+
+```bash
+tools/update-debian-package.sh    # release build + regenerate completions
+cargo deb -p process-manager-cli  # bundle
+```
+
 ## Session integration
 
 The packaged unit uses `WantedBy=graphical-session.target` +
@@ -50,6 +78,7 @@ stops with it (graceful `stop_all`, no orphan children). See
 
 ```bash
 sudo dpkg -i process-managerd_0.1.0-1_amd64.deb \
-             process-manager-gtk_0.1.0-1_amd64.deb
+             process-manager-gtk_0.1.0-1_amd64.deb \
+             process-manager-cli_0.1.0-1_amd64.deb
 systemctl --user start process-managerd   # start now, or relog
 ```

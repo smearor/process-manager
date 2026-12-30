@@ -1,0 +1,1552 @@
+#compdef process-manager-cli
+
+autoload -U is-at-least
+
+_process-manager-cli() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" : \
+'--endpoint=[Daemon endpoint (flag > \`PROCESS_MANAGER_ENDPOINT\` > client.toml > \`http\://127.0.0.1\:7080/graphql\`)]:ENDPOINT:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_process-manager-cli_commands" \
+"*::: :->process-manager-cli" \
+&& ret=0
+    case $state in
+    (process-manager-cli)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(show)
+_arguments "${_arguments_options[@]}" : \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::id -- The process id (or pass `--label` instead):_default' \
+&& ret=0
+;;
+(start)
+_arguments "${_arguments_options[@]}" : \
+'--label=[Process label (default\: the command'\''s base name); groups processes for \`stop --label\`/\`events --label\`]:LABEL:_default' \
+'--namespace=[Label namespace - the daemon registers the process as \`"<namespace>\:<label>"\`, isolating this consumer'\''s group]:NAMESPACE:_default' \
+'*--env=[Environment variable \`KEY=VALUE\` for the child (repeatable)]:ENV:_default' \
+'--cwd=[Working directory for the child]:CWD:_default' \
+'--kill-signal=[Signal used for graceful termination (\`SIGTERM\`, \`SIGKILL\`, ...)]:KILL_SIGNAL:_default' \
+'--terminate-timeout-ms=[Grace period in milliseconds before escalating to \`SIGKILL\`]:TERMINATE_TIMEOUT_MS:_default' \
+'--stdin=[stdin wiring\: \`NULL\`, \`INHERIT\` or \`PIPED\`]:STDIN:_default' \
+'--stdout=[stdout wiring\: \`NULL\`, \`INHERIT\` or \`PIPED\`]:STDOUT:_default' \
+'--stderr=[stderr wiring\: \`NULL\`, \`INHERIT\` or \`PIPED\`]:STDERR:_default' \
+'--rotation=[View orientation in degrees for tabletop applications - the daemon injects it as \`IO_SMEAROR_ROTATION_ROTATION\` into the child environment and keeps it across restarts]:ROTATION:_default' \
+'--rotation-arg=[CLI flag through which the child accepts its rotation (e.g. \`--rotation-arg "--rotation"\`) - appended as \`<flag> <degrees>\` to the spawned argv when \`--rotation\` is also set]:ROTATION_ARG:_default' \
+'--shell[Spawn through the system shell]' \
+'--forked[Double-fork so the process outlives the manager (daemon mode)]' \
+'--terminate-on-exit[Terminate the process when the owning consumer exits]' \
+'--restart[Restart the process automatically when it exits]' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'*::command -- The command plus its arguments (everything after the first positional goes to the child verbatim - use `--` to separate flag-looking arguments):_default' \
+&& ret=0
+;;
+(stop)
+_arguments "${_arguments_options[@]}" : \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::id -- The process id (or pass `--label` instead):_default' \
+&& ret=0
+;;
+(restart)
+_arguments "${_arguments_options[@]}" : \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'::id -- The process id (or pass `--label` instead):_default' \
+&& ret=0
+;;
+(signal)
+_arguments "${_arguments_options[@]}" : \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':signal -- Signal name as the schema spells it (`SIGTERM`, `SIGKILL`, `SIGHUP`, `SIGUSR1`, ...); underscores are optional:_default' \
+'::id -- The process id (or pass `--label` instead):_default' \
+&& ret=0
+;;
+(events)
+_arguments "${_arguments_options[@]}" : \
+'*--kind=[Only show these event kinds (repeatable; schema names like \`SPAWNED\`, \`SIGNAL_SENT\`, \`HEALTH_CHECK_FAILED\` - default\: all)]:KIND:_default' \
+'--label=[Only show events for processes under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(rotation)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_process-manager-cli__subcmd__rotation_commands" \
+"*::: :->rotation" \
+&& ret=0
+
+    case $state in
+    (rotation)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-rotation-command-$line[1]:"
+        case $line[1] in
+            (set-rotation)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':degrees -- Orientation in degrees (snapped to the nearest 90° turn or a free angle):_default' \
+&& ret=0
+;;
+(set-fill)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-fill-strategy)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':strategy -- fit|cover|clamp:_default' \
+&& ret=0
+;;
+(set-natural-child-size)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-measure-rotated-bounds)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-gesture-rotation)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-animations)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-animation-speed-ms)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':ms -- Duration in milliseconds:_default' \
+&& ret=0
+;;
+(set-animation-overshoot)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':factor -- The factor value:_default' \
+&& ret=0
+;;
+(set-animation-zoom)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':factor -- The factor value:_default' \
+&& ret=0
+;;
+(set-animation-kind)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':kind -- rotation|rotation-zoom:_default' \
+&& ret=0
+;;
+(set-input-region)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':id -- The process id (reports are per-process, no label broadcast):_default' \
+'*::properties -- `PROPERTY=VALUE` pairs in contract vocabulary:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__rotation__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-rotation-help-command-$line[1]:"
+        case $line[1] in
+            (set-rotation)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-fill)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-fill-strategy)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-natural-child-size)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-measure-rotated-bounds)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-gesture-rotation)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animations)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-speed-ms)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-overshoot)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-zoom)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-kind)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-input-region)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(style)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_process-manager-cli__subcmd__style_commands" \
+"*::: :->style" \
+&& ret=0
+
+    case $state in
+    (style)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-style-command-$line[1]:"
+        case $line[1] in
+            (set-color-scheme)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':scheme -- default|prefer-light|prefer-dark|force-light|force-dark:_default' \
+&& ret=0
+;;
+(set-theme-name)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':name -- The GTK theme name:_default' \
+&& ret=0
+;;
+(set-named-colors)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'*::colors -- `NAME=COLOR` pairs (e.g. `accent=#dc0073`):_default' \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':id -- The process id (reports are per-process, no label broadcast):_default' \
+'*::properties -- `PROPERTY=VALUE` pairs in contract vocabulary:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__style__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-style-help-command-$line[1]:"
+        case $line[1] in
+            (set-color-scheme)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-theme-name)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-named-colors)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(surface)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_process-manager-cli__subcmd__surface_commands" \
+"*::: :->surface" \
+&& ret=0
+
+    case $state in
+    (surface)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-surface-command-$line[1]:"
+        case $line[1] in
+            (set-background)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':color -- CSS color (`#rrggbb`, `rgb(...)`, ...):_default' \
+':opacity -- Opacity `0.0..=1.0`:_default' \
+&& ret=0
+;;
+(set-child-background)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':color -- CSS color (`#rrggbb`, `rgb(...)`, ...):_default' \
+':opacity -- Opacity `0.0..=1.0`:_default' \
+&& ret=0
+;;
+(set-click-through)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-animations)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':enabled -- true|false:(true false)' \
+&& ret=0
+;;
+(set-animation-speed-ms)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':ms -- Duration in milliseconds:_default' \
+&& ret=0
+;;
+(set-animation-easing)
+_arguments "${_arguments_options[@]}" : \
+'--id=[The process id (or pass \`--label\` instead)]:ID:_default' \
+'--label=[Select every process running under this label]:LABEL:_default' \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':easing -- linear|ease-in|ease-out|ease-in-out:_default' \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':id -- The process id (reports are per-process, no label broadcast):_default' \
+'*::properties -- `PROPERTY=VALUE` pairs in contract vocabulary:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__surface__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-surface-help-command-$line[1]:"
+        case $line[1] in
+            (set-background)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-child-background)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-click-through)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animations)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-speed-ms)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-easing)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(shutdown)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(shell-completions)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_process-manager-cli__subcmd__shell-completions_commands" \
+"*::: :->shell-completions" \
+&& ret=0
+
+    case $state in
+    (shell-completions)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-shell-completions-command-$line[1]:"
+        case $line[1] in
+            (print)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':shell -- The shell to generate completions for:(bash elvish fish powershell zsh)' \
+&& ret=0
+;;
+(install)
+_arguments "${_arguments_options[@]}" : \
+'--json[Emit payloads as pretty JSON instead of the table/line format; \`events\` prints one JSON document per line]' \
+'-h[Print help]' \
+'--help[Print help]' \
+':shell -- The shell to generate completions for:(bash elvish fish powershell zsh)' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__shell-completions__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-shell-completions-help-command-$line[1]:"
+        case $line[1] in
+            (print)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(install)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-help-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(show)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(start)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(stop)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(restart)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(signal)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(events)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(rotation)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__help__subcmd__rotation_commands" \
+"*::: :->rotation" \
+&& ret=0
+
+    case $state in
+    (rotation)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-help-rotation-command-$line[1]:"
+        case $line[1] in
+            (set-rotation)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-fill)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-fill-strategy)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-natural-child-size)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-measure-rotated-bounds)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-gesture-rotation)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animations)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-speed-ms)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-overshoot)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-zoom)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-kind)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-input-region)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(style)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__help__subcmd__style_commands" \
+"*::: :->style" \
+&& ret=0
+
+    case $state in
+    (style)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-help-style-command-$line[1]:"
+        case $line[1] in
+            (set-color-scheme)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-theme-name)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-named-colors)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(surface)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__help__subcmd__surface_commands" \
+"*::: :->surface" \
+&& ret=0
+
+    case $state in
+    (surface)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-help-surface-command-$line[1]:"
+        case $line[1] in
+            (set-background)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-child-background)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-click-through)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animations)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-speed-ms)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(set-animation-easing)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(report)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(shutdown)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(shell-completions)
+_arguments "${_arguments_options[@]}" : \
+":: :_process-manager-cli__subcmd__help__subcmd__shell-completions_commands" \
+"*::: :->shell-completions" \
+&& ret=0
+
+    case $state in
+    (shell-completions)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:process-manager-cli-help-shell-completions-command-$line[1]:"
+        case $line[1] in
+            (print)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(install)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_process-manager-cli_commands] )) ||
+_process-manager-cli_commands() {
+    local commands; commands=(
+'list:List all managed processes' \
+'show:Show one process in detail' \
+'start:Spawn a process under the manager' \
+'stop:Stop a process (signals, waits, escalates)' \
+'restart:Restart a process, printing the new id' \
+'signal:Send a signal to a process' \
+'events:Follow the live domain-event stream until Ctrl+C' \
+'rotation:\`io.smearor.Rotation1\` contract operations' \
+'style:\`io.smearor.Style1\` contract operations' \
+'surface:\`io.smearor.Surface1\` contract operations' \
+'shutdown:Shut the daemon down (stops all managed processes first)' \
+'shell-completions:Prints or installs shell completions - generated from the clap command tree, no daemon connection needed' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__events_commands] )) ||
+_process-manager-cli__subcmd__events_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli events commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__help_commands() {
+    local commands; commands=(
+'list:List all managed processes' \
+'show:Show one process in detail' \
+'start:Spawn a process under the manager' \
+'stop:Stop a process (signals, waits, escalates)' \
+'restart:Restart a process, printing the new id' \
+'signal:Send a signal to a process' \
+'events:Follow the live domain-event stream until Ctrl+C' \
+'rotation:\`io.smearor.Rotation1\` contract operations' \
+'style:\`io.smearor.Style1\` contract operations' \
+'surface:\`io.smearor.Surface1\` contract operations' \
+'shutdown:Shut the daemon down (stops all managed processes first)' \
+'shell-completions:Prints or installs shell completions - generated from the clap command tree, no daemon connection needed' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__events_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__events_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help events commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__list_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help list commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__restart_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__restart_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help restart commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation_commands() {
+    local commands; commands=(
+'set-rotation:Set the view orientation (degrees; snaps to 90° steps)' \
+'set-fill:Grow the child to fill the rotated allocation' \
+'set-fill-strategy:How the child scales into the allocation (fit|cover|clamp)' \
+'set-natural-child-size:Measure the child at its natural size' \
+'set-measure-rotated-bounds:Report rotated bounds to the layout' \
+'set-gesture-rotation:Enable touch rotation gestures' \
+'set-animations:Animate rotation transitions' \
+'set-animation-speed-ms:Transition duration in milliseconds' \
+'set-animation-overshoot:Overshoot factor of the rotation spring' \
+'set-animation-zoom:Zoom-out scale during animated rotations' \
+'set-animation-kind:Which transition animation runs (rotation|rotation-zoom)' \
+'set-input-region:Rotate the input region along with the view' \
+'report:Report actual Rotation1 state (desired-state batch, no live apply)' \
+    )
+    _describe -t commands 'process-manager-cli help rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-kind_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-kind_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-animation-kind commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-overshoot_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-overshoot_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-animation-overshoot commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-speed-ms_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-speed-ms_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-animation-speed-ms commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-zoom_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animation-zoom_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-animation-zoom commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animations_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-animations_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-animations commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-fill_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-fill_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-fill commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-fill-strategy_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-fill-strategy_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-fill-strategy commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-gesture-rotation_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-gesture-rotation_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-gesture-rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-input-region_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-input-region_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-input-region commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-measure-rotated-bounds_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-measure-rotated-bounds_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-measure-rotated-bounds commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-natural-child-size_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-natural-child-size_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-natural-child-size commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-rotation_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__rotation__subcmd__set-rotation_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help rotation set-rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__shell-completions_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__shell-completions_commands() {
+    local commands; commands=(
+'print:Writes the completion script to stdout' \
+'install:Writes the completion script to the shell'\''s conventional location (bash/zsh\: system dir, fish\: XDG config)' \
+    )
+    _describe -t commands 'process-manager-cli help shell-completions commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__shell-completions__subcmd__install_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__shell-completions__subcmd__install_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help shell-completions install commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__shell-completions__subcmd__print_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__shell-completions__subcmd__print_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help shell-completions print commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__show_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__show_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help show commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__shutdown_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__shutdown_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help shutdown commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__signal_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__signal_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help signal commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__start_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__start_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help start commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__stop_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__stop_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help stop commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__style_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__style_commands() {
+    local commands; commands=(
+'set-color-scheme:Set the requested color scheme' \
+'set-theme-name:Set the requested \`gtk-theme-name\`' \
+'set-named-colors:Set \`name -> CSS color\` overrides (\`NAME=COLOR\` pairs)' \
+'report:Report actual Style1 state (desired-state batch, no live apply)' \
+    )
+    _describe -t commands 'process-manager-cli help style commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__style__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__style__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help style report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__style__subcmd__set-color-scheme_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__style__subcmd__set-color-scheme_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help style set-color-scheme commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__style__subcmd__set-named-colors_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__style__subcmd__set-named-colors_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help style set-named-colors commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__style__subcmd__set-theme-name_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__style__subcmd__set-theme-name_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help style set-theme-name commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface_commands() {
+    local commands; commands=(
+'set-background:Set the surface backdrop (color + opacity)' \
+'set-child-background:Set the child backdrop (color + opacity)' \
+'set-click-through:Pass pointer events through the surface' \
+'set-animations:Animate surface transitions' \
+'set-animation-speed-ms:Surface transition duration in milliseconds' \
+'set-animation-easing:Surface transition timing curve' \
+'report:Report actual Surface1 state (desired-state batch, no live apply)' \
+    )
+    _describe -t commands 'process-manager-cli help surface commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-animation-easing_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-animation-easing_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface set-animation-easing commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-animation-speed-ms_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-animation-speed-ms_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface set-animation-speed-ms commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-animations_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-animations_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface set-animations commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-background_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-background_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface set-background commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-child-background_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-child-background_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface set-child-background commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-click-through_commands] )) ||
+_process-manager-cli__subcmd__help__subcmd__surface__subcmd__set-click-through_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli help surface set-click-through commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__list_commands] )) ||
+_process-manager-cli__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli list commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__restart_commands] )) ||
+_process-manager-cli__subcmd__restart_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli restart commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation_commands] )) ||
+_process-manager-cli__subcmd__rotation_commands() {
+    local commands; commands=(
+'set-rotation:Set the view orientation (degrees; snaps to 90° steps)' \
+'set-fill:Grow the child to fill the rotated allocation' \
+'set-fill-strategy:How the child scales into the allocation (fit|cover|clamp)' \
+'set-natural-child-size:Measure the child at its natural size' \
+'set-measure-rotated-bounds:Report rotated bounds to the layout' \
+'set-gesture-rotation:Enable touch rotation gestures' \
+'set-animations:Animate rotation transitions' \
+'set-animation-speed-ms:Transition duration in milliseconds' \
+'set-animation-overshoot:Overshoot factor of the rotation spring' \
+'set-animation-zoom:Zoom-out scale during animated rotations' \
+'set-animation-kind:Which transition animation runs (rotation|rotation-zoom)' \
+'set-input-region:Rotate the input region along with the view' \
+'report:Report actual Rotation1 state (desired-state batch, no live apply)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help_commands() {
+    local commands; commands=(
+'set-rotation:Set the view orientation (degrees; snaps to 90° steps)' \
+'set-fill:Grow the child to fill the rotated allocation' \
+'set-fill-strategy:How the child scales into the allocation (fit|cover|clamp)' \
+'set-natural-child-size:Measure the child at its natural size' \
+'set-measure-rotated-bounds:Report rotated bounds to the layout' \
+'set-gesture-rotation:Enable touch rotation gestures' \
+'set-animations:Animate rotation transitions' \
+'set-animation-speed-ms:Transition duration in milliseconds' \
+'set-animation-overshoot:Overshoot factor of the rotation spring' \
+'set-animation-zoom:Zoom-out scale during animated rotations' \
+'set-animation-kind:Which transition animation runs (rotation|rotation-zoom)' \
+'set-input-region:Rotate the input region along with the view' \
+'report:Report actual Rotation1 state (desired-state batch, no live apply)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli rotation help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-kind_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-kind_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-animation-kind commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-overshoot_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-overshoot_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-animation-overshoot commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-speed-ms_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-speed-ms_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-animation-speed-ms commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-zoom_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animation-zoom_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-animation-zoom commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animations_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-animations_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-animations commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-fill_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-fill_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-fill commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-fill-strategy_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-fill-strategy_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-fill-strategy commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-gesture-rotation_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-gesture-rotation_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-gesture-rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-input-region_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-input-region_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-input-region commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-measure-rotated-bounds_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-measure-rotated-bounds_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-measure-rotated-bounds commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-natural-child-size_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-natural-child-size_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-natural-child-size commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-rotation_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__help__subcmd__set-rotation_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation help set-rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-animation-kind_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-animation-kind_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-animation-kind commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-animation-overshoot_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-animation-overshoot_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-animation-overshoot commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-animation-speed-ms_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-animation-speed-ms_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-animation-speed-ms commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-animation-zoom_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-animation-zoom_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-animation-zoom commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-animations_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-animations_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-animations commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-fill_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-fill_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-fill commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-fill-strategy_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-fill-strategy_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-fill-strategy commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-gesture-rotation_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-gesture-rotation_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-gesture-rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-input-region_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-input-region_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-input-region commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-measure-rotated-bounds_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-measure-rotated-bounds_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-measure-rotated-bounds commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-natural-child-size_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-natural-child-size_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-natural-child-size commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__rotation__subcmd__set-rotation_commands] )) ||
+_process-manager-cli__subcmd__rotation__subcmd__set-rotation_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli rotation set-rotation commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions_commands] )) ||
+_process-manager-cli__subcmd__shell-completions_commands() {
+    local commands; commands=(
+'print:Writes the completion script to stdout' \
+'install:Writes the completion script to the shell'\''s conventional location (bash/zsh\: system dir, fish\: XDG config)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli shell-completions commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__shell-completions__subcmd__help_commands() {
+    local commands; commands=(
+'print:Writes the completion script to stdout' \
+'install:Writes the completion script to the shell'\''s conventional location (bash/zsh\: system dir, fish\: XDG config)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli shell-completions help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions__subcmd__help__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__shell-completions__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli shell-completions help help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions__subcmd__help__subcmd__install_commands] )) ||
+_process-manager-cli__subcmd__shell-completions__subcmd__help__subcmd__install_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli shell-completions help install commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions__subcmd__help__subcmd__print_commands] )) ||
+_process-manager-cli__subcmd__shell-completions__subcmd__help__subcmd__print_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli shell-completions help print commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions__subcmd__install_commands] )) ||
+_process-manager-cli__subcmd__shell-completions__subcmd__install_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli shell-completions install commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shell-completions__subcmd__print_commands] )) ||
+_process-manager-cli__subcmd__shell-completions__subcmd__print_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli shell-completions print commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__show_commands] )) ||
+_process-manager-cli__subcmd__show_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli show commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__shutdown_commands] )) ||
+_process-manager-cli__subcmd__shutdown_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli shutdown commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__signal_commands] )) ||
+_process-manager-cli__subcmd__signal_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli signal commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__start_commands] )) ||
+_process-manager-cli__subcmd__start_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli start commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__stop_commands] )) ||
+_process-manager-cli__subcmd__stop_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli stop commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style_commands] )) ||
+_process-manager-cli__subcmd__style_commands() {
+    local commands; commands=(
+'set-color-scheme:Set the requested color scheme' \
+'set-theme-name:Set the requested \`gtk-theme-name\`' \
+'set-named-colors:Set \`name -> CSS color\` overrides (\`NAME=COLOR\` pairs)' \
+'report:Report actual Style1 state (desired-state batch, no live apply)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli style commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__help_commands() {
+    local commands; commands=(
+'set-color-scheme:Set the requested color scheme' \
+'set-theme-name:Set the requested \`gtk-theme-name\`' \
+'set-named-colors:Set \`name -> CSS color\` overrides (\`NAME=COLOR\` pairs)' \
+'report:Report actual Style1 state (desired-state batch, no live apply)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli style help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__help__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style help help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__help__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__help__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style help report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__help__subcmd__set-color-scheme_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__help__subcmd__set-color-scheme_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style help set-color-scheme commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__help__subcmd__set-named-colors_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__help__subcmd__set-named-colors_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style help set-named-colors commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__help__subcmd__set-theme-name_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__help__subcmd__set-theme-name_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style help set-theme-name commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__set-color-scheme_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__set-color-scheme_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style set-color-scheme commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__set-named-colors_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__set-named-colors_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style set-named-colors commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__style__subcmd__set-theme-name_commands] )) ||
+_process-manager-cli__subcmd__style__subcmd__set-theme-name_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli style set-theme-name commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface_commands] )) ||
+_process-manager-cli__subcmd__surface_commands() {
+    local commands; commands=(
+'set-background:Set the surface backdrop (color + opacity)' \
+'set-child-background:Set the child backdrop (color + opacity)' \
+'set-click-through:Pass pointer events through the surface' \
+'set-animations:Animate surface transitions' \
+'set-animation-speed-ms:Surface transition duration in milliseconds' \
+'set-animation-easing:Surface transition timing curve' \
+'report:Report actual Surface1 state (desired-state batch, no live apply)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli surface commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help_commands() {
+    local commands; commands=(
+'set-background:Set the surface backdrop (color + opacity)' \
+'set-child-background:Set the child backdrop (color + opacity)' \
+'set-click-through:Pass pointer events through the surface' \
+'set-animations:Animate surface transitions' \
+'set-animation-speed-ms:Surface transition duration in milliseconds' \
+'set-animation-easing:Surface transition timing curve' \
+'report:Report actual Surface1 state (desired-state batch, no live apply)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'process-manager-cli surface help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__help_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help help commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-animation-easing_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-animation-easing_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help set-animation-easing commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-animation-speed-ms_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-animation-speed-ms_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help set-animation-speed-ms commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-animations_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-animations_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help set-animations commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-background_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-background_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help set-background commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-child-background_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-child-background_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help set-child-background commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-click-through_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__help__subcmd__set-click-through_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface help set-click-through commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__report_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__report_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface report commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__set-animation-easing_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__set-animation-easing_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface set-animation-easing commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__set-animation-speed-ms_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__set-animation-speed-ms_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface set-animation-speed-ms commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__set-animations_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__set-animations_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface set-animations commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__set-background_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__set-background_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface set-background commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__set-child-background_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__set-child-background_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface set-child-background commands' commands "$@"
+}
+(( $+functions[_process-manager-cli__subcmd__surface__subcmd__set-click-through_commands] )) ||
+_process-manager-cli__subcmd__surface__subcmd__set-click-through_commands() {
+    local commands; commands=()
+    _describe -t commands 'process-manager-cli surface set-click-through commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_process-manager-cli" ]; then
+    _process-manager-cli "$@"
+else
+    compdef _process-manager-cli process-manager-cli
+fi

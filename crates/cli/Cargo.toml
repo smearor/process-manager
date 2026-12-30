@@ -11,15 +11,18 @@ description = "Scriptable CLI client for the process-manager daemon - the full G
 
 [dependencies]
 clap = { workspace = true, features = ["env"] }
+clap_complete.workspace = true
 futures-lite.workspace = true
 miette = { workspace = true, features = ["fancy"] }
 process-manager-client.workspace = true
 process-manager-model.workspace = true
 smearor-commons-geometry.workspace = true
+smearor-commons-xdg.workspace = true
 smearor-rotation-model.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tabled.workspace = true
+thiserror.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
 [dev-dependencies]
@@ -39,4 +42,7 @@ extended-description = """\
 assets = [
     ["target/release/process-manager-cli", "usr/bin/process-manager-cli", "755"],
     ["README.md", "usr/share/doc/process-manager-cli/README.md", "644"],
+    ["debian/usr/share/bash-completion/completions/process-manager-cli", "usr/share/bash-completion/completions/process-manager-cli", "644"],
+    ["debian/usr/share/zsh/functions/Completion/Base/_process-manager-cli", "usr/share/zsh/functions/Completion/Base/_process-manager-cli", "644"],
+    ["debian/usr/share/fish/vendor_completions.d/process-manager-cli.fish", "usr/share/fish/vendor_completions.d/process-manager-cli.fish", "644"],
 ]

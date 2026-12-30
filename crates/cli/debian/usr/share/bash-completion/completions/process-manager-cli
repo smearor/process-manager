@@ -1,0 +1,2190 @@
+_process__manager__cli() {
+    local i cur prev opts cmd
+    COMPREPLY=()
+    if [[ "${BASH_VERSINFO[0]}" -ge 4 ]]; then
+        cur="$2"
+    else
+        cur="${COMP_WORDS[COMP_CWORD]}"
+    fi
+    prev="$3"
+    cmd=""
+    opts=""
+
+    for i in "${COMP_WORDS[@]:0:COMP_CWORD}"
+    do
+        case "${cmd},${i}" in
+            ",$1")
+                cmd="process__manager__cli"
+                ;;
+            process__manager__cli,events)
+                cmd="process__manager__cli__subcmd__events"
+                ;;
+            process__manager__cli,help)
+                cmd="process__manager__cli__subcmd__help"
+                ;;
+            process__manager__cli,list)
+                cmd="process__manager__cli__subcmd__list"
+                ;;
+            process__manager__cli,restart)
+                cmd="process__manager__cli__subcmd__restart"
+                ;;
+            process__manager__cli,rotation)
+                cmd="process__manager__cli__subcmd__rotation"
+                ;;
+            process__manager__cli,shell-completions)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions"
+                ;;
+            process__manager__cli,show)
+                cmd="process__manager__cli__subcmd__show"
+                ;;
+            process__manager__cli,shutdown)
+                cmd="process__manager__cli__subcmd__shutdown"
+                ;;
+            process__manager__cli,signal)
+                cmd="process__manager__cli__subcmd__signal"
+                ;;
+            process__manager__cli,start)
+                cmd="process__manager__cli__subcmd__start"
+                ;;
+            process__manager__cli,stop)
+                cmd="process__manager__cli__subcmd__stop"
+                ;;
+            process__manager__cli,style)
+                cmd="process__manager__cli__subcmd__style"
+                ;;
+            process__manager__cli,surface)
+                cmd="process__manager__cli__subcmd__surface"
+                ;;
+            process__manager__cli__subcmd__help,events)
+                cmd="process__manager__cli__subcmd__help__subcmd__events"
+                ;;
+            process__manager__cli__subcmd__help,help)
+                cmd="process__manager__cli__subcmd__help__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__help,list)
+                cmd="process__manager__cli__subcmd__help__subcmd__list"
+                ;;
+            process__manager__cli__subcmd__help,restart)
+                cmd="process__manager__cli__subcmd__help__subcmd__restart"
+                ;;
+            process__manager__cli__subcmd__help,rotation)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__help,shell-completions)
+                cmd="process__manager__cli__subcmd__help__subcmd__shell__subcmd__completions"
+                ;;
+            process__manager__cli__subcmd__help,show)
+                cmd="process__manager__cli__subcmd__help__subcmd__show"
+                ;;
+            process__manager__cli__subcmd__help,shutdown)
+                cmd="process__manager__cli__subcmd__help__subcmd__shutdown"
+                ;;
+            process__manager__cli__subcmd__help,signal)
+                cmd="process__manager__cli__subcmd__help__subcmd__signal"
+                ;;
+            process__manager__cli__subcmd__help,start)
+                cmd="process__manager__cli__subcmd__help__subcmd__start"
+                ;;
+            process__manager__cli__subcmd__help,stop)
+                cmd="process__manager__cli__subcmd__help__subcmd__stop"
+                ;;
+            process__manager__cli__subcmd__help,style)
+                cmd="process__manager__cli__subcmd__help__subcmd__style"
+                ;;
+            process__manager__cli__subcmd__help,surface)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,report)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-animation-kind)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__kind"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-animation-overshoot)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__overshoot"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-animation-speed-ms)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-animation-zoom)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__zoom"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-animations)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animations"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-fill)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__fill"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-fill-strategy)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__fill__subcmd__strategy"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-gesture-rotation)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__gesture__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-input-region)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__input__subcmd__region"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-measure-rotated-bounds)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__measure__subcmd__rotated__subcmd__bounds"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-natural-child-size)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__natural__subcmd__child__subcmd__size"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__rotation,set-rotation)
+                cmd="process__manager__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__shell__subcmd__completions,install)
+                cmd="process__manager__cli__subcmd__help__subcmd__shell__subcmd__completions__subcmd__install"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__shell__subcmd__completions,print)
+                cmd="process__manager__cli__subcmd__help__subcmd__shell__subcmd__completions__subcmd__print"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__style,report)
+                cmd="process__manager__cli__subcmd__help__subcmd__style__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__style,set-color-scheme)
+                cmd="process__manager__cli__subcmd__help__subcmd__style__subcmd__set__subcmd__color__subcmd__scheme"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__style,set-named-colors)
+                cmd="process__manager__cli__subcmd__help__subcmd__style__subcmd__set__subcmd__named__subcmd__colors"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__style,set-theme-name)
+                cmd="process__manager__cli__subcmd__help__subcmd__style__subcmd__set__subcmd__theme__subcmd__name"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,report)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,set-animation-easing)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__animation__subcmd__easing"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,set-animation-speed-ms)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,set-animations)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__animations"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,set-background)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__background"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,set-child-background)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__child__subcmd__background"
+                ;;
+            process__manager__cli__subcmd__help__subcmd__surface,set-click-through)
+                cmd="process__manager__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__click__subcmd__through"
+                ;;
+            process__manager__cli__subcmd__rotation,help)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__rotation,report)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__rotation,set-animation-kind)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__kind"
+                ;;
+            process__manager__cli__subcmd__rotation,set-animation-overshoot)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__overshoot"
+                ;;
+            process__manager__cli__subcmd__rotation,set-animation-speed-ms)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms"
+                ;;
+            process__manager__cli__subcmd__rotation,set-animation-zoom)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__zoom"
+                ;;
+            process__manager__cli__subcmd__rotation,set-animations)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__animations"
+                ;;
+            process__manager__cli__subcmd__rotation,set-fill)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__fill"
+                ;;
+            process__manager__cli__subcmd__rotation,set-fill-strategy)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__fill__subcmd__strategy"
+                ;;
+            process__manager__cli__subcmd__rotation,set-gesture-rotation)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__gesture__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__rotation,set-input-region)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__input__subcmd__region"
+                ;;
+            process__manager__cli__subcmd__rotation,set-measure-rotated-bounds)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__measure__subcmd__rotated__subcmd__bounds"
+                ;;
+            process__manager__cli__subcmd__rotation,set-natural-child-size)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__natural__subcmd__child__subcmd__size"
+                ;;
+            process__manager__cli__subcmd__rotation,set-rotation)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__set__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,help)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,report)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-animation-kind)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__kind"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-animation-overshoot)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__overshoot"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-animation-speed-ms)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-animation-zoom)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__zoom"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-animations)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animations"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-fill)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__fill"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-fill-strategy)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__fill__subcmd__strategy"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-gesture-rotation)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__gesture__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-input-region)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__input__subcmd__region"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-measure-rotated-bounds)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__measure__subcmd__rotated__subcmd__bounds"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-natural-child-size)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__natural__subcmd__child__subcmd__size"
+                ;;
+            process__manager__cli__subcmd__rotation__subcmd__help,set-rotation)
+                cmd="process__manager__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__rotation"
+                ;;
+            process__manager__cli__subcmd__shell__subcmd__completions,help)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__shell__subcmd__completions,install)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions__subcmd__install"
+                ;;
+            process__manager__cli__subcmd__shell__subcmd__completions,print)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions__subcmd__print"
+                ;;
+            process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help,help)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help,install)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help__subcmd__install"
+                ;;
+            process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help,print)
+                cmd="process__manager__cli__subcmd__shell__subcmd__completions__subcmd__help__subcmd__print"
+                ;;
+            process__manager__cli__subcmd__style,help)
+                cmd="process__manager__cli__subcmd__style__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__style,report)
+                cmd="process__manager__cli__subcmd__style__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__style,set-color-scheme)
+                cmd="process__manager__cli__subcmd__style__subcmd__set__subcmd__color__subcmd__scheme"
+                ;;
+            process__manager__cli__subcmd__style,set-named-colors)
+                cmd="process__manager__cli__subcmd__style__subcmd__set__subcmd__named__subcmd__colors"
+                ;;
+            process__manager__cli__subcmd__style,set-theme-name)
+                cmd="process__manager__cli__subcmd__style__subcmd__set__subcmd__theme__subcmd__name"
+                ;;
+            process__manager__cli__subcmd__style__subcmd__help,help)
+                cmd="process__manager__cli__subcmd__style__subcmd__help__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__style__subcmd__help,report)
+                cmd="process__manager__cli__subcmd__style__subcmd__help__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__style__subcmd__help,set-color-scheme)
+                cmd="process__manager__cli__subcmd__style__subcmd__help__subcmd__set__subcmd__color__subcmd__scheme"
+                ;;
+            process__manager__cli__subcmd__style__subcmd__help,set-named-colors)
+                cmd="process__manager__cli__subcmd__style__subcmd__help__subcmd__set__subcmd__named__subcmd__colors"
+                ;;
+            process__manager__cli__subcmd__style__subcmd__help,set-theme-name)
+                cmd="process__manager__cli__subcmd__style__subcmd__help__subcmd__set__subcmd__theme__subcmd__name"
+                ;;
+            process__manager__cli__subcmd__surface,help)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__surface,report)
+                cmd="process__manager__cli__subcmd__surface__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__surface,set-animation-easing)
+                cmd="process__manager__cli__subcmd__surface__subcmd__set__subcmd__animation__subcmd__easing"
+                ;;
+            process__manager__cli__subcmd__surface,set-animation-speed-ms)
+                cmd="process__manager__cli__subcmd__surface__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms"
+                ;;
+            process__manager__cli__subcmd__surface,set-animations)
+                cmd="process__manager__cli__subcmd__surface__subcmd__set__subcmd__animations"
+                ;;
+            process__manager__cli__subcmd__surface,set-background)
+                cmd="process__manager__cli__subcmd__surface__subcmd__set__subcmd__background"
+                ;;
+            process__manager__cli__subcmd__surface,set-child-background)
+                cmd="process__manager__cli__subcmd__surface__subcmd__set__subcmd__child__subcmd__background"
+                ;;
+            process__manager__cli__subcmd__surface,set-click-through)
+                cmd="process__manager__cli__subcmd__surface__subcmd__set__subcmd__click__subcmd__through"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,help)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__help"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,report)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__report"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,set-animation-easing)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__animation__subcmd__easing"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,set-animation-speed-ms)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,set-animations)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__animations"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,set-background)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__background"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,set-child-background)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__child__subcmd__background"
+                ;;
+            process__manager__cli__subcmd__surface__subcmd__help,set-click-through)
+                cmd="process__manager__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__click__subcmd__through"
+                ;;
+            *)
+                ;;
+        esac
+    done
+
+    case "${cmd}" in
+        process__manager__cli)
+            opts="-h -V --endpoint --json --help --version list show start stop restart signal events rotation style surface shutdown shell-completions help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --endpoint)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__events)
+            opts="-h --kind --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --kind)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help)
+            opts="list show start stop restart signal events rotation style surface shutdown shell-completions help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__events)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__list)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__restart)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation)
+            opts="set-rotation set-fill set-fill-strategy set-natural-child-size set-measure-rotated-bounds set-gesture-rotation set-animations set-animation-speed-ms set-animation-overshoot set-animation-zoom set-animation-kind set-input-region report"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__report)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__kind)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__overshoot)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__zoom)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__animations)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__fill)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__fill__subcmd__strategy)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__gesture__subcmd__rotation)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__input__subcmd__region)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__measure__subcmd__rotated__subcmd__bounds)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__natural__subcmd__child__subcmd__size)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__rotation__subcmd__set__subcmd__rotation)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__shell__subcmd__completions)
+            opts="print install"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__shell__subcmd__completions__subcmd__install)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__shell__subcmd__completions__subcmd__print)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__show)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__shutdown)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__signal)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__start)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__stop)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__style)
+            opts="set-color-scheme set-theme-name set-named-colors report"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__style__subcmd__report)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__style__subcmd__set__subcmd__color__subcmd__scheme)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__style__subcmd__set__subcmd__named__subcmd__colors)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__style__subcmd__set__subcmd__theme__subcmd__name)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface)
+            opts="set-background set-child-background set-click-through set-animations set-animation-speed-ms set-animation-easing report"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__report)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__animation__subcmd__easing)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__animations)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__background)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__child__subcmd__background)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__help__subcmd__surface__subcmd__set__subcmd__click__subcmd__through)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__list)
+            opts="-h --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__restart)
+            opts="-h --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation)
+            opts="-h --json --help set-rotation set-fill set-fill-strategy set-natural-child-size set-measure-rotated-bounds set-gesture-rotation set-animations set-animation-speed-ms set-animation-overshoot set-animation-zoom set-animation-kind set-input-region report help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help)
+            opts="set-rotation set-fill set-fill-strategy set-natural-child-size set-measure-rotated-bounds set-gesture-rotation set-animations set-animation-speed-ms set-animation-overshoot set-animation-zoom set-animation-kind set-input-region report help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__report)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__kind)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__overshoot)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animation__subcmd__zoom)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__animations)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__fill)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__fill__subcmd__strategy)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__gesture__subcmd__rotation)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__input__subcmd__region)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__measure__subcmd__rotated__subcmd__bounds)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__natural__subcmd__child__subcmd__size)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__help__subcmd__set__subcmd__rotation)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__report)
+            opts="-h --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__kind)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__overshoot)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__animation__subcmd__zoom)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__animations)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__fill)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__fill__subcmd__strategy)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__gesture__subcmd__rotation)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__input__subcmd__region)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__measure__subcmd__rotated__subcmd__bounds)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__natural__subcmd__child__subcmd__size)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__rotation__subcmd__set__subcmd__rotation)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions)
+            opts="-h --json --help print install help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions__subcmd__help)
+            opts="print install help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions__subcmd__help__subcmd__install)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions__subcmd__help__subcmd__print)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions__subcmd__install)
+            opts="-h --json --help bash elvish fish powershell zsh"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shell__subcmd__completions__subcmd__print)
+            opts="-h --json --help bash elvish fish powershell zsh"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__show)
+            opts="-h --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__shutdown)
+            opts="-h --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__signal)
+            opts="-h --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__start)
+            opts="-h --label --namespace --env --cwd --shell --forked --terminate-on-exit --kill-signal --terminate-timeout-ms --restart --stdin --stdout --stderr --rotation --rotation-arg --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --namespace)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --env)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --cwd)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --kill-signal)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --terminate-timeout-ms)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --stdin)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --stdout)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --stderr)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --rotation)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --rotation-arg)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__stop)
+            opts="-h --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style)
+            opts="-h --json --help set-color-scheme set-theme-name set-named-colors report help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__help)
+            opts="set-color-scheme set-theme-name set-named-colors report help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__help__subcmd__report)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__help__subcmd__set__subcmd__color__subcmd__scheme)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__help__subcmd__set__subcmd__named__subcmd__colors)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__help__subcmd__set__subcmd__theme__subcmd__name)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__report)
+            opts="-h --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__set__subcmd__color__subcmd__scheme)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__set__subcmd__named__subcmd__colors)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__style__subcmd__set__subcmd__theme__subcmd__name)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface)
+            opts="-h --json --help set-background set-child-background set-click-through set-animations set-animation-speed-ms set-animation-easing report help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help)
+            opts="set-background set-child-background set-click-through set-animations set-animation-speed-ms set-animation-easing report help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__report)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__animation__subcmd__easing)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__animations)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__background)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__child__subcmd__background)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__help__subcmd__set__subcmd__click__subcmd__through)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__report)
+            opts="-h --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__set__subcmd__animation__subcmd__easing)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__set__subcmd__animation__subcmd__speed__subcmd__ms)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__set__subcmd__animations)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__set__subcmd__background)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__set__subcmd__child__subcmd__background)
+            opts="-h --id --label --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        process__subcmd__manager__subcmd__cli__subcmd__surface__subcmd__set__subcmd__click__subcmd__through)
+            opts="-h --id --label --json --help y yes t true on 1 n no f false off 0"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --id)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --label)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+    esac
+}
+
+if [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 4 || "${BASH_VERSINFO[0]}" -gt 4 ]]; then
+    complete -F _process__manager__cli -o nosort -o bashdefault -o default process-manager-cli
+else
+    complete -F _process__manager__cli -o bashdefault -o default process-manager-cli
+fi
