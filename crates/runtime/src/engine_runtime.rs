@@ -16,6 +16,7 @@ use smearor_commons_daemon::RuntimeLoop;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
+use std::time::Instant;
 use tracing::debug;
 
 /// Default capacity of the broadcast domain-event channel.
@@ -26,6 +27,11 @@ pub const EVENT_CHANNEL_CAPACITY: usize = 256;
 
 /// Capacity of the control command channel back to the engine loop.
 pub const COMMAND_CHANNEL_CAPACITY: usize = 32;
+
+/// Interval between `/proc` utilization samples and the
+/// `DomainEvent::Metrics` broadcasts carrying them - doubles as the
+/// CPU delta window.
+pub const METRICS_INTERVAL: Duration = Duration::from_secs(2);
 
 /// Daemon-side runtime: owns the [`ProcessManager`], translates engine
 /// activity into domain events and serves the control channel.
@@ -56,6 +62,9 @@ pub struct EngineRuntime {
     /// Process states of the last published snapshot - diffed against the
     /// next poll to derive transition events.
     last_states: HashMap<ProcessId, SnapshotFingerprint>,
+    /// When `DomainEvent::Metrics` was last broadcast - throttles
+    /// `/proc` sampling to `METRICS_INTERVAL`.
+    last_metrics_emit: Option<Instant>,
     /// Shutdown flag set by [`ControlCommand::Shutdown`].
     shutdown: bool,
 }
@@ -74,6 +83,7 @@ impl EngineRuntime {
             exit_events,
             hub,
             last_states: HashMap::new(),
+            last_metrics_emit: None,
             shutdown: false,
         };
         (runtime, handle)
@@ -308,6 +318,7 @@ impl RuntimeLoop for EngineRuntime {
             debug!("Runtime: emitting {} event for process {} ({})", event_kind_name(&domain_event), event.id, event.program_name);
             self.hub.publish_event(domain_event);
         }
+        self.emit_metrics();
     }
 
     /// Rebuilds the snapshot from the engine, broadcasts transition
@@ -326,6 +337,24 @@ impl RuntimeLoop for EngineRuntime {
 }
 
 impl EngineRuntime {
+    /// Samples `/proc` utilization for all managed processes once per
+    /// `METRICS_INTERVAL` and broadcasts one [`DomainEvent::Metrics`]
+    /// per process - the CPU delta window spans the previous emission.
+    /// Volatile metrics stay off the snapshot fingerprint, so this is
+    /// the only channel carrying them.
+    fn emit_metrics(&mut self) {
+        if self.last_metrics_emit.is_some_and(|emit| emit.elapsed() < METRICS_INTERVAL) {
+            return;
+        }
+        self.last_metrics_emit = Some(Instant::now());
+        for (info, metrics) in self.manager.sample_metrics() {
+            self.hub.publish_event(DomainEvent::Metrics {
+                data: ProcessEventData::from(&info),
+                metrics,
+            });
+        }
+    }
+
     /// Derives lifecycle transition events by diffing `processes` against
     /// the last published state map.
     ///
@@ -382,6 +411,7 @@ fn event_kind_name(event: &DomainEvent) -> &'static str {
         DomainEvent::SurfaceChanged { .. } => "surface-changed",
         DomainEvent::PresentationChanged { .. } => "presentation-changed",
         DomainEvent::HealthCheckFailed(_) => "health-check-failed",
+        DomainEvent::Metrics { .. } => "metrics",
     }
 }
 
