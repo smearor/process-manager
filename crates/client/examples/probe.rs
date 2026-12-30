@@ -36,7 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(async move {
         for _ in 0..3 {
             match events.next().await {
-                Some(Ok(ProcessEvent::Domain { kind, data })) => println!("event: {kind:?} pid={}", data.pid),
+                Some(Ok(ProcessEvent::Domain { kind, data, .. })) => println!("event: {kind:?} pid={}", data.pid),
                 Some(other) => println!("event: {other:?}"),
                 None => break,
             }

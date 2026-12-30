@@ -16,6 +16,7 @@ use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
+use process_manager_model::ProcessMetrics;
 use process_manager_model::ProcessState;
 use process_manager_model::Signal;
 use process_manager_model::SmearorInterface;
@@ -329,6 +330,23 @@ pub(crate) struct ProcessEventFields {
     pub skipped: Option<i32>,
     /// `data` field (`null` on `LAGGED`).
     pub data: Option<ProcessEventDataFields>,
+    /// `metrics` field (`METRICS` only).
+    pub metrics: Option<ProcessMetricsFields>,
+}
+
+/// Selection fragment for the `ProcessMetrics` object type.
+#[allow(dead_code)]
+#[derive(QueryFragment)]
+#[cynic(
+    graphql_type = "ProcessMetrics",
+    schema_path = "../graphql/schema.graphql",
+    schema_module = "process_manager_model::schema"
+)]
+pub(crate) struct ProcessMetricsFields {
+    /// `cpuPercent` field.
+    pub cpu_percent: Option<f64>,
+    /// `rssBytes` field (`Int` is `i32` on the wire).
+    pub rss_bytes: Option<i32>,
 }
 
 /// Decode target for a `data.processEvents` payload - the public
@@ -343,6 +361,8 @@ pub(crate) struct ProcessEventWire {
     pub skipped: Option<i64>,
     /// The process context (`null` on `LAGGED`).
     pub data: Option<ProcessEventData>,
+    /// The utilization sample (`METRICS` only).
+    pub metrics: Option<ProcessMetrics>,
 }
 
 impl TryFrom<ProcessEventWire> for ProcessEvent {
@@ -355,7 +375,11 @@ impl TryFrom<ProcessEventWire> for ProcessEvent {
             }),
             kind => wire
                 .data
-                .map(|data| Self::Domain { kind, data })
+                .map(|data| Self::Domain {
+                    kind,
+                    data,
+                    metrics: wire.metrics,
+                })
                 .ok_or_else(|| ClientError::Protocol(format!("{kind:?} event without data payload"))),
         }
     }

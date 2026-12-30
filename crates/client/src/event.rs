@@ -3,6 +3,7 @@
 
 use process_manager_model::EventKind;
 use process_manager_model::ProcessEventData;
+use process_manager_model::ProcessMetrics;
 
 /// One item of the `processEvents` stream.
 ///
@@ -11,7 +12,7 @@ use process_manager_model::ProcessEventData;
 /// the broadcast channel dropped events faster than the subscriber
 /// consumed them - subscribers should re-read `processes()` to
 /// resynchronize.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum ProcessEvent {
     /// A domain event for a managed process.
     Domain {
@@ -19,6 +20,8 @@ pub enum ProcessEvent {
         kind: EventKind,
         /// The process context at the time of the event.
         data: ProcessEventData,
+        /// The utilization sample - set only on `METRICS` events.
+        metrics: Option<ProcessMetrics>,
     },
     /// `skipped` events were dropped between engine and subscriber.
     Lagged {

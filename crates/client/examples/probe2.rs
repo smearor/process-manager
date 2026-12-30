@@ -24,7 +24,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     eprintln!("started id={}", id.raw());
     for _ in 0..2 {
         match events.next().await {
-            Some(Ok(ProcessEvent::Domain { kind, data })) => println!("event: {kind:?} label={} pid={}", data.label.as_str(), data.pid),
+            Some(Ok(ProcessEvent::Domain { kind, data, .. })) => println!("event: {kind:?} label={} pid={}", data.label.as_str(), data.pid),
             other => println!("other: {other:?}"),
         }
     }
