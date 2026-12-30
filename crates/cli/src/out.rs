@@ -42,7 +42,7 @@ pub fn emit_table<T: Serialize>(json: bool, value: &[T], headers: &[&str], row: 
 /// `SPAWNED id=3 label=web pid=42 state=RUNNING` (+ exit/signal bits).
 pub fn event_line(event: &ProcessEvent) -> String {
     match event {
-        ProcessEvent::Domain { kind, data } => {
+        ProcessEvent::Domain { kind, data, .. } => {
             let mut parts = vec![
                 parse::wire_name(kind),
                 format!("id={}", data.id.raw()),
@@ -69,7 +69,7 @@ pub fn event_line(event: &ProcessEvent) -> String {
 /// `{"kind":..,"data":{..}}` or `{"kind":"LAGGED","skipped":n}`.
 pub fn event_json(event: &ProcessEvent) -> Value {
     match event {
-        ProcessEvent::Domain { kind, data } => json!({ "kind": kind, "data": data }),
+        ProcessEvent::Domain { kind, data, .. } => json!({ "kind": kind, "data": data }),
         ProcessEvent::Lagged { skipped } => json!({ "kind": "LAGGED", "skipped": skipped }),
     }
 }
