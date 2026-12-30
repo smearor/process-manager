@@ -14,6 +14,8 @@ mod contract_report;
 mod groups;
 mod panel;
 mod populate;
+mod report_snapshot;
+mod rotation_backend;
 mod rows;
 
 pub use panel::Sidebar;

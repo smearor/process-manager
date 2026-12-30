@@ -2,27 +2,35 @@
 //! rotation angle, fill strategy, animation tuning and input-region
 //! handling, gated on the child serving the interface.
 
+use adw::ActionRow;
 use adw::PreferencesGroup;
 use adw::PreferencesRow;
 use adw::prelude::*;
+use gtk4::Align;
 use process_manager_client::rotation_model::AnimationKind;
 use process_manager_client::rotation_model::FillStrategy;
 use process_manager_client::rotation_model::RotationProperty;
 use process_manager_client::rotation_model::property as rotation_property;
 use process_manager_model::SmearorInterface;
 use smearor_commons_geometry::Factor;
+use smearor_commons_geometry::QuarterTurn;
 use smearor_commons_geometry::ScaleFactor;
 use smearor_commons_i18n::fl;
 use smearor_commons_timing::Milliseconds;
+use smearor_rotation_controls::RotationDial;
+use smearor_rotation_controls::TurnPick;
+use std::rc::Rc;
 
 use crate::command::UiCommand;
 use crate::i18n::language_loader;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::contract_report::ContractReport;
+use crate::sidebar::populate::populate_backend;
 use crate::sidebar::populate::populate_group_visibility;
 use crate::sidebar::populate::populate_slider;
 use crate::sidebar::populate::populate_supported;
 use crate::sidebar::populate::populate_toggle;
+use crate::sidebar::rotation_backend::ReportRotationBackend;
 use crate::sidebar::rows::slider::SliderRow;
 use crate::sidebar::rows::toggle::ToggleRow;
 
@@ -39,33 +47,27 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     let populators = &context.populators;
     let group = PreferencesGroup::builder().title(fl!(loader, "group-rotation")).build();
 
-    let rotation_degrees = SliderRow::new(
-        &fl!(loader, "row-rotation"),
-        0.0,
-        360.0,
-        15.0,
-        0,
-        &[
-            (0.0, Some("0")),
-            (90.0, Some("90")),
-            (180.0, Some("180")),
-            (270.0, Some("270")),
-            (360.0, Some("360")),
-        ],
-    );
-    rotation_degrees.connect(&updating, send.clone(), |id, value| UiCommand::SetRotation(id, RotationProperty::Rotation(value)));
-    populate_slider(populators, &rotation_degrees, |info| {
-        info.rotation
-            .map(|rotation| rotation.degrees())
-            .or_else(|| {
-                info.config
-                    .rotation
-                    .as_ref()
-                    .and_then(|config| config.rotation)
-                    .map(|rotation| rotation.degrees())
-            })
-            .unwrap_or(0.0)
-    });
+    // The rotation controls share one report-backed `RotationBackend`:
+    // picks and dial write `SetRotation` through `send`, the populate
+    // pass mirrors `ProcessInfo` into it and re-syncs the controls.
+    let rotation_backend = Rc::new(ReportRotationBackend::new(send.clone()));
+    populate_backend(populators, &rotation_backend);
+
+    let orientation = ActionRow::builder().title(fl!(loader, "row-orientation")).build();
+    let orientation_pick = TurnPick::<QuarterTurn>::orientation_glyphs(rotation_backend.clone(), 40);
+    orientation_pick.widget.set_valign(Align::Center);
+    orientation.add_suffix(&orientation_pick.widget);
+
+    let quarter_turn = ActionRow::builder().title(fl!(loader, "row-quarter-turn")).build();
+    let quarter_turn_pick = TurnPick::<QuarterTurn>::side_glyphs(rotation_backend.clone(), 40);
+    quarter_turn_pick.widget.set_valign(Align::Center);
+    quarter_turn.add_suffix(&quarter_turn_pick.widget);
+
+    let dial = ActionRow::builder().title(fl!(loader, "row-rotation")).build();
+    let rotation_dial = RotationDial::new(rotation_backend);
+    rotation_dial.widget.set_size_request(160, 160);
+    rotation_dial.widget.set_valign(Align::Center);
+    dial.add_suffix(&rotation_dial.widget);
     let fill = ToggleRow::boolean(&fl!(loader, "row-fill"), send.clone(), |id, value| UiCommand::SetRotation(id, RotationProperty::Fill(value)));
     populate_toggle(populators, &fill, |info| info.config.rotation.as_ref().and_then(|config| config.fill).unwrap_or(false) as u32);
     let fill_strategy = ToggleRow::group(&fl!(loader, "row-fill-strategy"), &["fit", "cover", "clamp"], send.clone(), |id, index| {
@@ -192,7 +194,9 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         info.config.rotation.as_ref().and_then(|config| config.input_region).unwrap_or(false) as u32
     });
     for row in [
-        rotation_degrees.row().upcast_ref::<PreferencesRow>(),
+        orientation.upcast_ref::<PreferencesRow>(),
+        quarter_turn.upcast_ref(),
+        dial.upcast_ref(),
         fill.row().upcast_ref(),
         fill_strategy.row().upcast_ref(),
         natural_child_size.row().upcast_ref(),
@@ -208,7 +212,9 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         group.add(row);
     }
     for (widget, name) in [
-        (rotation_degrees.row().upcast_ref::<PreferencesRow>(), rotation_property::ROTATION.as_str()),
+        (orientation.upcast_ref::<PreferencesRow>(), rotation_property::ROTATION.as_str()),
+        (quarter_turn.upcast_ref(), rotation_property::ROTATION.as_str()),
+        (dial.upcast_ref(), rotation_property::ROTATION.as_str()),
         (fill.row().upcast_ref(), rotation_property::FILL.as_str()),
         (fill_strategy.row().upcast_ref(), rotation_property::FILL_STRATEGY.as_str()),
         (natural_child_size.row().upcast_ref(), rotation_property::NATURAL_CHILD_SIZE.as_str()),

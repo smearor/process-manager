@@ -27,6 +27,7 @@ smearor-commons-layer.workspace = true
 smearor-commons-timing.workspace = true
 smearor-dialog.workspace = true
 smearor-presentation-model.workspace = true
+smearor-rotation-controls.workspace = true
 smearor-rotation-dbus.workspace = true
 smearor-rotation-model.workspace = true
 smearor-rotation-popover.workspace = true

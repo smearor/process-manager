@@ -32,6 +32,7 @@ smearor-commons-timing = { git = "https://github.com/smearor/smearor-commons.git
 smearor-commons-xdg = { git = "https://github.com/smearor/smearor-commons.git" }
 smearor-dialog = { git = "https://github.com/smearor/smearor-dialog.git" }
 smearor-presentation-model = { git = "https://github.com/smearor/smearor-presentation.git", features = ["zbus"] }
+smearor-rotation-controls = { git = "https://github.com/smearor/smearor-wrot-rotation.git" }
 smearor-rotation-dbus = { git = "https://github.com/smearor/smearor-wrot-rotation.git" }
 smearor-rotation-model = { git = "https://github.com/smearor/smearor-wrot-rotation.git", features = ["zbus"] }
 smearor-rotation-popover = { git = "https://github.com/smearor/smearor-wrot-rotation.git", features = ["adwaita"] }

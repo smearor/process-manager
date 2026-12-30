@@ -11,9 +11,11 @@ use process_manager_model::SmearorInterface;
 use smearor_commons_layer::DisplayMode;
 use smearor_commons_layer::SmearorLayer;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use crate::sidebar::contract_report::ContractReport;
 use crate::sidebar::contract_report::supported_names;
+use crate::sidebar::rotation_backend::ReportRotationBackend;
 use crate::sidebar::rows::slider::SliderRow;
 use crate::sidebar::rows::toggle::ToggleRow;
 
@@ -36,6 +38,14 @@ pub(crate) fn populate_toggle(populators: &Populators, row: &ToggleRow, read: im
 pub(crate) fn populate_slider(populators: &Populators, row: &SliderRow, read: impl Fn(&ProcessInfo) -> f64 + 'static) {
     let scale = row.scale.clone();
     populators.borrow_mut().push(Box::new(move |info| scale.set_value(read(info))));
+}
+
+/// Feeds a `ReportRotationBackend` from the populate pass - the only
+/// change signal report-backed controls have; `apply` mirrors the
+/// snapshot and fires the controls' armed `watch` callbacks.
+pub(crate) fn populate_backend(populators: &Populators, backend: &Rc<ReportRotationBackend>) {
+    let backend = backend.clone();
+    populators.borrow_mut().push(Box::new(move |info| backend.apply(info)));
 }
 
 /// `SupportedProperties` gating: an empty list means no report has
