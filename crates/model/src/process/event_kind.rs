@@ -37,6 +37,9 @@ pub enum EventKind {
     PresentationChanged,
     /// A health check reported a process as failed.
     HealthCheckFailed,
+    /// A periodic `/proc` utilization sample for a process - emitted
+    /// on the runtime's metrics interval, not on a state transition.
+    Metrics,
     /// Synthetic kind emitted by interfaces when the broadcast stream
     /// lagged - never produced by the engine itself.
     Lagged,

@@ -3,6 +3,7 @@ use crate::process::ExitCode;
 use crate::process::ExitSignal;
 use crate::process::ProcessEventData;
 use crate::process::ProcessExitEvent;
+use crate::process::ProcessMetrics;
 use crate::process::ProcessState;
 use serde::Deserialize;
 use serde::Serialize;
@@ -100,6 +101,18 @@ pub enum DomainEvent {
     ///
     /// Reserved for the health check feature - not emitted yet.
     HealthCheckFailed(ProcessEventData),
+
+    /// A periodic `/proc` utilization sample - emitted on the
+    /// runtime's metrics interval for every tracked process, so the
+    /// CPU window spans the previous emission. Unlike the lifecycle
+    /// variants it carries no state transition; volatile by design and
+    /// never part of the snapshot fingerprint.
+    Metrics {
+        /// The process context.
+        data: ProcessEventData,
+        /// The latest utilization sample.
+        metrics: ProcessMetrics,
+    },
 }
 
 impl DomainEvent {
@@ -118,6 +131,7 @@ impl DomainEvent {
             Self::SurfaceChanged { .. } => EventKind::SurfaceChanged,
             Self::PresentationChanged { .. } => EventKind::PresentationChanged,
             Self::HealthCheckFailed(_) => EventKind::HealthCheckFailed,
+            Self::Metrics { .. } => EventKind::Metrics,
         }
     }
 
@@ -135,7 +149,8 @@ impl DomainEvent {
             | Self::StyleChanged { data, .. }
             | Self::SurfaceChanged { data, .. }
             | Self::PresentationChanged { data, .. }
-            | Self::HealthCheckFailed(data) => data,
+            | Self::HealthCheckFailed(data)
+            | Self::Metrics { data, .. } => data,
         }
     }
 }

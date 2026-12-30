@@ -48,6 +48,7 @@ pub use process::ProcessEventData;
 pub use process::ProcessExitEvent;
 pub use process::ProcessId;
 pub use process::ProcessInfo;
+pub use process::ProcessMetrics;
 pub use process::ProcessState;
 pub use process::SmearorInterface;
 pub use process::SpawnSequence;
