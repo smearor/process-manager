@@ -8,6 +8,7 @@
 //! `Int` is signed - the model's `u32` decodes the same JSON number.
 
 use cynic::QueryFragment;
+use process_manager_model::BusName;
 use process_manager_model::EventKind;
 use process_manager_model::ExitCode;
 use process_manager_model::ExitSignal;
@@ -75,6 +76,12 @@ pub(crate) struct ProcessFields {
     /// `capabilities` field - the served `io.smearor.*` interfaces;
     /// the sidebar gates its contract groups on it.
     pub capabilities: Vec<SmearorInterface>,
+    /// `external` field - `true` for a D-Bus-adopted process not
+    /// spawned by the manager.
+    pub external: bool,
+    /// `busName` field - the well-known name an external was
+    /// discovered under (`null` for managed processes).
+    pub bus_name: Option<BusName>,
     /// `rotationSupportedProperties` field - folded into
     /// `ProcessInfo::rotation_report` on decode.
     pub rotation_supported_properties: Option<Vec<String>>,
@@ -178,6 +185,12 @@ pub(crate) struct ProcessWire {
     /// `capabilities`.
     #[serde(default)]
     pub capabilities: Vec<SmearorInterface>,
+    /// `external`.
+    #[serde(default)]
+    pub external: bool,
+    /// `busName`.
+    #[serde(default)]
+    pub bus_name: Option<BusName>,
     /// `rotationSupportedProperties` (`null` while unreported).
     #[serde(default)]
     pub rotation_supported_properties: Option<Vec<String>>,
@@ -265,6 +278,8 @@ impl From<ProcessWire> for ProcessInfo {
             spawned_at: wire.spawned_at,
             restart_count: wire.restart_count,
             capabilities: wire.capabilities,
+            external: wire.external,
+            bus_name: wire.bus_name,
         }
     }
 }

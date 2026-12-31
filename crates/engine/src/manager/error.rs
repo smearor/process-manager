@@ -32,6 +32,15 @@ pub enum ProcessManagerError {
     #[error("{0}")]
     StopMany(#[from] StopManyError),
 
+    /// The external process vanished before adoption could read
+    /// `/proc/<pid>` - the bus name outlived the process.
+    #[error("external process {0} is gone or /proc unreadable")]
+    ExternalGone(u32),
+
+    /// External processes have no spawn config to restart from.
+    #[error("external process {0} cannot be restarted")]
+    ExternalNotRestartable(ProcessId),
+
     /// A dependency was not `Running` within the configured timeout.
     #[error("Dependency {dependency:?} was not Running within timeout for process {id}")]
     DependencyTimeout {

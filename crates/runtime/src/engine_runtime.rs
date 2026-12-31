@@ -153,7 +153,7 @@ impl RuntimeLoop for EngineRuntime {
             ControlCommand::SendSignalLabel { label, signal, reply } => {
                 let result = self.manager.send_signal_label(label.clone(), signal);
                 if result.is_ok() {
-                    for (_, info) in self.manager.get_by_label(label) {
+                    for info in self.manager.get_by_label(label) {
                         self.emit_signal_sent(&info, signal);
                     }
                 }
@@ -302,6 +302,16 @@ impl RuntimeLoop for EngineRuntime {
                         data: ProcessEventData::from(&info),
                         property,
                     });
+                }
+            }
+            ControlCommand::AdoptExternal { pid, bus_name, reply } => {
+                let _ = reply.send(self.manager.adopt_external(pid, bus_name));
+            }
+            ControlCommand::DropExternal { bus_name } => {
+                // The adopted entry is gone with the bus name - report
+                // it `Stopped` so subscribers refresh the list.
+                if let Some(info) = self.manager.drop_external(&bus_name) {
+                    self.hub.publish_event(DomainEvent::Stopped(ProcessEventData::from(&info)));
                 }
             }
             ControlCommand::Shutdown => {

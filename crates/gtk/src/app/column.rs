@@ -78,6 +78,7 @@ impl ProcessColumn {
         match self {
             Self::Id => row.id.to_string(),
             Self::Pid => row.pid.to_string(),
+            Self::Label if row.external => format!("{} ({})", row.label, fl!(language_loader(), "label-external")),
             Self::Label => row.label.clone(),
             Self::Program => row.program.clone(),
             Self::State => row.state.clone(),

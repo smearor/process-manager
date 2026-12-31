@@ -158,6 +158,8 @@ input ApplicationConfigInput {
 	presentation: JSON
 }
 
+scalar BusName
+
 """
 The color scheme the application should render with.
 
@@ -644,6 +646,19 @@ type Process {
 	knowledge). `default` keeps older daemons' responses decodable.
 	"""
 	capabilities: [SmearorInterface!]!
+	"""
+	`true` for a process adopted via D-Bus service discovery instead
+	of spawned by the manager - its `config` is synthesized from
+	`/proc/<pid>` (`cmdline`, `cwd`, `environ`), it cannot be
+	(re)started and it leaves the list when its bus name is
+	released. `default` keeps older daemons' responses decodable.
+	"""
+	external: Boolean!
+	"""
+	The well-known bus name the process was discovered under -
+	`None` for managed processes.
+	"""
+	busName: BusName
 	"""
 	The configuration the process was spawned with, as JSON.
 	"""

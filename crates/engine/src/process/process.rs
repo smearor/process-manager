@@ -275,33 +275,12 @@ impl Process {
         }
     }
 
-    /// Samples `/proc/<pid>` utilization; `cpu_percent` is the delta
-    /// to the previous call's reading (top-style percent of one core,
-    /// so multithreaded processes can exceed 100) and `pss_bytes` the
-    /// proportional set size. Returns `ProcessMetrics::default()`
-    /// (`None`s) when `/proc` is unreadable - dead or unsampled
-    /// process - and resets the delta window so a respawn starts
-    /// clean.
+    /// Samples `/proc/<pid>` utilization - delegates to
+    /// [`ProcStats::sample_metrics`] with this process's pid and delta
+    /// window; returns `ProcessMetrics::default()` (`None`s) when
+    /// `/proc` is unreadable.
     pub fn sample_metrics(&mut self) -> ProcessMetrics {
-        match ProcStats::read(self.pid) {
-            Some(stats) => {
-                let now = Instant::now();
-                let cpu_percent = self.cpu_sample.and_then(|(jiffies, sampled_at)| {
-                    let cpu_seconds = stats.cpu_jiffies.checked_sub(jiffies)? as f64 / ProcStats::ticks_per_second();
-                    let wall_seconds = now.duration_since(sampled_at).as_secs_f64();
-                    (wall_seconds > 0.0).then_some(100.0 * cpu_seconds / wall_seconds)
-                });
-                self.cpu_sample = Some((stats.cpu_jiffies, now));
-                ProcessMetrics {
-                    cpu_percent,
-                    pss_bytes: Some(stats.pss_bytes),
-                }
-            }
-            None => {
-                self.cpu_sample = None;
-                ProcessMetrics::default()
-            }
-        }
+        ProcStats::sample_metrics(self.pid, &mut self.cpu_sample)
     }
 }
 
@@ -324,6 +303,8 @@ impl From<&Process> for ProcessInfo {
             presentation_report: process.presentation_report.clone(),
             style_report: process.style_report.clone(),
             surface_report: process.surface_report.clone(),
+            external: false,
+            bus_name: None,
         }
     }
 }

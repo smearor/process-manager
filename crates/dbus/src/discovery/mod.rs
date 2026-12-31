@@ -9,9 +9,11 @@
 //! children whose owner PID no longer matches.
 
 mod child_services;
+mod owner;
 mod service_map;
 mod watch;
 
 pub use child_services::ChildServices;
+pub(crate) use owner::Owner;
 pub use service_map::ServiceMap;
 pub use watch::Discovery;

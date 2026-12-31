@@ -1,3 +1,4 @@
+mod bus_name;
 mod domain_event;
 mod event_kind;
 mod exit_code;
@@ -12,6 +13,7 @@ mod spawn_sequence;
 mod spawned_at;
 mod state;
 
+pub use bus_name::BusName;
 pub use domain_event::DomainEvent;
 pub use event_kind::EventKind;
 pub use exit_code::ExitCode;

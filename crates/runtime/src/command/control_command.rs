@@ -2,6 +2,7 @@ use super::Reply;
 use super::ReplyReceiver;
 use process_manager_engine::ProcessConfig;
 use process_manager_engine::StopManyError;
+use process_manager_model::BusName;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::Signal;
@@ -201,6 +202,26 @@ pub enum ControlCommand {
         /// The `io.smearor.Presentation1` property the child reported.
         property: PresentationProperty,
     },
+    /// Adopt a discovered external process - a smearor app not spawned
+    /// by the manager that owns `bus_name` on the session bus. Replies
+    /// with the `ProcessId` assigned (idempotent on `(bus_name, pid)`).
+    AdoptExternal {
+        /// The bus-name owner's PID (`GetConnectionUnixProcessID`).
+        pid: u32,
+        /// The well-known bus name the process was discovered under.
+        bus_name: BusName,
+        /// Receives the resolved `ProcessId` paired with the
+        /// `external` flag (`false` when the pid resolved onto a
+        /// managed child mid-respawn).
+        reply: Reply<(ProcessId, bool)>,
+    },
+    /// Drop an adopted external - the bus name was released or taken
+    /// over by a managed process. Fire-and-forget like the report
+    /// ingests; the runtime emits the `Stopped` event on removal.
+    DropExternal {
+        /// The released well-known bus name.
+        bus_name: BusName,
+    },
     /// Shut the runtime down - the loop exits and the engine drops,
     /// terminating processes marked `terminate_on_exit`.
     Shutdown,
@@ -373,5 +394,25 @@ impl ControlCommand {
     /// Creates a [`ControlCommand::ApplyPresentationReport`] command.
     pub fn apply_presentation_report(id: ProcessId, property: PresentationProperty) -> Self {
         Self::ApplyPresentationReport { id, property }
+    }
+
+    /// Creates a [`ControlCommand::AdoptExternal`] command and the
+    /// receiving half of its reply channel.
+    pub fn adopt_external(pid: u32, bus_name: impl Into<BusName>) -> (Self, ReplyReceiver<(ProcessId, bool)>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (
+            Self::AdoptExternal {
+                pid,
+                bus_name: bus_name.into(),
+                reply,
+            },
+            receiver,
+        )
+    }
+
+    /// Creates a [`ControlCommand::DropExternal`] command - the bus
+    /// release notice carries no reply channel.
+    pub fn drop_external(bus_name: impl Into<BusName>) -> Self {
+        Self::DropExternal { bus_name: bus_name.into() }
     }
 }

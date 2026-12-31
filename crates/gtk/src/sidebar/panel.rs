@@ -2,7 +2,6 @@
 //! the constructor wiring the info/action groups and the four
 //! contract groups onto the shared [`BuildContext`].
 
-use adw::PreferencesGroup;
 use adw::PreferencesPage;
 use adw::prelude::*;
 use async_channel::Sender;
@@ -20,9 +19,8 @@ use crate::format;
 use crate::row::ProcessRow;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::context::sender;
-use crate::sidebar::groups::actions;
-use crate::sidebar::groups::environment;
-use crate::sidebar::groups::info;
+use crate::sidebar::groups::actions::ActionsGroup;
+use crate::sidebar::groups::environment::EnvironmentGroup;
 use crate::sidebar::groups::info::InfoGroup;
 use crate::sidebar::groups::presentation;
 use crate::sidebar::groups::rotation;
@@ -40,12 +38,13 @@ pub struct Sidebar {
     updating: Rc<Cell<bool>>,
     /// Per-row `ProcessInfo -> widget` appliers, run on every fetch.
     populators: Populators,
-    /// The process-action group - insensitive without a selection.
-    actions: PreferencesGroup,
+    /// The process-action group - insensitive without a selection;
+    /// its restart button additionally gates on `external`.
+    actions: ActionsGroup,
     /// The info rows at the sidebar's top, filled by `set_process`.
     info: InfoGroup,
     /// The environment-variable rows, filled by `set_process`.
-    environment: environment::EnvironmentGroup,
+    environment: EnvironmentGroup,
     /// Populates are skipped while this is in the future for that
     /// process - setters bump it so a fetch mid-animation cannot
     /// revert the user's just-entered value to the animating
@@ -72,19 +71,19 @@ impl Sidebar {
 
         // Process info - the selected row's data, for orientation before
         // acting on it.
-        let info = info::build();
+        let info = InfoGroup::build();
         page.add(&info.group);
 
         // The configured environment - listed below the info rows,
         // hidden while the selected process declares no extras.
-        let environment = environment::build();
+        let environment = EnvironmentGroup::build();
         page.add(&environment.group);
 
         // Process actions - the former header-bar controls, scoped to the
         // selected process through the same `send` guard as the contract
         // rows.
-        let actions = actions::build(&context);
-        page.add(&actions);
+        let actions = ActionsGroup::build(&context);
+        page.add(&actions.group);
 
         // io.smearor.Rotation1
         page.add(&rotation::build(&context));
@@ -122,9 +121,11 @@ impl Sidebar {
     /// guards, and a different process's fetch skips it anyway.
     pub fn set_process(&self, process: Option<&ProcessRow>) {
         self.selected.set(process.map(|row| ProcessId::from(row.id)));
-        self.actions.set_sensitive(process.is_some());
+        self.actions.group.set_sensitive(process.is_some());
+        // Externals have no spawn config - nothing to respawn from.
+        self.actions.restart.set_sensitive(process.is_some_and(|row| !row.external));
         self.info.group.set_sensitive(process.is_some());
-        let texts: [String; 11] = process.map_or_else(Default::default, |row| {
+        let texts: [String; 12] = process.map_or_else(Default::default, |row| {
             [
                 row.id.to_string(),
                 row.pid.to_string(),
@@ -132,6 +133,7 @@ impl Sidebar {
                 row.command.clone(),
                 row.program.clone(),
                 row.working_dir.clone().unwrap_or_default(),
+                row.bus_name.clone().unwrap_or_default(),
                 row.state.clone(),
                 format::uptime(row.spawned_at),
                 row.restarts.to_string(),
@@ -215,6 +217,8 @@ mod tests {
             restarts: 0,
             cpu_percent: None,
             pss_bytes: None,
+            external: false,
+            bus_name: None,
         }
     }
 
@@ -336,6 +340,8 @@ mod tests {
             presentation_report: smearor_presentation_model::PresentationReport::default(),
             style_report: process_manager_client::theme_model::StyleReport::default(),
             surface_report: SurfaceReport::default(),
+            external: false,
+            bus_name: None,
         }
     }
 
@@ -390,6 +396,8 @@ mod tests {
                 presentation_report: smearor_presentation_model::PresentationReport::default(),
                 style_report: process_manager_client::theme_model::StyleReport::default(),
                 surface_report: SurfaceReport::default(),
+                external: false,
+                bus_name: None,
             };
             // The setter's hold survives a same-process reselect (the
             // snapshot rebuild's transient deselect/reselect must not
@@ -448,6 +456,8 @@ mod tests {
                 presentation_report: PresentationReport::default(),
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
+                external: false,
+                bus_name: None,
             };
 
             sidebar.set_process(Some(&row(3)));

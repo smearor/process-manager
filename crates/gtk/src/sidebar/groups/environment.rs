@@ -43,15 +43,15 @@ impl EnvironmentGroup {
         }
         self.group.set_visible(!env.is_empty());
     }
-}
 
-/// Builds the environment group; hidden until a selection with a
-/// non-empty `env` lands.
-pub(crate) fn build() -> EnvironmentGroup {
-    let loader = language_loader();
-    let group = PreferencesGroup::builder().title(fl!(loader, "group-environment")).visible(false).build();
-    EnvironmentGroup {
-        group,
-        rows: RefCell::new(Vec::new()),
+    /// Builds the environment group; hidden until a selection with a
+    /// non-empty `env` lands.
+    pub(crate) fn build() -> EnvironmentGroup {
+        let loader = language_loader();
+        let group = PreferencesGroup::builder().title(fl!(loader, "group-environment")).visible(false).build();
+        EnvironmentGroup {
+            group,
+            rows: RefCell::new(Vec::new()),
+        }
     }
 }

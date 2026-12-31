@@ -1,10 +1,12 @@
 use crate::discovery::ChildServices;
+use crate::discovery::Owner;
 use crate::discovery::ServiceMap;
 use crate::listen::listen;
 use futures_lite::StreamExt;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::SmearorInterface;
+use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use std::collections::HashMap;
 use std::time::Duration;
@@ -84,6 +86,9 @@ impl Discovery {
             if args.new_owner.is_none() {
                 self.unwatch_bus_name(args.name.as_str());
                 self.map.remove_bus_name(args.name.as_str());
+                // A released name drops the adopted external - the
+                // runtime emits its `Stopped` event from the removal.
+                let _ = self.handle.try_send_command(ControlCommand::drop_external(args.name.as_str()));
             } else {
                 self.rescan(&dbus, args.name).await;
             }
@@ -92,17 +97,33 @@ impl Discovery {
     }
 
     /// Re-evaluates one bus name: records the smearor contracts its
-    /// owner serves when the owner is a managed process, clears the
-    /// process's entry otherwise.
+    /// owner serves - managed owners additionally get `PropertiesChanged`
+    /// write-back watchers, foreign owners are adopted as external
+    /// processes when the probe finds contracts.
     async fn rescan(&mut self, dbus: &DBusProxy<'_>, name: BusName<'_>) {
         let BusName::WellKnown(well_known) = name.clone() else {
             return;
         };
-        let Some(id) = self.resolve_settling(dbus, &well_known).await else {
+        let Some(owner) = self.resolve_settling(dbus, &well_known).await else {
             self.unwatch_bus_name(well_known.as_str());
             return;
         };
-        let interfaces = self.probe_settling(&well_known).await;
+        // `adopt` returns its probe alongside the resolved owner - the
+        // name is introspected exactly once either way.
+        let (id, external, interfaces) = match owner {
+            Owner::Known(id, external) => (id, external, self.probe_settling(&well_known).await),
+            Owner::Foreign(pid) => {
+                let Some(resolved) = self.adopt(&well_known, pid).await else {
+                    // Nothing adoptable holds the name now - drop a
+                    // stale claim (a non-smearor process may have
+                    // taken over an adopted `io.smearor.*` name).
+                    self.map.remove_bus_name(well_known.as_str());
+                    let _ = self.handle.try_send_command(ControlCommand::drop_external(well_known.as_str()));
+                    return;
+                };
+                resolved
+            }
+        };
         if interfaces.is_empty() {
             debug!(%id, bus_name = %well_known, "no smearor services found");
             // Only the recorded endpoint may clear the entry: a pid
@@ -117,6 +138,24 @@ impl Discovery {
             return;
         }
         debug!(%id, bus_name = %well_known, ?interfaces, "discovered smearor services");
+        // Any prior holder's entry goes - the name has exactly one
+        // owner, so whichever process records it now is authoritative.
+        self.map.remove_bus_name(well_known.as_str());
+        if external {
+            // No write-back watchers for externals: there is no
+            // recorded config the reports could mutate.
+            self.map.insert(
+                id,
+                ChildServices {
+                    bus_name: well_known.to_owned().into(),
+                    interfaces,
+                },
+            );
+            return;
+        }
+        // A managed child owns the name - clear a stale external
+        // claim first (the name may have changed hands).
+        let _ = self.handle.try_send_command(ControlCommand::drop_external(well_known.as_str()));
         self.unwatch(id);
         self.map.insert(
             id,
@@ -136,6 +175,43 @@ impl Discovery {
             })
             .collect();
         self.watchers.insert(id, watchers);
+    }
+
+    /// Adopts a foreign `io.smearor.*` name owner serving smearor
+    /// contracts: hands `pid` to the engine (`AdoptExternal`) and
+    /// returns the resolved `ProcessId`, the `external` flag (`false`
+    /// when the pid landed on a managed child mid-respawn - the
+    /// caller then walks the managed path) and the probed interfaces.
+    /// `None` on every failure: the name serves no contracts, is not
+    /// `io.smearor.*`, the engine rejected it or the runtime is
+    /// shutting down.
+    async fn adopt(&mut self, well_known: &WellKnownName<'_>, pid: u32) -> Option<(ProcessId, bool, Vec<SmearorInterface>)> {
+        if !well_known.as_str().starts_with("io.smearor.") {
+            return None;
+        }
+        let interfaces = self.probe_settling(well_known).await;
+        if interfaces.is_empty() {
+            return None;
+        }
+        let (command, reply) = ControlCommand::adopt_external(pid, well_known.as_str());
+        if let Err(error) = self.handle.send_command(command).await {
+            debug!(%error, bus_name = %well_known, "adoption command dropped - runtime shutting down");
+            return None;
+        }
+        match reply.await {
+            Ok(Ok((id, external))) => {
+                debug!(%id, bus_name = %well_known, ?interfaces, external, "adopted smearor name owner");
+                Some((id, external, interfaces))
+            }
+            Ok(Err(error)) => {
+                debug!(bus_name = %well_known, %error, "external adoption failed");
+                None
+            }
+            Err(_) => {
+                debug!(bus_name = %well_known, "adoption reply dropped - runtime shutting down");
+                None
+            }
+        }
     }
 
     /// Aborts every `PropertiesChanged` listener of `id`.
@@ -165,17 +241,20 @@ impl Discovery {
     /// resolve would lose the process for the name's whole lifetime
     /// (no second `NameOwnerChanged` follows). Only `io.smearor.*`
     /// owners earn the settle budget; foreign name owners resolve in
-    /// one pass like before.
-    async fn resolve_settling(&self, dbus: &DBusProxy<'_>, bus_name: &WellKnownName<'_>) -> Option<ProcessId> {
+    /// one pass and surface as [`Owner::Foreign`] for adoption.
+    async fn resolve_settling(&self, dbus: &DBusProxy<'_>, bus_name: &WellKnownName<'_>) -> Option<Owner> {
         const ATTEMPTS: u32 = 5;
+        let earns_settle = bus_name.as_str().starts_with("io.smearor.");
         for attempt in 1..=ATTEMPTS {
-            if let Ok(pid) = dbus.get_connection_unix_process_id(BusName::WellKnown(bus_name.clone())).await
-                && let Some(id) = resolve_process_id(&self.handle.snapshot().state, pid)
-            {
-                return Some(id);
-            }
-            if attempt == ATTEMPTS || !bus_name.as_str().starts_with("io.smearor.") {
-                return None;
+            let exhausted = attempt == ATTEMPTS || !earns_settle;
+            match dbus.get_connection_unix_process_id(BusName::WellKnown(bus_name.clone())).await {
+                Ok(pid) => match resolve_process_id(&self.handle.snapshot().state, pid) {
+                    Some((id, external)) => return Some(Owner::Known(id, external)),
+                    None if exhausted => return Some(Owner::Foreign(pid)),
+                    None => {}
+                },
+                Err(_) if exhausted => return None,
+                Err(_) => {}
             }
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
@@ -231,10 +310,11 @@ impl Discovery {
     }
 }
 
-/// The `ProcessId` whose current incarnation owns `pid` - `None` for
-/// foreign processes and during restarts while no child is alive.
-fn resolve_process_id(infos: &[ProcessInfo], pid: u32) -> Option<ProcessId> {
-    infos.iter().find(|info| info.pid == pid).map(|info| info.id)
+/// The `ProcessId` whose current incarnation owns `pid`, paired with
+/// its `external` flag - `None` for foreign processes and during
+/// restarts while no child is alive.
+fn resolve_process_id(infos: &[ProcessInfo], pid: u32) -> Option<(ProcessId, bool)> {
+    infos.iter().find(|info| info.pid == pid).map(|info| (info.id, info.external))
 }
 
 #[cfg(test)]
@@ -269,13 +349,15 @@ mod tests {
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
+            external: false,
+            bus_name: None,
         }
     }
 
     #[test]
     fn test_resolve_process_id() {
         let infos = vec![info(1, 1000), info(2, 2000)];
-        assert_eq!(resolve_process_id(&infos, 2000), Some(ProcessId::new(2)));
+        assert_eq!(resolve_process_id(&infos, 2000), Some((ProcessId::new(2), false)));
         assert_eq!(resolve_process_id(&infos, 3000), None);
     }
 

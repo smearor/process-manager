@@ -16,6 +16,7 @@ pub mod schema {
     cynic::use_schema!("../graphql/schema.graphql");
 }
 
+cynic::impl_scalar!(crate::BusName, schema::BusName);
 cynic::impl_scalar!(crate::ExitCode, schema::ExitCode);
 cynic::impl_scalar!(crate::ExitSignal, schema::ExitSignal);
 cynic::impl_scalar!(crate::Label, schema::Label);

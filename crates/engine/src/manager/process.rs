@@ -5,11 +5,14 @@ use crate::manager::all_deps_running;
 use crate::manager::build_dependency_snapshot;
 use crate::manager::detect_cycle;
 use crate::manager::resolve_dependencies;
+use crate::process::ExternalProcess;
+use crate::process::ProcIdentity;
 use crate::process::Process;
 use crate::process::RestartState;
 use crate::reaper::ReaperHandle;
 use crate::reaper::reaper_loop;
 use dashmap::DashMap;
+use process_manager_model::BusName;
 use process_manager_model::Label;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessConfigError;
@@ -56,6 +59,9 @@ use tracing::warn;
 #[must_use]
 pub struct ProcessManager {
     processes: Arc<DashMap<ProcessId, Process>>,
+    /// Discovered external processes - smearor apps not spawned by the
+    /// manager, adopted while they own their well-known bus name.
+    externals: Arc<DashMap<ProcessId, ExternalProcess>>,
     next_id: AtomicU64,
     next_spawn_sequence: AtomicU64,
     /// Optional reaper thread handle.
@@ -79,6 +85,7 @@ impl ProcessManager {
     pub fn new() -> Self {
         Self {
             processes: Arc::new(DashMap::new()),
+            externals: Arc::new(DashMap::new()),
             next_id: AtomicU64::new(1),
             next_spawn_sequence: AtomicU64::new(1),
             reaper: None,
@@ -106,10 +113,69 @@ impl ProcessManager {
 
         Ok(Self {
             processes,
+            externals: Arc::new(DashMap::new()),
             next_id: AtomicU64::new(1),
             next_spawn_sequence: AtomicU64::new(1),
             reaper: Some(ReaperHandle::new(stop_flag, thread_handle, exit_sender_clone)),
         })
+    }
+
+    /// Adopts a discovered external process - a smearor app not spawned
+    /// by the manager that owns `bus_name` on the session bus.
+    ///
+    /// Idempotent on `(bus_name, pid)`: re-adopting the same owner
+    /// returns its existing `ProcessId`; a new owner of a known name
+    /// replaces the stale entry. A `pid` already tracked as a managed
+    /// child resolves to that child's `ProcessId` instead of
+    /// adopting - the discovery's settle budget can expire mid-respawn
+    /// while the snapshot still lacks the new incarnation. Fails with
+    /// [`ProcessManagerError::ExternalGone`] when `/proc/<pid>` is
+    /// already unreadable. Returns the `ProcessId` paired with the
+    /// `external` flag so the discovery can tell a genuine adoption
+    /// from a resolve onto a managed child.
+    pub fn adopt_external(&self, pid: u32, bus_name: BusName) -> Result<(ProcessId, bool), ProcessManagerError> {
+        if let Some(entry) = self.processes.iter().find(|entry| entry.pid == pid) {
+            return Ok((*entry.key(), false));
+        }
+        // The owner already has an entry - record the additional
+        // name on it (one process can hold several `io.smearor.*`
+        // names).
+        if let Some(mut entry) = self.externals.iter_mut().find(|entry| entry.pid == pid) {
+            entry.bus_names.insert(bus_name.clone());
+            return Ok((*entry.key(), true));
+        }
+        if let Some(entry) = self.externals.iter().find(|entry| entry.bus_names.contains(&bus_name)) {
+            let stale = *entry.key();
+            drop(entry);
+            debug!("External process for {bus_name} changed owner pid - replacing entry");
+            self.externals.remove(&stale);
+        }
+        let identity = ProcIdentity::read(pid).ok_or(ProcessManagerError::ExternalGone(pid))?;
+        let id = ProcessId::new(self.next_id.fetch_add(1, Ordering::Relaxed));
+        self.externals.insert(id, ExternalProcess::new(id, pid, bus_name.clone(), identity));
+        debug!("Adopted external process {id} (pid={pid}) under {bus_name}");
+        Ok((id, true))
+    }
+
+    /// Releases `bus_name` from the adopted external holding it -
+    /// called when the name is released or a managed process takes it
+    /// over. The entry survives while the process owns further names;
+    /// only the last release removes it and returns the snapshot so
+    /// the caller can emit the `Stopped` event.
+    pub fn drop_external(&self, bus_name: &BusName) -> Option<ProcessInfo> {
+        let (id, empty) = {
+            let mut entry = self.externals.iter_mut().find(|entry| entry.bus_names.contains(bus_name))?;
+            entry.bus_names.remove(bus_name);
+            (*entry.key(), entry.bus_names.is_empty())
+        };
+        if !empty {
+            debug!("External process {id} released {bus_name} - further names still held");
+            return None;
+        }
+        let (_, process) = self.externals.remove(&id)?;
+        let info = ProcessInfo::from(&process);
+        debug!("Dropped external process {id} ({bus_name})");
+        Some(info)
     }
 
     /// Spawn a new child process with the given label and configuration.
@@ -369,10 +435,13 @@ impl ProcessManager {
     /// Returns a `ProcessInfo` containing metadata only - no `Child` handle.
     /// Safe to hold across mutating calls since it does not hold a DashMap lock.
     pub fn get_info(&self, id: ProcessId) -> Option<ProcessInfo> {
-        self.processes.get_mut(&id).map(|mut entry| {
-            let _ = entry.state();
-            ProcessInfo::from(entry.value())
-        })
+        self.processes
+            .get_mut(&id)
+            .map(|mut entry| {
+                let _ = entry.state();
+                ProcessInfo::from(entry.value())
+            })
+            .or_else(|| self.externals.get(&id).map(|entry| ProcessInfo::from(entry.value())))
     }
 
     /// Samples `/proc` utilization for every tracked process and
@@ -387,6 +456,10 @@ impl ProcessManager {
                 let metrics = entry.sample_metrics();
                 (ProcessInfo::from(entry.value()), metrics)
             })
+            .chain(self.externals.iter_mut().map(|mut entry| {
+                let metrics = entry.sample_metrics();
+                (ProcessInfo::from(entry.value()), metrics)
+            }))
             .collect()
     }
 
@@ -397,56 +470,84 @@ impl ProcessManager {
 
     /// Whether the process with the given ID is still running.
     ///
-    /// Uses non-blocking `try_wait()` on the `Child` handle.
+    /// Uses non-blocking `try_wait()` on the `Child` handle. Adopted
+    /// externals count as running while their bus name is held.
     pub fn is_running(&self, id: ProcessId) -> Option<bool> {
-        self.processes.get_mut(&id).map(|mut entry| entry.is_running())
+        self.processes
+            .get_mut(&id)
+            .map(|mut entry| entry.is_running())
+            .or_else(|| self.externals.get(&id).map(|_| true))
     }
 
     /// The current lifecycle state of the process with the given ID.
     ///
     /// Performs a non-blocking `try_wait()` to detect whether the process
     /// has exited since the last check. Returns `None` if the process is not
-    /// found.
+    /// found. Adopted externals report `Running` while held.
     pub fn state(&self, id: ProcessId) -> Option<ProcessState> {
-        self.processes.get_mut(&id).map(|mut entry| entry.state())
+        self.processes
+            .get_mut(&id)
+            .map(|mut entry| entry.state())
+            .or_else(|| self.externals.get(&id).map(|_| ProcessState::Running))
     }
 
     /// The OS PID of the process with the given ID.
     pub fn get_pid(&self, id: ProcessId) -> Option<u32> {
-        self.processes.get(&id).map(|entry| entry.pid)
+        self.processes
+            .get(&id)
+            .map(|entry| entry.pid)
+            .or_else(|| self.externals.get(&id).map(|entry| entry.pid))
     }
 
     /// The program name of the process with the given ID.
     pub fn get_program_name(&self, id: ProcessId) -> Option<String> {
-        self.processes.get(&id).map(|entry| entry.program_name.clone())
+        self.processes
+            .get(&id)
+            .map(|entry| entry.program_name.clone())
+            .or_else(|| self.externals.get(&id).map(|entry| entry.program_name.clone()))
     }
 
     /// The label of the process with the given ID.
     pub fn get_label(&self, id: ProcessId) -> Option<Label> {
-        self.processes.get(&id).map(|entry| entry.label.clone())
+        self.processes
+            .get(&id)
+            .map(|entry| entry.label.clone())
+            .or_else(|| self.externals.get(&id).map(|entry| entry.label.clone()))
     }
 
     /// Whether the process with the given ID is terminated when the manager is dropped.
     pub fn get_terminate_on_exit(&self, id: ProcessId) -> Option<bool> {
-        self.processes.get(&id).map(|entry| entry.terminate_on_exit)
+        self.processes
+            .get(&id)
+            .map(|entry| entry.terminate_on_exit)
+            .or_else(|| self.externals.get(&id).map(|_| false))
     }
 
     /// The configuration the process with the given ID was started with.
     pub fn get_config(&self, id: ProcessId) -> Option<Arc<ProcessConfig>> {
-        self.processes.get(&id).map(|entry| Arc::clone(&entry.config))
+        self.processes
+            .get(&id)
+            .map(|entry| Arc::clone(&entry.config))
+            .or_else(|| self.externals.get(&id).map(|entry| Arc::clone(&entry.config)))
     }
 
     /// Get all processes with a given label.
     ///
-    /// Returns a list of `(ProcessId, ProcessInfo)` snapshots. The processes
+    /// Returns a list of `ProcessInfo` snapshots. The processes
     /// remain in the manager. Snapshots contain metadata only - no `Child`
     /// handle. Use `stop()` / `stop_label()` for process control.
-    pub fn get_by_label<L: Into<Label>>(&self, label: L) -> Vec<(ProcessId, ProcessInfo)> {
+    pub fn get_by_label<L: Into<Label>>(&self, label: L) -> Vec<ProcessInfo> {
         let label = label.into();
         self.processes
             .iter()
             .filter(|entry| entry.value().label == label)
-            .map(|entry| (*entry.key(), ProcessInfo::from(entry.value())))
+            .map(|entry| ProcessInfo::from(entry.value()))
+            .chain(
+                self.externals
+                    .iter()
+                    .filter(|entry| entry.value().label == label)
+                    .map(|entry| ProcessInfo::from(entry.value())),
+            )
             .collect::<Vec<_>>()
     }
 
@@ -457,6 +558,12 @@ impl ProcessManager {
             .iter()
             .filter(|entry| entry.value().label == label)
             .map(|entry| entry.value().pid)
+            .chain(
+                self.externals
+                    .iter()
+                    .filter(|entry| entry.value().label == label)
+                    .map(|entry| entry.value().pid),
+            )
             .collect()
     }
 
@@ -465,6 +572,14 @@ impl ProcessManager {
     /// The process remains in the manager - this does not stop or remove it.
     /// Use [`stop`](Self::stop) for termination with grace period and escalation.
     pub fn send_signal(&self, id: ProcessId, signal: process_manager_model::Signal) -> Result<(), ProcessManagerError> {
+        if let Some(process) = self.externals.get(&id) {
+            let pid = process.pid;
+            drop(process);
+            let nix_signal = signal.to_nix_signal();
+            nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid as i32), nix_signal).map_err(|e| ProcessManagerError::SignalFailed(pid, e.to_string()))?;
+            debug!("Sent signal {:?} to external process {} (pid={})", signal, id, pid);
+            return Ok(());
+        }
         let process = self.processes.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
         if process.state == ProcessState::Restarting {
             return Err(ProcessManagerError::ProcessInRestartingState(id));
@@ -755,6 +870,15 @@ impl ProcessManager {
     /// waits the grace period, then escalates to `SIGKILL` if still alive.
     /// Removes the process from the manager.
     pub fn stop(&self, id: ProcessId) -> Result<(), ProcessManagerError> {
+        // Externals have no child handle to wait on - signal them and
+        // let the bus-name release drop the entry (which emits the
+        // `Stopped` event through `drop_external`).
+        if let Some(external) = self.externals.get(&id) {
+            let (pid, kill_signal) = (external.pid, external.config.kill_signal);
+            drop(external);
+            return nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid as i32), kill_signal.to_nix_signal())
+                .map_err(|e| ProcessManagerError::SignalFailed(pid, e.to_string()));
+        }
         // Check if process is in Restarting state - just remove, no signal, no event
         {
             let process = self.processes.get(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -1051,6 +1175,10 @@ impl ProcessManager {
     /// escalation), then spawns a new process in-place with the same
     /// `ProcessId`. Returns the same `ProcessId`.
     pub fn restart(&self, id: ProcessId) -> Result<ProcessId, ProcessManagerError> {
+        // Externals have no spawn config - there is nothing to restart.
+        if self.externals.contains_key(&id) {
+            return Err(ProcessManagerError::ExternalNotRestartable(id));
+        }
         // Get config and label, and handle Restarting state
         let (config, label, is_restarting) = {
             let process = self.processes.get(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -1243,12 +1371,21 @@ impl ProcessManager {
 
     /// List all managed process IDs.
     pub fn ids(&self) -> Vec<ProcessId> {
-        self.processes.iter().map(|entry| *entry.key()).collect()
+        self.processes
+            .iter()
+            .map(|entry| *entry.key())
+            .chain(self.externals.iter().map(|entry| *entry.key()))
+            .collect()
     }
 
     /// List all labels that have at least one process.
     pub fn labels(&self) -> Vec<Label> {
-        let mut labels: Vec<Label> = self.processes.iter().map(|entry| entry.value().label.clone()).collect();
+        let mut labels: Vec<Label> = self
+            .processes
+            .iter()
+            .map(|entry| entry.value().label.clone())
+            .chain(self.externals.iter().map(|entry| entry.value().label.clone()))
+            .collect();
         labels.sort();
         labels.dedup();
         labels

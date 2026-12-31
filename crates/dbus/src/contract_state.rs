@@ -296,6 +296,8 @@ mod tests {
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
+            external: false,
+            bus_name: None,
         };
 
         let properties = HashMap::from([

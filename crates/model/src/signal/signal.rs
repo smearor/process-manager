@@ -42,6 +42,42 @@ pub enum Signal {
 }
 
 impl Signal {
+    /// The signal's canonical name (`"SIGTERM"`, `"SIGUSR_1"`) -
+    /// identical to the serde wire name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Signal::Sighup => "SIGHUP",
+            Signal::Sigint => "SIGINT",
+            Signal::Sigquit => "SIGQUIT",
+            Signal::Sigterm => "SIGTERM",
+            Signal::Sigkill => "SIGKILL",
+            Signal::Sigusr1 => "SIGUSR_1",
+            Signal::Sigusr2 => "SIGUSR_2",
+            Signal::Sigwinch => "SIGWINCH",
+            Signal::Sigstop => "SIGSTOP",
+            Signal::Sigcont => "SIGCONT",
+            Signal::Sigalrm => "SIGALRM",
+        }
+    }
+
+    /// The compact label without the `SIG` prefix (`"TERM"`,
+    /// `"USR1"`) - for space-constrained UI such as toggle rows.
+    pub fn short_name(self) -> &'static str {
+        match self {
+            Signal::Sighup => "HUP",
+            Signal::Sigint => "INT",
+            Signal::Sigquit => "QUIT",
+            Signal::Sigterm => "TERM",
+            Signal::Sigkill => "KILL",
+            Signal::Sigusr1 => "USR1",
+            Signal::Sigusr2 => "USR2",
+            Signal::Sigwinch => "WINCH",
+            Signal::Sigstop => "STOP",
+            Signal::Sigcont => "CONT",
+            Signal::Sigalrm => "ALRM",
+        }
+    }
+
     /// Convert `Signal` to `nix::sys::signal::Signal`.
     pub fn to_nix_signal(self) -> NixSignal {
         match self {
@@ -135,6 +171,21 @@ mod tests {
     fn test_signal_from_kill_signal_sigkill() {
         let signal: Signal = KillSignal::Sigkill.into();
         assert_eq!(signal, Signal::Sigkill);
+    }
+
+    #[test]
+    fn test_signal_name_matches_serde_wire_name() {
+        assert_eq!(Signal::Sigterm.name(), "SIGTERM");
+        // `name()` mirrors the serde rename - with the underscore.
+        assert_eq!(Signal::Sigusr1.name(), "SIGUSR_1");
+        assert_eq!(Signal::Sigusr2.name(), "SIGUSR_2");
+    }
+
+    #[test]
+    fn test_signal_short_name_strips_sig_prefix() {
+        assert_eq!(Signal::Sigterm.short_name(), "TERM");
+        assert_eq!(Signal::Sigkill.short_name(), "KILL");
+        assert_eq!(Signal::Sigusr1.short_name(), "USR1");
     }
 
     #[test]

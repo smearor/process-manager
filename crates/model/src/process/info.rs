@@ -1,5 +1,6 @@
 use crate::config::Label;
 use crate::config::ProcessConfig;
+use crate::process::BusName;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
 use crate::process::SmearorInterface;
@@ -134,6 +135,19 @@ pub struct ProcessInfo {
     /// knowledge). `default` keeps older daemons' responses decodable.
     #[serde(default)]
     pub capabilities: Vec<SmearorInterface>,
+
+    /// `true` for a process adopted via D-Bus service discovery instead
+    /// of spawned by the manager - its `config` is synthesized from
+    /// `/proc/<pid>` (`cmdline`, `cwd`, `environ`), it cannot be
+    /// (re)started and it leaves the list when its bus name is
+    /// released. `default` keeps older daemons' responses decodable.
+    #[serde(default)]
+    pub external: bool,
+
+    /// The well-known bus name the process was discovered under -
+    /// `None` for managed processes.
+    #[serde(default)]
+    pub bus_name: Option<BusName>,
 }
 
 /// `config` is skipped by the `SimpleObject` derive (`Arc` and the

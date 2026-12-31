@@ -37,6 +37,11 @@ pub struct ProcessRow {
     /// Proportional set size in bytes - `None` until a metrics
     /// sample lands.
     pub pss_bytes: Option<u64>,
+    /// `true` for a D-Bus-adopted process the manager did not spawn -
+    /// marks the label and gates the restart action.
+    pub external: bool,
+    /// The well-known bus name an external was discovered under.
+    pub bus_name: Option<String>,
 }
 
 impl From<&ProcessInfo> for ProcessRow {
@@ -55,6 +60,8 @@ impl From<&ProcessInfo> for ProcessRow {
             restarts: info.restart_count,
             cpu_percent: None,
             pss_bytes: None,
+            external: info.external,
+            bus_name: info.bus_name.as_ref().map(|name| name.as_str().to_string()),
         }
     }
 }
