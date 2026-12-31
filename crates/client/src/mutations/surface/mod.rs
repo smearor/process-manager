@@ -31,6 +31,12 @@ contract_setters! {
         enabled: bool,
     }
 
+    /// `Hidden` - unmap the surface while the process keeps running.
+    mod set_hidden {
+        #[arguments(enabled: $enabled)]
+        enabled: bool,
+    }
+
     /// `Animations` (Surface1) - animate opacity transitions.
     mod set_surface_animations {
         #[arguments(enabled: $enabled)]

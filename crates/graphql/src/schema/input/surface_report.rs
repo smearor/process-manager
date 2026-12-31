@@ -18,6 +18,8 @@ pub struct SurfaceReportInput {
     pub background_color: Option<String>,
     /// `ClickThrough` - pass input through the surface.
     pub click_through: Option<bool>,
+    /// `Hidden` - the surface stays unmapped while the process runs.
+    pub hidden: Option<bool>,
     /// `ClickThroughRegion` (read) - the surface-coordinate
     /// rectangles still taking input while `ClickThrough` is on, in
     /// the contract wire form `"x,y,w,h;x,y,w,h"`.
@@ -51,6 +53,9 @@ impl SurfaceReportInput {
         }
         if let Some(enabled) = self.click_through {
             properties.push(SurfaceProperty::ClickThrough(enabled));
+        }
+        if let Some(hidden) = self.hidden {
+            properties.push(SurfaceProperty::Hidden(hidden));
         }
         if let Some(region) = self.click_through_region
             && let Ok(property) = SurfaceProperty::from_wire(&property::CLICK_THROUGH_REGION, &region)

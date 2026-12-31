@@ -256,6 +256,7 @@ async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: Sur
     let selector = ProcessSelector::id(id);
     let set = match property {
         SurfaceProperty::ClickThrough(value) => client.set_click_through(&selector, value).await?,
+        SurfaceProperty::Hidden(value) => client.set_hidden(&selector, value).await?,
         SurfaceProperty::Animations(value) => client.set_surface_animations(&selector, value).await?,
         SurfaceProperty::AnimationSpeedMs(speed_ms) => {
             client

@@ -19,6 +19,7 @@ pub async fn run(client: &ProcessManagerClient, args: &SurfaceArgs, json: bool) 
         SurfaceCommand::SetBackground(set) => emit(json, client.set_background(&selector(&set.selector)?, set.color.clone(), set.opacity).await?),
         SurfaceCommand::SetChildBackground(set) => emit(json, client.set_child_background(&selector(&set.selector)?, set.color.clone(), set.opacity).await?),
         SurfaceCommand::SetClickThrough(set) => emit(json, client.set_click_through(&selector(&set.selector)?, set.enabled).await?),
+        SurfaceCommand::SetHidden(set) => emit(json, client.set_hidden(&selector(&set.selector)?, set.enabled).await?),
         SurfaceCommand::SetAnimations(set) => emit(json, client.set_surface_animations(&selector(&set.selector)?, set.enabled).await?),
         SurfaceCommand::SetAnimationSpeedMs(set) => emit(json, client.set_surface_animation_speed_ms(&selector(&set.selector)?, set.ms).await?),
         SurfaceCommand::SetAnimationEasing(set) => emit(json, client.set_surface_animation_easing(&selector(&set.selector)?, set.easing).await?),

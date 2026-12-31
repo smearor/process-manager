@@ -41,6 +41,14 @@ pub trait ProcessManagerSurface {
     /// the affected `ProcessId`s.
     async fn set_click_through_label(&self, label: Label, click_through: bool) -> fdo::Result<Vec<ProcessId>>;
 
+    /// Sets the `Hidden` of process `id` - the surface unmaps while
+    /// the process keeps running.
+    async fn set_hidden(&self, id: ProcessId, hidden: bool) -> fdo::Result<()>;
+
+    /// Sets the `Hidden` of every process under `label`; returns the
+    /// affected `ProcessId`s.
+    async fn set_hidden_label(&self, label: Label, hidden: bool) -> fdo::Result<Vec<ProcessId>>;
+
     /// Sets the `Animations` of process `id` - animate background
     /// transitions.
     async fn set_animations(&self, id: ProcessId, animations: bool) -> fdo::Result<()>;

@@ -82,6 +82,21 @@ impl SurfaceService {
         dispatch(self.handle(), command, reply).await
     }
 
+    /// Sets the `Hidden` of process `id` - the surface unmaps while
+    /// the process keeps running. Same signal/forwarding semantics
+    /// as `SetBackground`.
+    async fn set_hidden(&self, id: ProcessId, hidden: bool) -> fdo::Result<()> {
+        let (command, reply) = ControlCommand::set_surface_property(id, SurfaceProperty::Hidden(hidden));
+        dispatch(self.handle(), command, reply).await
+    }
+
+    /// Sets the `Hidden` of every process under `label` - returns
+    /// the affected `ProcessId`s.
+    async fn set_hidden_label(&self, label: Label, hidden: bool) -> fdo::Result<Vec<ProcessId>> {
+        let (command, reply) = ControlCommand::set_surface_property_label(label, SurfaceProperty::Hidden(hidden));
+        dispatch(self.handle(), command, reply).await
+    }
+
     /// Sets the `Animations` of process `id` - animate background
     /// transitions. Same signal/forwarding semantics as `SetBackground`.
     async fn set_animations(&self, id: ProcessId, animations: bool) -> fdo::Result<()> {

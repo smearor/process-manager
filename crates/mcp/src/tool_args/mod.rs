@@ -45,6 +45,7 @@ pub use surface_args::ReportSurfaceArgs;
 pub use surface_args::SetBackgroundArgs;
 pub use surface_args::SetChildBackgroundArgs;
 pub use surface_args::SetClickThroughArgs;
+pub use surface_args::SetHiddenArgs;
 pub use surface_args::SetSurfaceAnimationEasingArgs;
 pub use surface_args::SetSurfaceAnimationSpeedMsArgs;
 pub use surface_args::SetSurfaceAnimationsArgs;

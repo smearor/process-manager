@@ -30,6 +30,9 @@ pub struct SurfaceReportInput {
     /// `ClickThrough` - pass input through the surface.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub click_through: Option<bool>,
+    /// `Hidden` - the surface stays unmapped while the process runs.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<bool>,
     /// `ClickThroughRegion` (read) - the surface-coordinate
     /// rectangles still taking input while `ClickThrough` is on, in
     /// the contract wire form `"x,y,w,h;x,y,w,h"`.
@@ -65,6 +68,7 @@ impl FromIterator<SurfaceProperty> for SurfaceReportInput {
                 SurfaceProperty::BackgroundOpacity(opacity) => input.background_opacity = Some(opacity.as_f64()),
                 SurfaceProperty::BackgroundColor(color) => input.background_color = Some(color.as_ref().map(|color| color.to_string()).unwrap_or_default()),
                 SurfaceProperty::ClickThrough(enabled) => input.click_through = Some(enabled),
+                SurfaceProperty::Hidden(hidden) => input.hidden = Some(hidden),
                 SurfaceProperty::ClickThroughRegion(region) => input.click_through_region = Some(region.to_string()),
                 SurfaceProperty::ChildBackgroundOpacity(opacity) => input.child_background_opacity = Some(opacity.as_f64()),
                 SurfaceProperty::ChildBackgroundColor(color) => {

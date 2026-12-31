@@ -27,6 +27,8 @@ pub enum SurfaceCommand {
     SetChildBackground(BackgroundArgs),
     /// Pass pointer events through the surface.
     SetClickThrough(BoolArgs),
+    /// Unmap the surface while the process keeps running.
+    SetHidden(BoolArgs),
     /// Animate surface transitions.
     SetAnimations(BoolArgs),
     /// Surface transition duration in milliseconds.

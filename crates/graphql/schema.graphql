@@ -1182,6 +1182,10 @@ type ProcessMutation {
 	"""
 	setClickThrough(enabled: Boolean!): Boolean!
 	"""
+	`Hidden` - unmap the surface while the process keeps running.
+	"""
+	setHidden(enabled: Boolean!): Boolean!
+	"""
 	`Animations` (Surface1) - animate opacity transitions
 	(`surface` prefix: the name collides with Rotation1's
 	`Animations` on the flat field set).
@@ -1702,6 +1706,10 @@ input SurfaceReportInput {
 	`ClickThrough` - pass input through the surface.
 	"""
 	clickThrough: Boolean
+	"""
+	`Hidden` - the surface stays unmapped while the process runs.
+	"""
+	hidden: Boolean
 	"""
 	`ClickThroughRegion` (read) - the surface-coordinate
 	rectangles still taking input while `ClickThrough` is on, in

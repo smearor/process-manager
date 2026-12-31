@@ -30,6 +30,7 @@ use crate::tool_args::SetExclusiveZoneArgs;
 use crate::tool_args::SetFillArgs;
 use crate::tool_args::SetFillStrategyArgs;
 use crate::tool_args::SetGestureRotationArgs;
+use crate::tool_args::SetHiddenArgs;
 use crate::tool_args::SetInputRegionArgs;
 use crate::tool_args::SetKeyboardInteractivityArgs;
 use crate::tool_args::SetLayerArgs;
@@ -507,6 +508,21 @@ impl ProcessManagerMcp {
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
             "click-through",
+        )
+        .await
+    }
+
+    /// `io.smearor.Surface1::SetHidden` - unmap the surface while the
+    /// process keeps running.
+    #[tool(description = "Unmap the surface of the selected process(es) while the process keeps running - io.smearor.Surface1.")]
+    async fn set_hidden(&self, Parameters(args): Parameters<SetHiddenArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![SurfaceProperty::Hidden(args.enabled)],
+            ControlCommand::set_surface_property,
+            ControlCommand::set_surface_property_label,
+            "hidden",
         )
         .await
     }

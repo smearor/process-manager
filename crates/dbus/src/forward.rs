@@ -180,7 +180,7 @@ impl ContractProperty {
                 SurfaceProperty::BackgroundColor(color) | SurfaceProperty::ChildBackgroundColor(color) => {
                     Variant::new(color.as_ref().map(|color| color.to_string()).unwrap_or_default())
                 }
-                SurfaceProperty::ClickThrough(flag) | SurfaceProperty::Animations(flag) => Variant::new(*flag),
+                SurfaceProperty::ClickThrough(flag) | SurfaceProperty::Animations(flag) | SurfaceProperty::Hidden(flag) => Variant::new(*flag),
                 SurfaceProperty::ClickThroughRegion(region) => Variant::new(
                     region
                         .rects()

@@ -78,6 +78,7 @@ row-background-opacity = Hintergrund-Deckkraft
 row-child-background-color = Kind-Hintergrundfarbe
 row-child-background-opacity = Kind-Hintergrund-Deckkraft
 row-click-through = Klickdurchlass
+row-hidden = Versteckt
 row-surface-animations = Animationen
 row-surface-animation-speed = Animationsdauer (ms)
 row-animation-easing = Animations-Easing

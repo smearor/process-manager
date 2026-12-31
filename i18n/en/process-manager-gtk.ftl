@@ -78,6 +78,7 @@ row-background-opacity = Background Opacity
 row-child-background-color = Child Background Color
 row-child-background-opacity = Child Background Opacity
 row-click-through = Click Through
+row-hidden = Hidden
 row-surface-animations = Animations
 row-surface-animation-speed = Animation Speed (ms)
 row-animation-easing = Animation Easing

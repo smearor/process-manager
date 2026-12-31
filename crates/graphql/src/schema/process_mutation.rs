@@ -244,6 +244,12 @@ impl ProcessMutation {
         self.set(ctx, command, reply).await
     }
 
+    /// `Hidden` - unmap the surface while the process keeps running.
+    async fn set_hidden(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::Hidden(enabled));
+        self.set(ctx, command, reply).await
+    }
+
     /// `Animations` (Surface1) - animate opacity transitions
     /// (`surface` prefix: the name collides with Rotation1's
     /// `Animations` on the flat field set).

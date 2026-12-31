@@ -98,6 +98,12 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     populate_toggle(populators, &click_through, |info| {
         info.config.surface.as_ref().and_then(|config| config.click_through).unwrap_or(false) as u32
     });
+    let hidden = ToggleRow::boolean(&fl!(loader, "row-hidden"), send.clone(), |id, value| {
+        UiCommand::SetSurface(id, SurfaceProperty::Hidden(value))
+    });
+    populate_toggle(populators, &hidden, |info| {
+        info.config.surface.as_ref().and_then(|config| config.hidden).unwrap_or(false) as u32
+    });
     let surface_animations = ToggleRow::boolean(&fl!(loader, "row-surface-animations"), send.clone(), |id, value| {
         UiCommand::SetSurface(id, SurfaceProperty::Animations(value))
     });
@@ -157,6 +163,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         child_background_color.row().upcast_ref(),
         child_background_opacity.row().upcast_ref(),
         click_through.row().upcast_ref(),
+        hidden.row().upcast_ref(),
         surface_animations.row().upcast_ref(),
         surface_speed.row().upcast_ref(),
         surface_easing.row().upcast_ref(),
@@ -169,6 +176,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         (child_background_color.row().upcast_ref(), surface_property::CHILD_BACKGROUND_COLOR.as_str()),
         (child_background_opacity.row().upcast_ref(), surface_property::CHILD_BACKGROUND_OPACITY.as_str()),
         (click_through.row().upcast_ref(), surface_property::CLICK_THROUGH.as_str()),
+        (hidden.row().upcast_ref(), surface_property::HIDDEN.as_str()),
         (surface_animations.row().upcast_ref(), surface_property::ANIMATIONS.as_str()),
         (surface_speed.row().upcast_ref(), surface_property::ANIMATION_SPEED_MS.as_str()),
         (surface_easing.row().upcast_ref(), surface_property::ANIMATION_EASING.as_str()),
