@@ -102,14 +102,22 @@ impl Discovery {
             self.unwatch_bus_name(well_known.as_str());
             return;
         };
-        self.unwatch(id);
         let interfaces = self.probe_settling(&well_known).await;
         if interfaces.is_empty() {
             debug!(%id, bus_name = %well_known, "no smearor services found");
-            self.map.remove(id);
+            // Only the recorded endpoint may clear the entry: a pid
+            // can own further `io.smearor.*` names serving no
+            // contracts (memod's `io.smearor.memo.Board` beside
+            // `io.smearor.memo`), and their rescan must not wipe a
+            // sibling name's discovered state.
+            if self.map.clears_entry(id, &well_known) {
+                self.unwatch(id);
+                self.map.remove(id);
+            }
             return;
         }
         debug!(%id, bus_name = %well_known, ?interfaces, "discovered smearor services");
+        self.unwatch(id);
         self.map.insert(
             id,
             ChildServices {
