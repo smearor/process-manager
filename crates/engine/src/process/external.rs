@@ -64,6 +64,20 @@ pub struct ExternalProcess {
     /// CPU sampling state for [`ExternalProcess::sample_metrics`] -
     /// the previous `/proc` reading the next sample deltas against.
     pub cpu_sample: Option<(u64, Instant)>,
+
+    /// The mirrored `Rotation1` live report (`SupportedProperties`) -
+    /// fed by `apply_rotation_report` from the child's
+    /// `PropertiesChanged` stream, same as managed processes.
+    pub rotation_report: RotationReport,
+
+    /// The mirrored `Style1` live report (`KnownColorNames`).
+    pub style_report: StyleReport,
+
+    /// The mirrored `Surface1` live report (`ClickThroughRegion`).
+    pub surface_report: SurfaceReport,
+
+    /// The mirrored `Presentation1` live report.
+    pub presentation_report: PresentationReport,
 }
 
 impl ExternalProcess {
@@ -94,6 +108,10 @@ impl ExternalProcess {
             bus_names: BTreeSet::from([bus_name]),
             spawned_at: identity.spawned_at_ms.map(SpawnedAt::new),
             cpu_sample: None,
+            rotation_report: RotationReport::default(),
+            style_report: StyleReport::default(),
+            surface_report: SurfaceReport::default(),
+            presentation_report: PresentationReport::default(),
         }
     }
 
@@ -123,10 +141,10 @@ impl From<&ExternalProcess> for ProcessInfo {
             spawned_at: process.spawned_at,
             restart_count: 0,
             capabilities: Vec::new(),
-            rotation_report: RotationReport::default(),
-            presentation_report: PresentationReport::default(),
-            style_report: StyleReport::default(),
-            surface_report: SurfaceReport::default(),
+            rotation_report: process.rotation_report.clone(),
+            presentation_report: process.presentation_report.clone(),
+            style_report: process.style_report.clone(),
+            surface_report: process.surface_report.clone(),
             external: true,
             bus_name: Some(process.bus_name.clone()),
         }

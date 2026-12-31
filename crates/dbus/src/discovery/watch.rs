@@ -97,9 +97,10 @@ impl Discovery {
     }
 
     /// Re-evaluates one bus name: records the smearor contracts its
-    /// owner serves - managed owners additionally get `PropertiesChanged`
-    /// write-back watchers, foreign owners are adopted as external
-    /// processes when the probe finds contracts.
+    /// owner serves and attaches `PropertiesChanged` report watchers -
+    /// foreign owners are adopted as external processes when the
+    /// probe finds contracts; a managed owner additionally drops any
+    /// stale external claim on the name.
     async fn rescan(&mut self, dbus: &DBusProxy<'_>, name: BusName<'_>) {
         let BusName::WellKnown(well_known) = name.clone() else {
             return;
@@ -141,21 +142,11 @@ impl Discovery {
         // Any prior holder's entry goes - the name has exactly one
         // owner, so whichever process records it now is authoritative.
         self.map.remove_bus_name(well_known.as_str());
-        if external {
-            // No write-back watchers for externals: there is no
-            // recorded config the reports could mutate.
-            self.map.insert(
-                id,
-                ChildServices {
-                    bus_name: well_known.to_owned().into(),
-                    interfaces,
-                },
-            );
-            return;
+        if !external {
+            // A managed child owns the name - clear a stale external
+            // claim first (the name may have changed hands).
+            let _ = self.handle.try_send_command(ControlCommand::drop_external(well_known.as_str()));
         }
-        // A managed child owns the name - clear a stale external
-        // claim first (the name may have changed hands).
-        let _ = self.handle.try_send_command(ControlCommand::drop_external(well_known.as_str()));
         self.unwatch(id);
         self.map.insert(
             id,
