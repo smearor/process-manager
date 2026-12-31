@@ -3,6 +3,7 @@ use dashmap::DashMap;
 use process_manager_model::ProcessId;
 use process_manager_model::SmearorInterface;
 use std::sync::Arc;
+use zbus::names::WellKnownName;
 
 /// Shared `ProcessId` → smearor endpoint map.
 ///
@@ -34,6 +35,15 @@ impl ServiceMap {
     /// `NameOwnerChanged` rescan re-adds it if the new owner is managed.
     pub fn remove_bus_name(&self, bus_name: &str) {
         self.entries.retain(|_, services| services.bus_name.as_str() != bus_name);
+    }
+
+    /// `true` when an empty probe of `bus_name` may clear `id`'s
+    /// entry - only the recorded endpoint may: a pid can own further
+    /// `io.smearor.*` names serving no contracts (memod's
+    /// `io.smearor.memo.Board` beside `io.smearor.memo`), and their
+    /// rescan must not wipe a sibling name's discovered state.
+    pub fn clears_entry(&self, id: ProcessId, bus_name: &WellKnownName<'_>) -> bool {
+        self.entries.get(&id).is_some_and(|services| services.bus_name.as_str() == bus_name.as_str())
     }
 
     /// The interfaces `id` currently serves, empty when unmanaged or
@@ -83,5 +93,18 @@ mod tests {
         map.insert(ProcessId::new(7), services("io.smearor.App", Vec::new()));
         map.remove(ProcessId::new(7));
         assert!(map.get(ProcessId::new(7)).is_none());
+    }
+
+    #[test]
+    fn test_clears_entry() {
+        let map = ServiceMap::default();
+        let id = ProcessId::new(1);
+        map.insert(id, services("io.smearor.memo", vec![SmearorInterface::Surface]));
+        // A sibling name's empty probe keeps the discovery.
+        let sibling = WellKnownName::try_from("io.smearor.memo.Board").unwrap();
+        assert!(!map.clears_entry(id, &sibling));
+        // The recorded endpoint's own empty probe clears it.
+        let recorded = WellKnownName::try_from("io.smearor.memo").unwrap();
+        assert!(map.clears_entry(id, &recorded));
     }
 }
