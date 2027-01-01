@@ -2770,6 +2770,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "smearor-commons-contract",
  "smearor-commons-geometry",
  "smearor-commons-layer",
  "smearor-presentation-model",
@@ -3418,7 +3419,7 @@ checksum = "b6aa7f1a21ff270100763253ce249fb77ec7838eb9cf1607f9ce5c900478484e"
 [[package]]
 name = "smearor-commons-animation"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "gtk4",
  "serde",
@@ -3429,7 +3430,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-buffer"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "gtk4",
  "serde",
@@ -3441,7 +3442,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-color"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "cairo-rs",
  "glib",
@@ -3455,9 +3456,10 @@ dependencies = [
 [[package]]
 name = "smearor-commons-contract"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "glib",
+ "serde",
  "thiserror 2.0.31",
  "zbus",
 ]
@@ -3465,7 +3467,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-daemon"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "gio",
  "glib",
@@ -3481,7 +3483,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-dbus"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3494,7 +3496,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-drawing"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "ab_glyph",
  "ahash",
@@ -3512,7 +3514,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-font"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "ab_glyph",
  "serde",
@@ -3522,7 +3524,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-geometry"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "ab_glyph",
  "async-graphql",
@@ -3537,7 +3539,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-i18n"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "fluent-bundle",
  "fluent-langneg",
@@ -3547,7 +3549,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-layer"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "async-graphql",
  "gtk4-layer-shell",
@@ -3561,7 +3563,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-layout"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "serde",
  "smearor-commons-animation",
@@ -3572,7 +3574,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-timing"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "glib",
  "schemars",
@@ -3583,7 +3585,7 @@ dependencies = [
 [[package]]
 name = "smearor-commons-xdg"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
+source = "git+https://github.com/smearor/smearor-commons.git#6926d1d75f9c47cc85984c1cc7f79c3312070ad0"
 dependencies = [
  "serde",
 ]
@@ -3603,7 +3605,7 @@ dependencies = [
 [[package]]
 name = "smearor-presentation-model"
 version = "0.1.0"
-source = "git+https://github.com/smearor/smearor-presentation.git#a2581c5f2e46a57b105ccd8f070f17f677bbedc7"
+source = "git+https://github.com/smearor/smearor-presentation.git#9ff40a73a53feccbe7be9c06e16ba802a26e616b"
 dependencies = [
  "schemars",
  "serde",
@@ -3618,7 +3620,7 @@ dependencies = [
 [[package]]
 name = "smearor-rotation-controls"
 version = "0.3.0"
-source = "git+https://github.com/smearor/smearor-wrot-rotation.git#6dbeb229668aaa635986c6e012f474f209c41c36"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#ab3da2c7bce2c2a4532e43fb815e72c33390b08f"
 dependencies = [
  "glib",
  "gtk4",
@@ -3635,7 +3637,7 @@ dependencies = [
 [[package]]
 name = "smearor-rotation-dbus"
 version = "0.3.0"
-source = "git+https://github.com/smearor/smearor-wrot-rotation.git#6dbeb229668aaa635986c6e012f474f209c41c36"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#ab3da2c7bce2c2a4532e43fb815e72c33390b08f"
 dependencies = [
  "glib",
  "gtk4",
@@ -3651,7 +3653,7 @@ dependencies = [
 [[package]]
 name = "smearor-rotation-model"
 version = "0.3.0"
-source = "git+https://github.com/smearor/smearor-wrot-rotation.git#6dbeb229668aaa635986c6e012f474f209c41c36"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#ab3da2c7bce2c2a4532e43fb815e72c33390b08f"
 dependencies = [
  "async-graphql",
  "glib",
@@ -3668,7 +3670,7 @@ dependencies = [
 [[package]]
 name = "smearor-rotation-popover"
 version = "0.3.0"
-source = "git+https://github.com/smearor/smearor-wrot-rotation.git#6dbeb229668aaa635986c6e012f474f209c41c36"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#ab3da2c7bce2c2a4532e43fb815e72c33390b08f"
 dependencies = [
  "glib",
  "gtk4",
@@ -3678,7 +3680,7 @@ dependencies = [
 [[package]]
 name = "smearor-theme"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-theme.git#f3a1de5299e7ed3eff921f6d59366d6329f59d3c"
+source = "git+https://github.com/smearor/smearor-theme.git#425c88bb7f3f49b20711487a1e0baa4097145a00"
 dependencies = [
  "glib",
  "gtk4",
@@ -3693,7 +3695,7 @@ dependencies = [
 [[package]]
 name = "smearor-theme-dbus"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-theme.git#f3a1de5299e7ed3eff921f6d59366d6329f59d3c"
+source = "git+https://github.com/smearor/smearor-theme.git#425c88bb7f3f49b20711487a1e0baa4097145a00"
 dependencies = [
  "glib",
  "gtk4",
@@ -3709,7 +3711,7 @@ dependencies = [
 [[package]]
 name = "smearor-theme-model"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-theme.git#f3a1de5299e7ed3eff921f6d59366d6329f59d3c"
+source = "git+https://github.com/smearor/smearor-theme.git#425c88bb7f3f49b20711487a1e0baa4097145a00"
 dependencies = [
  "async-graphql",
  "glib",
@@ -3727,7 +3729,7 @@ dependencies = [
 [[package]]
 name = "smearor-translucency"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-translucency.git#462fefa50275742a36d87fb425d0bca0ea4fe7fa"
+source = "git+https://github.com/smearor/smearor-translucency.git#a647984b376e7351ced0ec2d4dda9ffc45f120a0"
 dependencies = [
  "glib",
  "gtk4",
@@ -3741,7 +3743,7 @@ dependencies = [
 [[package]]
 name = "smearor-translucency-dbus"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-translucency.git#462fefa50275742a36d87fb425d0bca0ea4fe7fa"
+source = "git+https://github.com/smearor/smearor-translucency.git#a647984b376e7351ced0ec2d4dda9ffc45f120a0"
 dependencies = [
  "glib",
  "gtk4",
@@ -3757,7 +3759,7 @@ dependencies = [
 [[package]]
 name = "smearor-translucency-model"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-translucency.git#462fefa50275742a36d87fb425d0bca0ea4fe7fa"
+source = "git+https://github.com/smearor/smearor-translucency.git#a647984b376e7351ced0ec2d4dda9ffc45f120a0"
 dependencies = [
  "async-graphql",
  "glib",
@@ -3776,7 +3778,7 @@ dependencies = [
 [[package]]
 name = "smearor-wrot-rotation"
 version = "0.3.0"
-source = "git+https://github.com/smearor/smearor-wrot-rotation.git#6dbeb229668aaa635986c6e012f474f209c41c36"
+source = "git+https://github.com/smearor/smearor-wrot-rotation.git#ab3da2c7bce2c2a4532e43fb815e72c33390b08f"
 dependencies = [
  "glib",
  "gtk4",
