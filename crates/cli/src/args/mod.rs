@@ -2,6 +2,7 @@
 //! each subcommand's args type sits in a matching file.
 
 mod events;
+mod profile;
 mod report;
 mod restart;
 mod rotation;
@@ -19,6 +20,8 @@ use clap::Subcommand;
 use crate::completions::ShellCompletionsAction;
 
 pub use events::EventsArgs;
+pub use profile::ProfileArgs;
+pub use profile::ProfileCommand;
 pub use report::ReportArgs;
 pub use restart::RestartArgs;
 pub use rotation::RotationArgs;
@@ -74,6 +77,8 @@ pub enum Command {
     Style(StyleArgs),
     /// `io.smearor.Surface1` contract operations.
     Surface(SurfaceArgs),
+    /// Contract-profile save/apply/list/delete operations.
+    Profile(ProfileArgs),
     /// Shut the daemon down (stops all managed processes first).
     Shutdown,
     /// Prints or installs shell completions - generated from the clap

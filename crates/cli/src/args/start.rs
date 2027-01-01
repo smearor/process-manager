@@ -4,6 +4,7 @@
 use process_manager_client::model::KillSignal;
 use process_manager_client::model::Label;
 use process_manager_client::model::Namespace;
+use process_manager_client::model::ProfileName;
 use process_manager_client::model::StartProcessArgs;
 use process_manager_client::model::StdioConfig;
 use smearor_commons_geometry::Rotation;
@@ -65,6 +66,11 @@ pub struct StartArgs {
     /// to the spawned argv when `--rotation` is also set.
     #[arg(long)]
     pub rotation_arg: Option<String>,
+    /// Contract profile resolved at spawn - the daemon merges the
+    /// profile stored under the process's label into the contract
+    /// config sections (explicit flags win over profile values).
+    #[arg(long)]
+    pub profile: Option<ProfileName>,
     /// The command plus its arguments (everything after the first
     /// positional goes to the child verbatim - use `--` to separate
     /// flag-looking arguments).
@@ -109,6 +115,7 @@ impl StartArgs {
             surface: None,
             style: None,
             presentation: None,
+            contract_profile: self.profile.clone(),
         }
     }
 }
@@ -136,6 +143,7 @@ mod tests {
             stderr: None,
             rotation: None,
             rotation_arg: None,
+            profile: None,
             command: vec!["/usr/bin/sleep".into(), "60".into()],
         };
         let mapped = args.to_start_args();

@@ -16,12 +16,15 @@ pub mod schema {
     cynic::use_schema!("../graphql/schema.graphql");
 }
 
+cynic::impl_scalar!(crate::ApplicationKey, schema::ApplicationKey);
 cynic::impl_scalar!(crate::BusName, schema::BusName);
+cynic::impl_scalar!(crate::ContractProfile, schema::JSON);
 cynic::impl_scalar!(crate::ExitCode, schema::ExitCode);
 cynic::impl_scalar!(crate::ExitSignal, schema::ExitSignal);
 cynic::impl_scalar!(crate::Label, schema::Label);
 cynic::impl_scalar!(crate::ProcessConfig, schema::JSON);
 cynic::impl_scalar!(crate::ProcessId, schema::ProcessId);
+cynic::impl_scalar!(crate::ProfileName, schema::ProfileName);
 cynic::impl_scalar!(crate::SpawnSequence, schema::SpawnSequence);
 cynic::impl_scalar!(crate::SpawnedAt, schema::SpawnedAt);
 

@@ -2,9 +2,12 @@ use super::Reply;
 use super::ReplyReceiver;
 use process_manager_engine::ProcessConfig;
 use process_manager_engine::StopManyError;
+use process_manager_model::ApplicationKey;
 use process_manager_model::BusName;
+use process_manager_model::ContractProfile;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
+use process_manager_model::ProfileName;
 use process_manager_model::Signal;
 use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
@@ -222,6 +225,58 @@ pub enum ControlCommand {
         /// The released well-known bus name.
         bus_name: BusName,
     },
+    /// Capture the four desired `*Config` sections of process `id` as a
+    /// named contract profile under the process's label - the profile
+    /// file lands in the daemon's profile store.
+    SaveContractProfile {
+        /// The process whose desired contract state is captured.
+        id: ProcessId,
+        /// The profile's name within the process's application directory.
+        name: ProfileName,
+        /// Receives the save result.
+        reply: Reply<()>,
+    },
+    /// Apply the contract profile `<label>/<name>` to every process
+    /// running under `label` - each profile property flows through the
+    /// `set_*_property` path and emits its `*Changed` domain event.
+    /// Profiles address applications, not process instances, so the
+    /// label fan-out is intentional.
+    ApplyContractProfile {
+        /// The label selecting both the profile's application
+        /// directory and the target processes.
+        label: Label,
+        /// The profile's name within the application directory.
+        name: ProfileName,
+        /// Receives the `ProcessId`s the profile applied to.
+        reply: Reply<Vec<ProcessId>>,
+    },
+    /// Delete the contract profile `<application>/<name>` - replies
+    /// `true` when a file was removed.
+    DeleteContractProfile {
+        /// The application directory the profile lives under.
+        application: ApplicationKey,
+        /// The profile's name.
+        name: ProfileName,
+        /// Receives whether a file was removed.
+        reply: Reply<bool>,
+    },
+    /// List the contract profiles stored under `application`.
+    ListContractProfiles {
+        /// The application directory to list.
+        application: ApplicationKey,
+        /// Receives the stored profiles.
+        reply: Reply<Vec<ContractProfile>>,
+    },
+    /// Load the contract profile `<application>/<name>` - `Ok(None)`
+    /// when it does not exist.
+    GetContractProfile {
+        /// The application directory the profile lives under.
+        application: ApplicationKey,
+        /// The profile's name.
+        name: ProfileName,
+        /// Receives the stored profile.
+        reply: Reply<Option<ContractProfile>>,
+    },
     /// Shut the runtime down - the loop exits and the engine drops,
     /// terminating processes marked `terminate_on_exit`.
     Shutdown,
@@ -414,5 +469,47 @@ impl ControlCommand {
     /// release notice carries no reply channel.
     pub fn drop_external(bus_name: impl Into<BusName>) -> Self {
         Self::DropExternal { bus_name: bus_name.into() }
+    }
+
+    /// Creates a [`ControlCommand::SaveContractProfile`] command and
+    /// the receiving half of its reply channel.
+    pub fn save_contract_profile(id: ProcessId, name: ProfileName) -> (Self, ReplyReceiver<()>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::SaveContractProfile { id, name, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::ApplyContractProfile`] command and
+    /// the receiving half of its reply channel.
+    pub fn apply_contract_profile<L: Into<Label>>(label: L, name: ProfileName) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (
+            Self::ApplyContractProfile {
+                label: label.into(),
+                name,
+                reply,
+            },
+            receiver,
+        )
+    }
+
+    /// Creates a [`ControlCommand::DeleteContractProfile`] command and
+    /// the receiving half of its reply channel.
+    pub fn delete_contract_profile(application: ApplicationKey, name: ProfileName) -> (Self, ReplyReceiver<bool>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::DeleteContractProfile { application, name, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::ListContractProfiles`] command and
+    /// the receiving half of its reply channel.
+    pub fn list_contract_profiles(application: ApplicationKey) -> (Self, ReplyReceiver<Vec<ContractProfile>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::ListContractProfiles { application, reply }, receiver)
+    }
+
+    /// Creates a [`ControlCommand::GetContractProfile`] command and the
+    /// receiving half of its reply channel.
+    pub fn get_contract_profile(application: ApplicationKey, name: ProfileName) -> (Self, ReplyReceiver<Option<ContractProfile>>) {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        (Self::GetContractProfile { application, name, reply }, receiver)
     }
 }

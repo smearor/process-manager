@@ -3,6 +3,7 @@ use crate::config::RestartPolicy;
 use crate::config::RestartTrigger;
 use crate::config::StdioConfig;
 use crate::config::SupervisorStrategy;
+use crate::profile::ProfileName;
 use crate::signal::KillSignal;
 use process_manager_socket::Socket;
 use serde::Deserialize;
@@ -146,6 +147,17 @@ pub struct ProcessConfig {
     #[builder(default)]
     #[serde(default)]
     pub presentation: Option<PresentationConfig>,
+
+    /// Contract profile resolved at spawn - the daemon loads the
+    /// profile stored under the process's label and merges it into the
+    /// four `*Config` sections before spawning (priority: explicit
+    /// config field > profile > default). The stored config keeps the
+    /// name as provenance; the resolved values live in the sections
+    /// themselves and carry into restarts like every desired field.
+    /// `None` (the default) resolves nothing.
+    #[builder(default)]
+    #[serde(default)]
+    pub contract_profile: Option<ProfileName>,
 
     /// Supervisor strategy for this process's group.
     ///

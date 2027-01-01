@@ -16,6 +16,12 @@ pub enum ActionDone {
     SignalSent,
     /// A `Set*`/`Report*` contract call landed.
     Updated,
+    /// `saveContractProfile` stored the profile.
+    ProfileSaved,
+    /// `applyContractProfile` dispatched the profile.
+    ProfileApplied,
+    /// `deleteContractProfile` removed the profile.
+    ProfileDeleted,
 }
 
 impl ActionDone {
@@ -27,6 +33,9 @@ impl ActionDone {
             Self::Restarted => "status-restarted",
             Self::SignalSent => "status-signal-sent",
             Self::Updated => "status-updated",
+            Self::ProfileSaved => "status-profile-saved",
+            Self::ProfileApplied => "status-profile-applied",
+            Self::ProfileDeleted => "status-profile-deleted",
         }
     }
 }

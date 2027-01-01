@@ -1,15 +1,22 @@
 use async_graphql::Context;
+use async_graphql::Json;
 use async_graphql::Object;
 use async_graphql::Result;
 use process_manager_dbus::ContractStateSource;
+use process_manager_model::ApplicationKey;
+use process_manager_model::ContractProfile;
 use process_manager_model::DesktopApplication;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
+use process_manager_model::ProfileName;
+use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::InterfaceAuth;
 use std::sync::Arc;
 use std::sync::OnceLock;
+
+use crate::schema::mutation::dispatch;
 
 /// Read access to the managed process state.
 pub struct QueryRoot;
@@ -72,5 +79,21 @@ impl QueryRoot {
     /// machine's applications on a remote endpoint).
     async fn applications(&self) -> Result<Vec<DesktopApplication>> {
         Ok(process_manager_applications::scan())
+    }
+
+    /// Contract profiles stored for `application` (the managed app's
+    /// label) - named snapshots of the four writable `io.smearor.*`
+    /// config sections, decodable as `ContractProfile`.
+    async fn contract_profiles(&self, ctx: &Context<'_>, application: ApplicationKey) -> Result<Vec<Json<ContractProfile>>> {
+        let (command, reply) = ControlCommand::list_contract_profiles(application);
+        let profiles = dispatch(ctx, command, reply).await?;
+        Ok(profiles.into_iter().map(Json).collect())
+    }
+
+    /// The contract profile `<application>/<name>` - `null` when it
+    /// does not exist.
+    async fn contract_profile(&self, ctx: &Context<'_>, application: ApplicationKey, name: ProfileName) -> Result<Option<Json<ContractProfile>>> {
+        let (command, reply) = ControlCommand::get_contract_profile(application, name);
+        dispatch(ctx, command, reply).await.map(|profile| profile.map(Json))
     }
 }

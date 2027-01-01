@@ -2,14 +2,21 @@ use crate::ControlCommand;
 use crate::EngineHandle;
 use crate::EngineSnapshot;
 use crate::snapshot_fingerprint::SnapshotFingerprint;
+use process_manager_engine::ContractProfileStore;
 use process_manager_engine::ProcessManager;
 use process_manager_engine::ProcessManagerError;
+use process_manager_engine::ProfileStoreError;
+use process_manager_model::ApplicationKey;
+use process_manager_model::ContractProfile;
+use process_manager_model::ContractProperty;
 use process_manager_model::DomainEvent;
+use process_manager_model::Label;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessExitEvent;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
+use process_manager_model::ProfileName;
 use process_manager_model::Signal;
 use smearor_commons_daemon::RuntimeHub;
 use smearor_commons_daemon::RuntimeLoop;
@@ -104,6 +111,13 @@ impl EngineRuntime {
     /// registration before the loop starts.
     pub fn manager(&self) -> &ProcessManager {
         &self.manager
+    }
+
+    /// Mutable access to the underlying [`ProcessManager`] - the daemon
+    /// installs its [`process_manager_engine::ContractProfileStore`]
+    /// before the loop starts.
+    pub fn manager_mut(&mut self) -> &mut ProcessManager {
+        &mut self.manager
     }
 }
 
@@ -314,6 +328,51 @@ impl RuntimeLoop for EngineRuntime {
                     self.hub.publish_event(DomainEvent::Stopped(ProcessEventData::from(&info)));
                 }
             }
+            ControlCommand::SaveContractProfile { id, name, reply } => {
+                let result = self
+                    .manager
+                    .get_info(id)
+                    .ok_or(ProcessManagerError::NotFound(id))
+                    .and_then(|info| {
+                        ContractProfile::capture(&info, name)
+                            .map_err(ProfileStoreError::from)
+                            .map_err(ProcessManagerError::from)
+                    })
+                    .and_then(|profile| self.profile_store().and_then(|store| store.save(&profile).map_err(ProcessManagerError::from)));
+                let _ = reply.send(result);
+            }
+            ControlCommand::ApplyContractProfile { label, name, reply } => match self.load_contract_profile(&label, &name) {
+                Ok(profile) => {
+                    let ids: Vec<ProcessId> = self.manager.get_by_label(label).iter().map(|info| info.id).collect();
+                    for id in &ids {
+                        if let Ok(applied) = self.manager.apply_profile(*id, &profile) {
+                            for property in applied {
+                                self.publish_contract_property(*id, &property);
+                            }
+                        }
+                    }
+                    let _ = reply.send(Ok(ids));
+                }
+                Err(error) => {
+                    let _ = reply.send(Err(error));
+                }
+            },
+            ControlCommand::DeleteContractProfile { application, name, reply } => {
+                let result = self
+                    .profile_store()
+                    .and_then(|store| store.delete(&application, &name).map_err(ProcessManagerError::from));
+                let _ = reply.send(result);
+            }
+            ControlCommand::ListContractProfiles { application, reply } => {
+                let result = self.profile_store().map(|store| store.list(&application));
+                let _ = reply.send(result);
+            }
+            ControlCommand::GetContractProfile { application, name, reply } => {
+                let result = self
+                    .profile_store()
+                    .and_then(|store| store.load(&application, &name).map_err(ProcessManagerError::from));
+                let _ = reply.send(result);
+            }
             ControlCommand::Shutdown => {
                 self.shutdown = true;
             }
@@ -347,6 +406,60 @@ impl RuntimeLoop for EngineRuntime {
 }
 
 impl EngineRuntime {
+    /// The daemon's contract-profile store or
+    /// [`ProcessManagerError::ProfileStoreUnavailable`].
+    fn profile_store(&self) -> Result<&ContractProfileStore, ProcessManagerError> {
+        self.manager.profiles().ok_or(ProcessManagerError::ProfileStoreUnavailable)
+    }
+
+    /// Loads `<label>/<name>` from the profile store - the label doubles
+    /// as the application directory key.
+    fn load_contract_profile(&self, label: &Label, name: &ProfileName) -> Result<ContractProfile, ProcessManagerError> {
+        let store = self.profile_store()?;
+        let application = ApplicationKey::new(label.as_str()).map_err(ProfileStoreError::from)?;
+        store.load(&application, name)?.ok_or_else(|| {
+            ProcessManagerError::from(ProfileStoreError::NotFound {
+                application,
+                name: name.clone(),
+            })
+        })
+    }
+
+    /// Publishes the `*Changed` domain event matching `property`'s
+    /// interface - the event half of `apply_profile`'s funnel ride.
+    fn publish_contract_property(&mut self, id: ProcessId, property: &ContractProperty) {
+        let Some(info) = self.manager.get_info(id) else {
+            return;
+        };
+        let data = ProcessEventData::from(&info);
+        match property {
+            ContractProperty::Rotation(property) => {
+                self.hub.publish_event(DomainEvent::RotationChanged {
+                    data,
+                    property: property.clone(),
+                });
+            }
+            ContractProperty::Style(property) => {
+                self.hub.publish_event(DomainEvent::StyleChanged {
+                    data,
+                    property: property.clone(),
+                });
+            }
+            ContractProperty::Surface(property) => {
+                self.hub.publish_event(DomainEvent::SurfaceChanged {
+                    data,
+                    property: property.clone(),
+                });
+            }
+            ContractProperty::Presentation(property) => {
+                self.hub.publish_event(DomainEvent::PresentationChanged {
+                    data,
+                    property: property.clone(),
+                });
+            }
+        }
+    }
+
     /// Samples `/proc` utilization for all managed processes once per
     /// `METRICS_INTERVAL` and broadcasts one [`DomainEvent::Metrics`]
     /// per process - the CPU delta window spans the previous emission.

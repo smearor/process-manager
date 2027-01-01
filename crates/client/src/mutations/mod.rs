@@ -131,9 +131,12 @@ macro_rules! contract_setters {
     };
 }
 
+pub(crate) mod apply_contract_profile;
+pub(crate) mod delete_contract_profile;
 pub(crate) mod presentation;
 pub(crate) mod restart_process;
 pub(crate) mod rotation;
+pub(crate) mod save_contract_profile;
 pub(crate) mod send_signal;
 pub(crate) mod shutdown;
 pub(crate) mod start_process;

@@ -46,6 +46,10 @@ impl ProcessManager {
     pub fn start<L: Into<Label>>(&self, label: L, config: &ProcessConfig) -> Result<ProcessId, ProcessManagerError> {
         let label = label.into();
         ProcessConfigError::validate(config).map_err(ProcessManagerError::from)?;
+        // Profile seed: `config.contract_profile` merges the stored
+        // profile's `None`-field values into the spawn config before
+        // anything else reads it.
+        let config = &self.resolve_contract_profile(&label, config);
         let id = ProcessId::new(self.next_id.fetch_add(1, Ordering::Relaxed));
 
         // Cycle detection: build a snapshot of the dependency graph and check

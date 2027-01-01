@@ -1,6 +1,7 @@
 //! `UiMsg` - updates pushed from the client runtime thread into the
 //! GTK main context.
 
+use process_manager_model::ContractProfile;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessMetrics;
@@ -33,6 +34,15 @@ pub enum UiMsg {
         id: ProcessId,
         /// The fetched record (`config` carries the contract state).
         info: Option<Box<ProcessInfo>>,
+    },
+    /// The contract profiles stored under `application` (a managed
+    /// app's label) - `application` echoes the request so a stale
+    /// reply can't overwrite a newer selection's list.
+    Profiles {
+        /// The application directory the profiles were listed under.
+        application: String,
+        /// The stored profiles.
+        profiles: Vec<ContractProfile>,
     },
     /// A `/proc` utilization sample for one process - arrives on the
     /// daemon's metrics interval and updates the row in place.

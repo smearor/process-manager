@@ -14,6 +14,7 @@ dashmap = { workspace = true }
 libc = { workspace = true }
 nix = { workspace = true }
 process-manager-model = { workspace = true }
+serde_json = { workspace = true }
 smearor-commons-contract = { workspace = true }
 smearor-commons-geometry = { workspace = true }
 smearor-presentation-model = { workspace = true }
@@ -26,7 +27,7 @@ which = { workspace = true }
 
 [dev-dependencies]
 process-manager-socket = { workspace = true }
-serde_json = { workspace = true }
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

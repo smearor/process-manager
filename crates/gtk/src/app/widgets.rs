@@ -85,6 +85,7 @@ impl Widgets {
                 self.title.set_subtitle(&fl!(loader, "status-disconnected", seconds = 3));
             }
             UiMsg::ContractState { id, info } => self.sidebar.apply(id, info.as_deref()),
+            UiMsg::Profiles { application, profiles } => self.sidebar.set_profiles(&application, &profiles),
             UiMsg::Metrics { id, metrics } => self.update_metrics(id, &metrics),
             UiMsg::ActionDone(action) => self.toast_overlay.add_toast(Toast::new(&fl!(loader, action.fl_key()))),
             UiMsg::Error(error) => self.toast_overlay.add_toast(Toast::new(&fl!(loader, "status-error", error = error))),

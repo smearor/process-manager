@@ -51,6 +51,7 @@
 
 pub mod manager;
 pub mod process;
+pub mod profile;
 pub mod reaper;
 
 pub use manager::ProcessManager;
@@ -81,3 +82,5 @@ pub use process_manager_model::SpawnedAt;
 pub use process_manager_model::StartProcessArgs;
 pub use process_manager_model::StdioConfig;
 pub use process_manager_model::SupervisorStrategy;
+pub use profile::ContractProfileStore;
+pub use profile::ProfileStoreError;

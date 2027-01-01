@@ -1,3 +1,4 @@
+use crate::profile::ProfileStoreError;
 use process_manager_model::DependencyRef;
 use process_manager_model::ProcessConfigError;
 use process_manager_model::ProcessId;
@@ -66,6 +67,15 @@ pub enum ProcessManagerError {
         /// The dependency chain that forms the cycle, in order.
         cycle: Vec<DependencyRef>,
     },
+
+    /// A contract-profile operation failed in the profile store.
+    #[error("profile store error: {0}")]
+    ProfileStore(#[from] ProfileStoreError),
+
+    /// A contract-profile operation arrived but the manager has no
+    /// [`crate::profile::ContractProfileStore`] configured.
+    #[error("no contract profile store configured")]
+    ProfileStoreUnavailable,
 }
 
 /// Aggregated errors from stopping multiple processes.

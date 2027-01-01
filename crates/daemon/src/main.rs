@@ -85,6 +85,14 @@ async fn main() -> miette::Result<()> {
     };
 
     let (mut runtime, handle) = EngineRuntime::with_reaper(REAPER_INTERVAL).into_diagnostic()?;
+    match dirs.config_dir() {
+        Some(dir) => {
+            runtime
+                .manager_mut()
+                .set_profile_store(process_manager_engine::ContractProfileStore::new(dir.join("profiles")));
+        }
+        None => warn!("$XDG_CONFIG_HOME is not set - contract profiles are unavailable"),
+    }
     let runtime_thread = thread::spawn(move || {
         runtime.run(LOOP_INTERVAL);
         runtime

@@ -24,6 +24,7 @@ use gtk4::Widget;
 use gtk4::gio::ListStore;
 use gtk4::glib::BoxedAnyObject;
 use process_manager_model::Label;
+use process_manager_model::ProfileName;
 use process_manager_model::StartProcessArgs;
 use smearor_commons_i18n::fl;
 use std::collections::HashMap;
@@ -61,6 +62,16 @@ pub fn open(parent: &impl IsA<Widget>, allowed: Vec<String>, commands: Sender<Ui
     let command_row = field_row(&fl!(loader, "start-field-command"));
     let args_row = field_row(&fl!(loader, "start-field-args"));
     let env_row = field_row(&fl!(loader, "start-field-env"));
+    // The contract profile resolved at spawn - empty means none;
+    // invalid names mark the row and block the send.
+    let profile_row = field_row(&fl!(loader, "start-field-profile"));
+    profile_row.connect_changed(|row| {
+        if row.text().is_empty() || ProfileName::new(row.text().as_str()).is_ok() {
+            row.remove_css_class("error");
+        } else {
+            row.add_css_class("error");
+        }
+    });
 
     // Selecting a known program pre-fills the form - every field
     // stays editable afterwards (free-form start).
@@ -140,8 +151,9 @@ pub fn open(parent: &impl IsA<Widget>, allowed: Vec<String>, commands: Sender<Ui
         let command_row = command_row.clone();
         let args_row = args_row.clone();
         let env_row = env_row.clone();
+        let profile_row = profile_row.clone();
         start.connect_clicked(move |_| {
-            if let Some(command) = read_command(&label_row, &command_row, &args_row, &env_row) {
+            if let Some(command) = read_command(&label_row, &command_row, &args_row, &env_row, &profile_row) {
                 let _ = commands.try_send(command);
                 dialog.close();
             }
@@ -164,6 +176,7 @@ pub fn open(parent: &impl IsA<Widget>, allowed: Vec<String>, commands: Sender<Ui
     form_group.add(&command_row);
     form_group.add(&args_row);
     form_group.add(&env_row);
+    form_group.add(&profile_row);
     form_group.set_margin_top(6);
 
     let content = Box::new(Orientation::Vertical, 8);
@@ -212,12 +225,21 @@ fn program_row(program: &KnownProgram) -> ListBoxRow {
 }
 
 /// Reads the form into a [`UiCommand::Start`] - `None` when the
-/// command is empty; the label defaults to the command's file name.
-fn read_command(label: &EntryRow, command: &EntryRow, args: &EntryRow, env: &EntryRow) -> Option<UiCommand> {
+/// command is empty or the profile name is invalid; the label
+/// defaults to the command's file name.
+fn read_command(label: &EntryRow, command: &EntryRow, args: &EntryRow, env: &EntryRow, profile: &EntryRow) -> Option<UiCommand> {
     let command_text = command.text().trim().to_string();
     if command_text.is_empty() {
         return None;
     }
+    let profile_text = profile.text().trim().to_string();
+    let contract_profile = if profile_text.is_empty() {
+        None
+    } else {
+        // The row's error styling already marked it - the send just
+        // refuses until the name validates.
+        Some(ProfileName::new(profile_text).ok()?)
+    };
     let label_text = label.text().trim().to_string();
     let label = if label_text.is_empty() {
         Path::new(&command_text)
@@ -239,6 +261,7 @@ fn read_command(label: &EntryRow, command: &EntryRow, args: &EntryRow, env: &Ent
             command: command_text,
             args: (!args_text.trim().is_empty()).then(|| args_text.split_whitespace().map(str::to_string).collect()),
             env: (!env.is_empty()).then_some(env),
+            contract_profile,
             ..Default::default()
         }),
     })

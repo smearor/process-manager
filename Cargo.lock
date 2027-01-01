@@ -2661,6 +2661,7 @@ dependencies = [
  "smearor-rotation-model",
  "smearor-theme-model",
  "smearor-translucency-model",
+ "tempfile",
  "thiserror 2.0.30",
  "tracing",
  "which",

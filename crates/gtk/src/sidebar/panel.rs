@@ -23,6 +23,7 @@ use crate::sidebar::groups::actions::ActionsGroup;
 use crate::sidebar::groups::environment::EnvironmentGroup;
 use crate::sidebar::groups::info::InfoGroup;
 use crate::sidebar::groups::presentation;
+use crate::sidebar::groups::profiles::ProfilesGroup;
 use crate::sidebar::groups::rotation;
 use crate::sidebar::groups::style;
 use crate::sidebar::groups::surface;
@@ -45,6 +46,9 @@ pub struct Sidebar {
     info: InfoGroup,
     /// The environment-variable rows, filled by `set_process`.
     environment: EnvironmentGroup,
+    /// The contract-profile group - `set_process` feeds it the
+    /// selected label, `set_profiles` its fetched list.
+    profiles: ProfilesGroup,
     /// Populates are skipped while this is in the future for that
     /// process - setters bump it so a fetch mid-animation cannot
     /// revert the user's just-entered value to the animating
@@ -85,6 +89,12 @@ impl Sidebar {
         let actions = ActionsGroup::build(&context);
         page.add(&actions.group);
 
+        // Contract profiles - above the contract groups; the expander
+        // lists the selected label's stored profiles plus save/apply/
+        // delete.
+        let profiles = ProfilesGroup::build(&context, &commands);
+        page.add(&profiles.group);
+
         // io.smearor.Rotation1
         page.add(&rotation::build(&context));
         // io.smearor.Style1
@@ -109,6 +119,7 @@ impl Sidebar {
             actions,
             info,
             environment,
+            profiles,
             populate_hold,
         }
     }
@@ -145,6 +156,16 @@ impl Sidebar {
             value.set_text(&text);
         }
         self.environment.set_map(process.map(|row| row.env.clone()));
+        self.profiles.set_label(process.map(|row| process_manager_model::Label::new(&row.label)));
+    }
+
+    /// Fills the profiles dropdown from a `UiMsg::Profiles` reply -
+    /// dropped when the echoed application no longer matches the
+    /// selected label (stale fetch after a reselection).
+    pub fn set_profiles(&self, application: &str, profiles: &[process_manager_model::ContractProfile]) {
+        if self.profiles.application().as_deref() == Some(application) {
+            self.profiles.set_profiles(profiles);
+        }
     }
 
     /// The currently targeted process, if any.
@@ -363,6 +384,7 @@ mod tests {
             assert!(rx.try_recv().is_err());
 
             sidebar.set_process(Some(&row(3)));
+            drain_profile_fetch(&rx);
             off.set_active(true);
             let Ok(UiCommand::SetRotation(id, property)) = rx.try_recv() else {
                 panic!("expected a SetRotation command");
@@ -482,6 +504,14 @@ mod tests {
         assert!(!property_supported(&["Fill".to_string()], "Rotation"));
     }
 
+    /// Pops the `FetchProfiles` a `set_process` selection queues -
+    /// the profiles group refetches the label's profile list.
+    fn drain_profile_fetch(rx: &async_channel::Receiver<UiCommand>) {
+        let Ok(UiCommand::FetchProfiles(_)) = rx.try_recv() else {
+            panic!("expected a FetchProfiles command");
+        };
+    }
+
     /// A `SupportedProperties` report hides the rows it excludes;
     /// until one lands every row stays visible.
     #[test]
@@ -599,6 +629,7 @@ mod tests {
             let (tx, rx) = async_channel::unbounded();
             let sidebar = Sidebar::new(tx);
             sidebar.set_process(Some(&row(3)));
+            drain_profile_fetch(&rx);
             // The surface group's first swatch is `Hintergrundfarbe`;
             // its clear button is the sibling with `edit-clear-symbolic`
             // (the named-colors add row has its own swatch + add button).
@@ -653,6 +684,7 @@ mod tests {
             assert!(rx.try_recv().is_err());
 
             sidebar.set_process(Some(&row(3)));
+            drain_profile_fetch(&rx);
             sigkill.set_active(true);
             send_button.emit_clicked();
             let Ok(UiCommand::SendSignal(id, signal)) = rx.try_recv() else {

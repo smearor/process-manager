@@ -18,7 +18,9 @@ use process_manager_client::presentation_model::PresentationProperty;
 use process_manager_client::rotation_model::RotationProperty;
 use process_manager_client::theme_model::StyleProperty;
 use process_manager_client::translucency_model::SurfaceProperty;
+use process_manager_model::ApplicationKey;
 use process_manager_model::EventKind;
+use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use smearor_commons_geometry::Rotation;
 use tracing::debug;
@@ -189,6 +191,33 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
             .await
             .map(|set| set.then_some(ActionDone::Updated)),
         UiCommand::SetPresentation(id, property) => set_presentation(client, id, property).await,
+        UiCommand::FetchProfiles(label) => {
+            push_profiles(client, ui, &label).await;
+            return false;
+        }
+        UiCommand::SaveContractProfile { id, name } => {
+            let result = client.save_contract_profile(id, &name).await;
+            if let Ok(true) = result
+                && let Some(label) = process_label(client, id).await
+            {
+                push_profiles(client, ui, &label).await;
+            }
+            result.map(|saved| saved.then_some(ActionDone::ProfileSaved))
+        }
+        UiCommand::ApplyContractProfile { label, name } => client
+            .apply_contract_profile(&label, &name)
+            .await
+            .map(|ids| (!ids.is_empty()).then_some(ActionDone::ProfileApplied)),
+        UiCommand::DeleteContractProfile { label, name } => {
+            let result = match ApplicationKey::new(label.as_str()) {
+                Ok(application) => client.delete_contract_profile(&application, &name).await,
+                Err(error) => Err(ClientError::Protocol(error.to_string())),
+            };
+            if let Ok(true) = result {
+                push_profiles(client, ui, &label).await;
+            }
+            result.map(|deleted| deleted.then_some(ActionDone::ProfileDeleted))
+        }
     };
     let message = match result {
         Ok(Some(action)) => UiMsg::ActionDone(action),
@@ -199,6 +228,33 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
     };
     let _ = ui.send(message).await;
     true
+}
+
+/// The label of process `id` - `None` when the process vanished or
+/// the fetch failed.
+async fn process_label(client: &ProcessManagerClient, id: ProcessId) -> Option<Label> {
+    client.process(&ProcessSelector::id(id)).await.ok()?.pop().map(|info| info.label)
+}
+
+/// Lists the profiles under `label`'s application directory and
+/// pushes them as `UiMsg::Profiles` - a label that is no valid
+/// [`ApplicationKey`] pushes an empty list; fetch failures surface
+/// as `UiMsg::Error`.
+async fn push_profiles(client: &ProcessManagerClient, ui: &Sender<UiMsg>, label: &Label) {
+    let message = match ApplicationKey::new(label.as_str()) {
+        Ok(application) => match client.contract_profiles(&application).await {
+            Ok(profiles) => UiMsg::Profiles {
+                application: application.as_str().to_string(),
+                profiles,
+            },
+            Err(error) => UiMsg::Error(error.to_string()),
+        },
+        Err(_) => UiMsg::Profiles {
+            application: label.as_str().to_string(),
+            profiles: Vec::new(),
+        },
+    };
+    let _ = ui.send(message).await;
 }
 
 /// `io.smearor.Rotation1` - one property variant onto its named

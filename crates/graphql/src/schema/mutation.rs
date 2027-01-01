@@ -1,8 +1,10 @@
 use async_graphql::Context;
 use async_graphql::Object;
 use async_graphql::Result;
+use process_manager_model::ApplicationKey;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
+use process_manager_model::ProfileName;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::ReplyReceiver;
@@ -100,6 +102,40 @@ impl MutationRoot {
         }
         let label = Label::scoped(args.namespace.as_ref(), label.as_str());
         let (command, reply) = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
+        dispatch(ctx, command, reply).await
+    }
+
+    /// Captures the four desired `io.smearor.*` config sections of
+    /// process `id` as the contract profile `<id's label>/<name>` -
+    /// stored on the daemon's host under
+    /// `profiles/<label>/<name>.json`.
+    async fn save_contract_profile(&self, ctx: &Context<'_>, id: ProcessId, name: ProfileName) -> Result<bool> {
+        ctx.data::<InterfaceAuth>()?
+            .check_mutation()
+            .map_err(|error| GraphqlError::from(error).into_error())?;
+        let (command, reply) = ControlCommand::save_contract_profile(id, name);
+        dispatch(ctx, command, reply).await.map(|_| true)
+    }
+
+    /// Applies the contract profile `<label>/<name>` to every process
+    /// under `label` - each profile property rides the
+    /// `set*Property` path, emitting its `*Changed` events; returns
+    /// the `ProcessId`s the profile applied to.
+    async fn apply_contract_profile(&self, ctx: &Context<'_>, label: Label, name: ProfileName) -> Result<Vec<ProcessId>> {
+        ctx.data::<InterfaceAuth>()?
+            .check_mutation()
+            .map_err(|error| GraphqlError::from(error).into_error())?;
+        let (command, reply) = ControlCommand::apply_contract_profile(label, name);
+        dispatch(ctx, command, reply).await
+    }
+
+    /// Deletes the contract profile `<application>/<name>` - `true`
+    /// when a stored file was removed.
+    async fn delete_contract_profile(&self, ctx: &Context<'_>, application: ApplicationKey, name: ProfileName) -> Result<bool> {
+        ctx.data::<InterfaceAuth>()?
+            .check_mutation()
+            .map_err(|error| GraphqlError::from(error).into_error())?;
+        let (command, reply) = ControlCommand::delete_contract_profile(application, name);
         dispatch(ctx, command, reply).await
     }
 

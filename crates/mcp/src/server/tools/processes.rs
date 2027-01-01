@@ -9,12 +9,17 @@
 
 use crate::server::ProcessManagerMcp;
 use crate::server::helpers::json_pretty;
+use crate::tool_args::ApplyContractProfileArgs;
+use crate::tool_args::DeleteContractProfileArgs;
+use crate::tool_args::GetContractProfileArgs;
 use crate::tool_args::LabelArgs;
+use crate::tool_args::ListContractProfilesArgs;
 use crate::tool_args::ProcessIdArgs;
 use crate::tool_args::ReportPresentationArgs;
 use crate::tool_args::ReportRotationArgs;
 use crate::tool_args::ReportStyleArgs;
 use crate::tool_args::ReportSurfaceArgs;
+use crate::tool_args::SaveContractProfileArgs;
 use crate::tool_args::SendSignalArgs;
 use crate::tool_args::SetAnchorsArgs;
 use crate::tool_args::SetAnimationKindArgs;
@@ -174,6 +179,70 @@ impl ProcessManagerMcp {
         let (command, reply) = ControlCommand::send_signal(args.id, args.signal);
         match self.dispatch(command, reply).await? {
             Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("signal delivered")])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Captures the four desired `io.smearor.*` config sections of
+    /// process `id` as the named contract profile under the process's
+    /// application directory (the label doubles as the directory).
+    #[tool(description = "Capture the desired contract config of a managed process as a named contract profile.")]
+    async fn save_contract_profile(&self, Parameters(args): Parameters<SaveContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::save_contract_profile(args.id, args.name);
+        match self.dispatch(command, reply).await? {
+            Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("contract profile saved")])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Applies the contract profile `<label>/<name>` to every process
+    /// running under `label` - each property flows through the
+    /// `set_*` path and emits its `*Changed` event.
+    #[tool(description = "Apply a stored contract profile to every process running under a label.")]
+    async fn apply_contract_profile(&self, Parameters(args): Parameters<ApplyContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::apply_contract_profile(args.label, args.name);
+        match self.dispatch(command, reply).await? {
+            Ok(ids) => Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+                "contract profile applied to process ids {}",
+                ids.iter().map(|id| id.raw().to_string()).collect::<Vec<_>>().join(", ")
+            ))])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Lists the contract profiles stored under `application` - the
+    /// managed app's label doubles as its profile directory.
+    #[tool(description = "List the contract profiles stored under an application directory.")]
+    async fn list_contract_profiles(&self, Parameters(args): Parameters<ListContractProfilesArgs>) -> Result<CallToolResult, ErrorData> {
+        let (command, reply) = ControlCommand::list_contract_profiles(args.application);
+        match self.dispatch(command, reply).await? {
+            Ok(profiles) => Ok(CallToolResult::success(vec![ContentBlock::text(json_pretty(&profiles)?)])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Loads the contract profile `<application>/<name>` - `null`
+    /// when it does not exist.
+    #[tool(description = "Show one stored contract profile.")]
+    async fn get_contract_profile(&self, Parameters(args): Parameters<GetContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
+        let (command, reply) = ControlCommand::get_contract_profile(args.application, args.name);
+        match self.dispatch(command, reply).await? {
+            Ok(profile) => Ok(CallToolResult::success(vec![ContentBlock::text(json_pretty(&profile)?)])),
+            Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
+        }
+    }
+
+    /// Deletes the contract profile `<application>/<name>` - reports
+    /// whether a file was removed.
+    #[tool(description = "Delete a stored contract profile.")]
+    async fn delete_contract_profile(&self, Parameters(args): Parameters<DeleteContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
+        self.check_policy()?;
+        let (command, reply) = ControlCommand::delete_contract_profile(args.application, args.name);
+        match self.dispatch(command, reply).await? {
+            Ok(true) => Ok(CallToolResult::success(vec![ContentBlock::text("contract profile deleted")])),
+            Ok(false) => Ok(CallToolResult::error(vec![ContentBlock::text("contract profile not found")])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
         }
     }

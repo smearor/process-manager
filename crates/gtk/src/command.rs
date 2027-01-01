@@ -7,6 +7,7 @@ use process_manager_client::theme_model::StyleProperty;
 use process_manager_client::translucency_model::SurfaceProperty;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
+use process_manager_model::ProfileName;
 use process_manager_model::Signal;
 use process_manager_model::StartProcessArgs;
 
@@ -37,4 +38,30 @@ pub enum UiCommand {
     SetSurfaceChildBackground { id: ProcessId, color: String, opacity: f64 },
     /// `io.smearor.Presentation1` single-property setter on one process.
     SetPresentation(ProcessId, PresentationProperty),
+    /// Re-fetch the contract profiles stored under the label
+    /// (`contractProfiles` query).
+    FetchProfiles(Label),
+    /// Capture the process's desired contract state as a named
+    /// profile (`saveContractProfile`).
+    SaveContractProfile {
+        /// The process whose contract state is captured.
+        id: ProcessId,
+        /// The profile's name.
+        name: ProfileName,
+    },
+    /// Apply the profile `<label>/<name>` to every process under the
+    /// label (`applyContractProfile`).
+    ApplyContractProfile {
+        /// The label selecting profile directory and targets.
+        label: Label,
+        /// The profile's name.
+        name: ProfileName,
+    },
+    /// Delete the profile `<label>/<name>` (`deleteContractProfile`).
+    DeleteContractProfile {
+        /// The label doubling as the profile's application directory.
+        label: Label,
+        /// The profile's name.
+        name: ProfileName,
+    },
 }

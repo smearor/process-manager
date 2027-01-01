@@ -1,6 +1,7 @@
 use crate::manager::ProcessManagerError;
 use crate::process::ExternalProcess;
 use crate::process::Process;
+use crate::profile::ContractProfileStore;
 use crate::reaper::ReaperHandle;
 use crate::reaper::reaper_loop;
 use dashmap::DashMap;
@@ -16,6 +17,7 @@ use std::time::Duration;
 mod contracts;
 mod external;
 mod lifecycle;
+mod profiles;
 mod query;
 mod signal;
 mod spawn;
@@ -33,6 +35,11 @@ pub struct ProcessManager {
     next_spawn_sequence: AtomicU64,
     /// Optional reaper thread handle.
     reaper: Option<ReaperHandle>,
+    /// Contract-profile persistence - resolved on `start` when
+    /// `config.contract_profile` is set and serving the profile
+    /// `ControlCommand`s. `None` on managers without a store (embedded
+    /// consumers, tests) - profile requests warn and proceed.
+    profile_store: Option<ContractProfileStore>,
 }
 
 impl std::fmt::Debug for ProcessManager {
@@ -56,7 +63,21 @@ impl ProcessManager {
             next_id: AtomicU64::new(1),
             next_spawn_sequence: AtomicU64::new(1),
             reaper: None,
+            profile_store: None,
         }
+    }
+
+    /// Installs the [`ContractProfileStore`] resolved against
+    /// `config.contract_profile` on `start` and serving the profile
+    /// `ControlCommand`s. The daemon sets this after construction;
+    /// managers without a store treat profile requests as warnings.
+    pub fn set_profile_store(&mut self, store: ContractProfileStore) {
+        self.profile_store = Some(store);
+    }
+
+    /// The configured [`ContractProfileStore`], if any.
+    pub fn profiles(&self) -> Option<&ContractProfileStore> {
+        self.profile_store.as_ref()
     }
 
     /// Create a new `ProcessManager` with a reaper thread.
@@ -84,6 +105,7 @@ impl ProcessManager {
             next_id: AtomicU64::new(1),
             next_spawn_sequence: AtomicU64::new(1),
             reaper: Some(ReaperHandle::new(stop_flag, thread_handle, exit_sender_clone)),
+            profile_store: None,
         })
     }
 }

@@ -22,6 +22,7 @@ mod cynic_schema;
 #[cfg(feature = "zbus")]
 pub mod dbus;
 pub mod process;
+pub mod profile;
 pub mod signal;
 
 pub use applications::DesktopApplication;
@@ -54,5 +55,11 @@ pub use process::ProcessState;
 pub use process::SmearorInterface;
 pub use process::SpawnSequence;
 pub use process::SpawnedAt;
+pub use profile::ApplicationKey;
+pub use profile::ContractProfile;
+pub use profile::ContractProperty;
+pub use profile::InvalidProfileKeyError;
+pub use profile::ProfileName;
+pub use profile::ProfileVersion;
 pub use signal::KillSignal;
 pub use signal::Signal;

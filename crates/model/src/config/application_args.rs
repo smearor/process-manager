@@ -6,6 +6,7 @@ use crate::CommandWrapper;
 use crate::Namespace;
 use crate::StartProcessArgs;
 use crate::StdioConfig;
+use crate::profile::ProfileName;
 use crate::signal::KillSignal;
 use serde::Deserialize;
 use serde::Serialize;
@@ -84,6 +85,12 @@ pub struct StartApplicationArgs {
     /// desired-state seed for the child's `io.smearor.Presentation1`
     /// contract.
     pub presentation: Option<PresentationConfig>,
+    /// Contract profile resolved at spawn - the daemon loads the
+    /// profile stored under the process's label and merges it into the
+    /// four `*Config` sections (explicit config fields win; the profile
+    /// fills only `None` fields). `None` (the default) resolves
+    /// nothing.
+    pub contract_profile: Option<ProfileName>,
 }
 
 impl StartApplicationArgs {
@@ -137,6 +144,7 @@ impl StartApplicationArgs {
             surface: self.surface,
             style: self.style,
             presentation: self.presentation,
+            contract_profile: self.contract_profile,
         }
     }
 }

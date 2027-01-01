@@ -13,6 +13,7 @@ use async_graphql::Json;
 use process_manager_model::CommandWrapper;
 use process_manager_model::KillSignal;
 use process_manager_model::Namespace;
+use process_manager_model::ProfileName;
 use process_manager_model::StartApplicationArgs;
 use process_manager_model::StdioConfig;
 
@@ -76,6 +77,11 @@ pub struct ApplicationConfigInput {
     /// variables; the desired-state seed for the child's
     /// `io.smearor.Presentation1` contract.
     pub presentation: Option<Json<PresentationConfig>>,
+    /// Contract profile resolved at spawn - the daemon loads the
+    /// profile stored under the process's label and merges it into the
+    /// four `*Config` sections (explicit input fields win; the profile
+    /// fills only unset fields).
+    pub contract_profile: Option<ProfileName>,
 }
 
 impl From<ApplicationConfigInput> for StartApplicationArgs {
@@ -100,6 +106,7 @@ impl From<ApplicationConfigInput> for StartApplicationArgs {
             surface: input.surface.map(|surface| surface.0),
             style: input.style.map(|style| style.0),
             presentation: input.presentation.map(|presentation| presentation.0),
+            contract_profile: input.contract_profile,
         }
     }
 }
