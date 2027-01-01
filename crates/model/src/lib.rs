@@ -43,6 +43,7 @@ pub use config::SupervisorStrategy;
 #[cfg(feature = "cynic")]
 pub use cynic_schema::schema;
 pub use process::BusName;
+pub use process::ContractInstance;
 pub use process::DomainEvent;
 pub use process::EventKind;
 pub use process::ExitCode;

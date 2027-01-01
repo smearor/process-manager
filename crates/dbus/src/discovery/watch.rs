@@ -342,6 +342,7 @@ mod tests {
             surface_report: SurfaceReport::default(),
             external: false,
             bus_name: None,
+            instances: Vec::new(),
         }
     }
 

@@ -363,6 +363,7 @@ mod tests {
             surface_report: SurfaceReport::default(),
             external: false,
             bus_name: None,
+            instances: Vec::new(),
         }
     }
 
@@ -420,6 +421,7 @@ mod tests {
                 surface_report: SurfaceReport::default(),
                 external: false,
                 bus_name: None,
+                instances: Vec::new(),
             };
             // The setter's hold survives a same-process reselect (the
             // snapshot rebuild's transient deselect/reselect must not
@@ -480,6 +482,7 @@ mod tests {
                 surface_report: SurfaceReport::default(),
                 external: false,
                 bus_name: None,
+                instances: Vec::new(),
             };
 
             sidebar.set_process(Some(&row(3)));

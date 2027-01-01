@@ -1,6 +1,8 @@
 use crate::config::Label;
 use crate::config::ProcessConfig;
 use crate::process::BusName;
+use crate::process::ContractInstance;
+use crate::process::InstanceId;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
 use crate::process::SmearorInterface;
@@ -150,6 +152,41 @@ pub struct ProcessInfo {
     /// `None` for managed processes.
     #[serde(default)]
     pub bus_name: Option<BusName>,
+
+    /// Live contract state of the process's named instances -
+    /// populated by the D-Bus discovery, holds named instances only
+    /// (`id != None`); an empty vec is today's single-instance
+    /// semantics where the flat fields above are the whole contract
+    /// state. `default` keeps older daemons' responses decodable.
+    #[serde(default)]
+    #[cfg_attr(feature = "async-graphql", graphql(skip))]
+    pub instances: Vec<ContractInstance>,
+}
+
+impl ProcessInfo {
+    /// The live entry of instance `id`, when present.
+    pub fn instance(&self, id: &InstanceId) -> Option<&ContractInstance> {
+        self.instances.iter().find(|entry| &entry.id == id)
+    }
+
+    /// Mutable variant of [`Self::instance`].
+    pub fn instance_mut(&mut self, id: &InstanceId) -> Option<&mut ContractInstance> {
+        self.instances.iter_mut().find(|entry| &entry.id == id)
+    }
+
+    /// The mutable live entry of `id`, creating an empty one for
+    /// unknown ids - report ingest on an unseen instance records the
+    /// first observation rather than dropping it.
+    pub fn instance_or_insert(&mut self, id: &InstanceId) -> &mut ContractInstance {
+        let index = match self.instances.iter().position(|entry| &entry.id == id) {
+            Some(index) => index,
+            None => {
+                self.instances.push(ContractInstance::new(id.clone()));
+                self.instances.len() - 1
+            }
+        };
+        &mut self.instances[index]
+    }
 }
 
 /// `config` is skipped by the `SimpleObject` derive (`Arc` and the

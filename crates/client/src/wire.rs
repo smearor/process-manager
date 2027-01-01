@@ -280,6 +280,7 @@ impl From<ProcessWire> for ProcessInfo {
             capabilities: wire.capabilities,
             external: wire.external,
             bus_name: wire.bus_name,
+            instances: Vec::new(),
         }
     }
 }

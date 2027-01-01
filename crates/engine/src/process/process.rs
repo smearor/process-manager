@@ -305,6 +305,7 @@ impl From<&Process> for ProcessInfo {
             surface_report: process.surface_report.clone(),
             external: false,
             bus_name: None,
+            instances: Vec::new(),
         }
     }
 }

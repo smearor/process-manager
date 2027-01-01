@@ -147,6 +147,7 @@ impl From<&ExternalProcess> for ProcessInfo {
             surface_report: process.surface_report.clone(),
             external: true,
             bus_name: Some(process.bus_name.clone()),
+            instances: Vec::new(),
         }
     }
 }

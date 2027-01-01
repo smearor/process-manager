@@ -1,6 +1,7 @@
 //! `SnapshotFingerprint` - the per-process value diffed between two
 //! published snapshots to decide whether the process table changed.
 
+use process_manager_model::ContractInstance;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProcessState;
@@ -48,6 +49,11 @@ pub(crate) struct SnapshotFingerprint {
     /// The mirrored `Surface1` live report (`ClickThroughRegion`) -
     /// value-compared like `presentation_report`.
     pub surface_report: SurfaceReport,
+
+    /// The named-instance live contract state - value-compared so
+    /// instance reports/rotations republish the snapshot instead of
+    /// being swallowed as a no-op.
+    pub instances: Vec<ContractInstance>,
 }
 
 impl From<&ProcessInfo> for SnapshotFingerprint {
@@ -61,6 +67,7 @@ impl From<&ProcessInfo> for SnapshotFingerprint {
             presentation_report: info.presentation_report.clone(),
             style_report: info.style_report.clone(),
             surface_report: info.surface_report.clone(),
+            instances: info.instances.clone(),
         }
     }
 }

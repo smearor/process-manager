@@ -1,4 +1,5 @@
 mod bus_name;
+mod contract_instance;
 mod domain_event;
 mod event_kind;
 mod exit_code;
@@ -14,6 +15,7 @@ mod spawned_at;
 mod state;
 
 pub use bus_name::BusName;
+pub use contract_instance::ContractInstance;
 pub use domain_event::DomainEvent;
 pub use event_kind::EventKind;
 pub use exit_code::ExitCode;
