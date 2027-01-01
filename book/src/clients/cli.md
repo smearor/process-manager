@@ -126,6 +126,8 @@ always per-process, so it takes a plain required `<id>`.
 | `set-color-scheme <SEL> <SCHEME>` | `default`\|`prefer-light`\|`prefer-dark`\|`force-light`\|`force-dark` | `colorScheme` |
 | `set-theme-name <SEL> <NAME>` | the GTK theme name | `themeName` |
 | `set-named-colors <SEL> <NAME=COLOR>...` | e.g. `accent=#dc0073` | `namedColors` |
+| `set-stylesheet <SEL> <CSS>` | inline CSS; `''` removes the stylesheet | `stylesheet` |
+| `set-style-mode <SEL> <MODE>` | `none`\|`fixed`\|`remember`\|`follow` | `styleMode` |
 | `report <id> <PROPERTY=VALUE>...` | actual-state batch | `report_style` |
 
 ## `surface <SUBCOMMAND>` — `io.smearor.Surface1`

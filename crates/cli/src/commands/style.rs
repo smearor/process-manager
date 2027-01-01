@@ -17,13 +17,15 @@ use crate::parse;
 pub async fn run(client: &ProcessManagerClient, args: &StyleArgs, json: bool) -> Result<(), ClientError> {
     match &args.command {
         StyleCommand::SetColorScheme(set) => emit(json, client.set_color_scheme(&selector(&set.selector)?, set.scheme).await?),
-        StyleCommand::SetThemeName(set) => emit(json, client.set_theme_name(&selector(&set.selector)?, set.name.clone()).await?),
+        StyleCommand::SetThemeName(set) => emit(json, client.set_theme_name(&selector(&set.selector)?, set.name.clone().into_string()).await?),
         StyleCommand::SetNamedColors(set) => emit(
             json,
             client
                 .set_named_colors(&selector(&set.selector)?, parse::named_colors(&set.colors).map_err(ClientError::Protocol)?)
                 .await?,
         ),
+        StyleCommand::SetStylesheet(set) => emit(json, client.set_stylesheet(&selector(&set.selector)?, set.css.clone().into_string()).await?),
+        StyleCommand::SetStyleMode(set) => emit(json, client.set_style_mode(&selector(&set.selector)?, set.mode).await?),
         StyleCommand::Report(report) => emit(json, report_batch(client, report).await?),
     }
 }

@@ -58,8 +58,8 @@ pub struct StartArgs {
     /// View orientation in degrees for tabletop applications - the daemon
     /// injects it as `IO_SMEAROR_ROTATION_ROTATION` into the child
     /// environment and keeps it across restarts.
-    #[arg(long)]
-    pub rotation: Option<f64>,
+    #[arg(long, value_parser = parse::rotation)]
+    pub rotation: Option<Rotation>,
     /// CLI flag through which the child accepts its rotation (e.g.
     /// `--rotation-arg "--rotation"`) - appended as `<flag> <degrees>`
     /// to the spawned argv when `--rotation` is also set.
@@ -101,8 +101,8 @@ impl StartArgs {
             stdin: self.stdin,
             stdout: self.stdout,
             stderr: self.stderr,
-            rotation: self.rotation.map(|degrees| RotationConfig {
-                rotation: Some(Rotation::from_degrees(degrees)),
+            rotation: self.rotation.map(|rotation| RotationConfig {
+                rotation: Some(rotation),
                 ..Default::default()
             }),
             rotation_arg: self.rotation_arg.clone(),

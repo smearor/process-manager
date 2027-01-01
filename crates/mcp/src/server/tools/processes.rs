@@ -41,6 +41,8 @@ use crate::tool_args::SetNamedColorsArgs;
 use crate::tool_args::SetNaturalChildSizeArgs;
 use crate::tool_args::SetOnAllWorkspacesArgs;
 use crate::tool_args::SetRotationArgs;
+use crate::tool_args::SetStyleModeArgs;
+use crate::tool_args::SetStylesheetArgs;
 use crate::tool_args::SetSurfaceAnimationEasingArgs;
 use crate::tool_args::SetSurfaceAnimationSpeedMsArgs;
 use crate::tool_args::SetSurfaceAnimationsArgs;
@@ -58,12 +60,7 @@ use rmcp::model::CallToolResult;
 use rmcp::model::ContentBlock;
 use rmcp::tool;
 use rmcp::tool_router;
-use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
-use smearor_commons_geometry::Factor;
-use smearor_commons_geometry::ScaleFactor;
-use smearor_commons_timing::Milliseconds;
-use smearor_presentation_model::ExclusiveZone;
 use smearor_presentation_model::PresentationProperty;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::StyleProperty;
@@ -310,7 +307,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![RotationProperty::AnimationSpeedMs(Milliseconds::new(args.speed_ms))],
+            vec![RotationProperty::AnimationSpeedMs(args.speed_ms)],
             ControlCommand::set_rotation_property,
             ControlCommand::set_rotation_property_label,
             "animation speed",
@@ -325,7 +322,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![RotationProperty::AnimationOvershoot(Factor::new(args.overshoot))],
+            vec![RotationProperty::AnimationOvershoot(args.overshoot)],
             ControlCommand::set_rotation_property,
             ControlCommand::set_rotation_property_label,
             "animation overshoot",
@@ -340,7 +337,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![RotationProperty::AnimationZoom(ScaleFactor::new(args.zoom))],
+            vec![RotationProperty::AnimationZoom(args.zoom)],
             ControlCommand::set_rotation_property,
             ControlCommand::set_rotation_property_label,
             "animation zoom",
@@ -442,6 +439,36 @@ impl ProcessManagerMcp {
         .await
     }
 
+    /// `io.smearor.Style1::SetStylesheet` - inline CSS for the child's
+    /// dedicated provider (`""` removes it).
+    #[tool(description = "Set the stylesheet of the selected process(es) - io.smearor.Style1.")]
+    async fn set_stylesheet(&self, Parameters(args): Parameters<SetStylesheetArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![StyleProperty::Stylesheet(args.css)],
+            ControlCommand::set_style_property,
+            ControlCommand::set_style_property_label,
+            "stylesheet",
+        )
+        .await
+    }
+
+    /// `io.smearor.Style1::SetStyleMode` - the declared rollout
+    /// participation (meta-state).
+    #[tool(description = "Set the style mode of the selected process(es) - io.smearor.Style1.")]
+    async fn set_style_mode(&self, Parameters(args): Parameters<SetStyleModeArgs>) -> Result<CallToolResult, ErrorData> {
+        self.dispatch_properties(
+            args.id,
+            args.label,
+            vec![StyleProperty::StyleMode(args.mode)],
+            ControlCommand::set_style_property,
+            ControlCommand::set_style_property_label,
+            "style mode",
+        )
+        .await
+    }
+
     /// A process reports its own `io.smearor.Style1` properties - same
     /// engine operation as the setters (emits `StyleChanged`, carries
     /// into the next incarnation), but expresses actual state instead
@@ -470,7 +497,7 @@ impl ProcessManagerMcp {
             args.label,
             vec![
                 SurfaceProperty::BackgroundColor(color_arg(&args.color)?),
-                SurfaceProperty::BackgroundOpacity(Alpha::new(args.opacity)),
+                SurfaceProperty::BackgroundOpacity(args.opacity),
             ],
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
@@ -488,7 +515,7 @@ impl ProcessManagerMcp {
             args.label,
             vec![
                 SurfaceProperty::ChildBackgroundColor(color_arg(&args.color)?),
-                SurfaceProperty::ChildBackgroundOpacity(Alpha::new(args.opacity)),
+                SurfaceProperty::ChildBackgroundOpacity(args.opacity),
             ],
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
@@ -549,7 +576,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![SurfaceProperty::AnimationSpeedMs(Milliseconds::new(args.speed_ms))],
+            vec![SurfaceProperty::AnimationSpeedMs(args.speed_ms)],
             ControlCommand::set_surface_property,
             ControlCommand::set_surface_property_label,
             "surface animation speed",
@@ -626,9 +653,7 @@ impl ProcessManagerMcp {
         self.dispatch_properties(
             args.id,
             args.label,
-            vec![PresentationProperty::ExclusiveZone(
-                ExclusiveZone::try_from(args.exclusive_zone).map_err(|error| ErrorData::invalid_params(error.to_string(), None))?,
-            )],
+            vec![PresentationProperty::ExclusiveZone(args.exclusive_zone)],
             ControlCommand::set_presentation_property,
             ControlCommand::set_presentation_property_label,
             "presentation exclusive zone",

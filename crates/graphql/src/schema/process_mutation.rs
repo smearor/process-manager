@@ -34,7 +34,10 @@ use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationProperty;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::NamedColors;
+use smearor_theme_model::StyleMode;
 use smearor_theme_model::StyleProperty;
+use smearor_theme_model::Stylesheet;
+use smearor_theme_model::ThemeName;
 use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::SurfaceProperty;
 
@@ -200,7 +203,7 @@ impl ProcessMutation {
     }
 
     /// `ThemeName` - the requested `gtk-theme-name`.
-    async fn set_theme_name(&self, ctx: &Context<'_>, name: String) -> Result<bool> {
+    async fn set_theme_name(&self, ctx: &Context<'_>, name: ThemeName) -> Result<bool> {
         let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::ThemeName(name));
         self.set(ctx, command, reply).await
     }
@@ -208,6 +211,20 @@ impl ProcessMutation {
     /// `NamedColors` - `name -> CSS color` overrides.
     async fn set_named_colors(&self, ctx: &Context<'_>, colors: Json<NamedColors>) -> Result<bool> {
         let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::NamedColors(colors.0));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `Stylesheet` - inline CSS for the child's dedicated provider;
+    /// `''` removes it.
+    async fn set_stylesheet(&self, ctx: &Context<'_>, css: Stylesheet) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::Stylesheet(css));
+        self.set(ctx, command, reply).await
+    }
+
+    /// `StyleMode` - the declared rollout participation (meta-state;
+    /// the child holds and reports it, never branches on it).
+    async fn set_style_mode(&self, ctx: &Context<'_>, mode: StyleMode) -> Result<bool> {
+        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::StyleMode(mode));
         self.set(ctx, command, reply).await
     }
 

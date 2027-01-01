@@ -23,4 +23,16 @@ contract_setters! {
         #[arguments(colors: $colors)]
         colors: crate::contract_args::NamedColorsArgument,
     }
+
+    /// `Stylesheet` - inline CSS for the child's dedicated provider.
+    mod set_stylesheet {
+        #[arguments(css: $css)]
+        css: String,
+    }
+
+    /// `StyleMode` - the declared rollout participation.
+    mod set_style_mode {
+        #[arguments(mode: $mode)]
+        mode: crate::contract_args::StyleModeArgument,
+    }
 }

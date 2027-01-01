@@ -9,6 +9,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use process_manager_client::theme_model::ColorScheme;
 use process_manager_client::theme_model::StyleProperty;
+use process_manager_client::theme_model::ThemeName;
 use process_manager_client::theme_model::property as theme_property;
 use process_manager_model::SmearorInterface;
 use smearor_commons_i18n::fl;
@@ -62,12 +63,18 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
             .unwrap_or(0)
     });
     let theme_name = entry(&fl!(loader, "row-theme-name"), send.clone(), |id, text| {
-        UiCommand::SetStyle(id, StyleProperty::ThemeName(text))
+        UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::new(text)))
     });
     populators.borrow_mut().push(Box::new({
         let row = theme_name.clone();
         move |info| {
-            row.set_text(info.config.style.as_ref().and_then(|config| config.theme_name.as_deref()).unwrap_or(""));
+            row.set_text(
+                info.config
+                    .style
+                    .as_ref()
+                    .and_then(|config| config.theme_name.as_ref().map(|name| name.as_str()))
+                    .unwrap_or(""),
+            );
         }
     }));
     // Installed GTK4 themes as one optional toggle group - themes are
@@ -90,7 +97,7 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
         let name = themes[index].clone();
         button.connect_toggled(move |button| {
             if button.is_active() {
-                send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(name.clone())));
+                send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::new(name.clone()))));
                 return;
             }
             // Deactivation only clears the name if no sibling ended
@@ -101,7 +108,7 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
             let all = all.clone();
             gtk4::glib::idle_add_local_once(move || {
                 if !suppressed && !all.iter().any(|sibling| sibling.is_active()) {
-                    send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(String::new())));
+                    send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::default())));
                 }
             });
         });
@@ -125,7 +132,11 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
             let names = themes.clone();
             let buttons = theme_buttons.clone();
             move |info| {
-                let current = info.config.style.as_ref().and_then(|config| config.theme_name.as_deref());
+                let current = info
+                    .config
+                    .style
+                    .as_ref()
+                    .and_then(|config| config.theme_name.as_ref().map(|name| name.as_str()));
                 for (button, name) in buttons.iter().zip(names.iter()) {
                     button.set_active(current == Some(name.as_str()));
                 }

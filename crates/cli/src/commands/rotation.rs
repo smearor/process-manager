@@ -7,7 +7,6 @@ use process_manager_client::ProcessSelector;
 use process_manager_client::RotationReportInput;
 use process_manager_client::model::ProcessId;
 use process_manager_client::rotation_model::RotationProperty;
-use smearor_commons_geometry::Rotation;
 
 use crate::args::ReportArgs;
 use crate::args::RotationArgs;
@@ -19,16 +18,24 @@ use crate::parse;
 /// Runs the selected rotation contract operation.
 pub async fn run(client: &ProcessManagerClient, args: &RotationArgs, json: bool) -> Result<(), ClientError> {
     match &args.command {
-        RotationCommand::SetRotation(set) => emit(json, client.set_rotation(&selector(&set.selector)?, Rotation::from_degrees(set.degrees)).await?),
+        RotationCommand::SetRotation(set) => emit(json, client.set_rotation(&selector(&set.selector)?, set.rotation).await?),
         RotationCommand::SetFill(set) => emit(json, client.set_fill(&selector(&set.selector)?, set.enabled).await?),
         RotationCommand::SetFillStrategy(set) => emit(json, client.set_fill_strategy(&selector(&set.selector)?, set.strategy).await?),
         RotationCommand::SetNaturalChildSize(set) => emit(json, client.set_natural_child_size(&selector(&set.selector)?, set.enabled).await?),
         RotationCommand::SetMeasureRotatedBounds(set) => emit(json, client.set_measure_rotated_bounds(&selector(&set.selector)?, set.enabled).await?),
         RotationCommand::SetGestureRotation(set) => emit(json, client.set_gesture_rotation(&selector(&set.selector)?, set.enabled).await?),
         RotationCommand::SetAnimations(set) => emit(json, client.set_animations(&selector(&set.selector)?, set.enabled).await?),
-        RotationCommand::SetAnimationSpeedMs(set) => emit(json, client.set_animation_speed_ms(&selector(&set.selector)?, set.ms).await?),
-        RotationCommand::SetAnimationOvershoot(set) => emit(json, client.set_animation_overshoot(&selector(&set.selector)?, set.factor).await?),
-        RotationCommand::SetAnimationZoom(set) => emit(json, client.set_animation_zoom(&selector(&set.selector)?, set.factor).await?),
+        RotationCommand::SetAnimationSpeedMs(set) => emit(
+            json,
+            client
+                .set_animation_speed_ms(
+                    &selector(&set.selector)?,
+                    i32::try_from(set.ms.as_u64()).map_err(|error| ClientError::Protocol(format!("animation speed {error}")))?,
+                )
+                .await?,
+        ),
+        RotationCommand::SetAnimationOvershoot(set) => emit(json, client.set_animation_overshoot(&selector(&set.selector)?, set.overshoot).await?),
+        RotationCommand::SetAnimationZoom(set) => emit(json, client.set_animation_zoom(&selector(&set.selector)?, set.zoom).await?),
         RotationCommand::SetAnimationKind(set) => emit(json, client.set_animation_kind(&selector(&set.selector)?, set.kind).await?),
         RotationCommand::SetInputRegion(set) => emit(json, client.set_input_region(&selector(&set.selector)?, set.enabled).await?),
         RotationCommand::Report(report) => emit(json, report_batch(client, report).await?),

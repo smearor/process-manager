@@ -15,10 +15,15 @@ use process_manager_client::rotation_model::AnimationKind;
 use process_manager_client::rotation_model::FillStrategy;
 use process_manager_client::theme_model::ColorScheme;
 use process_manager_client::theme_model::NamedColors;
+use process_manager_client::theme_model::StyleMode;
 use process_manager_client::translucency_model::AnimationEasing;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_json::json;
+use smearor_commons_color::Alpha;
+use smearor_commons_geometry::Rotation;
+use smearor_commons_timing::Milliseconds;
+use std::str::FromStr;
 
 /// Parses `text` into a serde-renamed enum: normalized to
 /// `SCREAMING_SNAKE` first, then a bare fallback with all `_`
@@ -88,6 +93,35 @@ pub fn animation_kind(text: &str) -> Result<AnimationKind, String> {
 /// [`ColorScheme`] clap `value_parser`.
 pub fn color_scheme(text: &str) -> Result<ColorScheme, String> {
     by_kebab_name(text)
+}
+
+/// [`StyleMode`] clap `value_parser`.
+pub fn style_mode(text: &str) -> Result<StyleMode, String> {
+    by_kebab_name(text)
+}
+
+/// [`Alpha`] clap `value_parser` - the float parses, `Alpha::new`
+/// clamps into `0.0..=1.0`.
+pub fn alpha(text: &str) -> Result<Alpha, String> {
+    text.parse::<f64>().map(Alpha::new).map_err(|error| format!("opacity '{text}': {error}"))
+}
+
+/// [`Rotation`] clap `value_parser` - the degree input parses,
+/// `Rotation::from_degrees` snaps exact right angles.
+pub fn rotation(text: &str) -> Result<Rotation, String> {
+    text.parse::<f64>()
+        .map(Rotation::from_degrees)
+        .map_err(|error| format!("rotation '{text}': {error}"))
+}
+
+/// [`Milliseconds`] clap `value_parser` - bounded to the GraphQL
+/// `Int` range, which carries the value on the wire.
+pub fn milliseconds(text: &str) -> Result<Milliseconds, String> {
+    let milliseconds = Milliseconds::from_str(text).map_err(|error| format!("milliseconds '{text}': {error}"))?;
+    if milliseconds.as_u64() > i32::MAX as u64 {
+        return Err(format!("milliseconds '{text}': exceeds the 32-bit wire maximum"));
+    }
+    Ok(milliseconds)
 }
 
 /// [`AnimationEasing`] clap `value_parser`.

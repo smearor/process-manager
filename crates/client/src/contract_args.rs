@@ -20,6 +20,7 @@ use smearor_rotation_model::RotationMode;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::KnownColorNames;
 use smearor_theme_model::NamedColors;
+use smearor_theme_model::StyleMode;
 use smearor_translucency_model::AnimationEasing;
 
 /// The GraphQL enum spelling of a serde-serialized model enum:
@@ -135,6 +136,7 @@ contract_arg_enum!(FillStrategyArgument(FillStrategy) => FillStrategy, "FillStra
 contract_arg_enum!(AnimationKindArgument(AnimationKind) => AnimationKind, "AnimationKind", "`kind` argument - the `AnimationKind` enum.");
 contract_arg_enum!(AnimationEasingArgument(AnimationEasing) => AnimationEasing, "AnimationEasing", "`easing` argument - the `AnimationEasing` enum.");
 contract_arg_enum!(ColorSchemeArgument(ColorScheme) => ColorScheme, "ColorScheme", "`scheme` argument - the `ColorScheme` enum.");
+contract_arg_enum!(StyleModeArgument(StyleMode) => StyleMode, "StyleMode", "`mode` argument/`styleMode` field - the `StyleMode` enum.");
 contract_arg_enum_lowercase!(DisplayModeArgument(DisplayMode) => DisplayMode, "DisplayMode", "`mode` argument - the `DisplayMode` enum.");
 contract_arg_enum_lowercase!(SmearorLayerArgument(SmearorLayer) => SmearorLayer, "SmearorLayer", "`layer` argument - the `SmearorLayer` enum.");
 contract_arg_scalar!(NamedColorsArgument(NamedColors) => JSON, "`colors` argument - the `NamedColors` map as `JSON`.");

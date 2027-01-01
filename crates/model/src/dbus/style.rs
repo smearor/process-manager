@@ -6,6 +6,7 @@
 use crate::Label;
 use crate::ProcessEventData;
 use crate::ProcessId;
+use std::collections::HashMap;
 use zbus::fdo;
 
 /// Typed client stub for `io.smearor.ProcessManager1.Style`.
@@ -36,17 +37,36 @@ pub trait ProcessManagerStyle {
 
     /// Sets the `NamedColors` (`name -> CSS color` overrides) of process
     /// `id`; an empty map clears all named colors on the child.
-    async fn set_named_colors(&self, id: ProcessId, colors: std::collections::HashMap<String, String>) -> fdo::Result<()>;
+    async fn set_named_colors(&self, id: ProcessId, colors: HashMap<String, String>) -> fdo::Result<()>;
 
     /// Sets the `NamedColors` of every process under `label`; returns
     /// the affected `ProcessId`s.
-    async fn set_named_colors_label(&self, label: Label, colors: std::collections::HashMap<String, String>) -> fdo::Result<Vec<ProcessId>>;
+    async fn set_named_colors_label(&self, label: Label, colors: HashMap<String, String>) -> fdo::Result<Vec<ProcessId>>;
+
+    /// Sets the `Stylesheet` of process `id` - inline CSS for the
+    /// child's dedicated provider; `''` removes it. Same
+    /// forwarding/carry-over semantics as `SetColorScheme`.
+    async fn set_stylesheet(&self, id: ProcessId, css: &str) -> fdo::Result<()>;
+
+    /// Sets the `Stylesheet` of every process under `label`; returns
+    /// the affected `ProcessId`s.
+    async fn set_stylesheet_label(&self, label: Label, css: &str) -> fdo::Result<Vec<ProcessId>>;
+
+    /// Sets the `StyleMode` of process `id` - the declared rollout
+    /// participation. `mode` is one of `none`, `fixed`, `remember`,
+    /// `follow`. Same forwarding/carry-over semantics as
+    /// `SetColorScheme`.
+    async fn set_style_mode(&self, id: ProcessId, mode: &str) -> fdo::Result<()>;
+
+    /// Sets the `StyleMode` of every process under `label`; returns
+    /// the affected `ProcessId`s.
+    async fn set_style_mode_label(&self, label: Label, mode: &str) -> fdo::Result<Vec<ProcessId>>;
 
     /// A process reports its current `io.smearor.Style1` property
     /// values - same engine operation as the `Set*` calls, expressing
     /// actual state instead of a requested target. Unknown property
     /// names are skipped.
-    async fn report_style(&self, id: ProcessId, properties: std::collections::HashMap<String, zbus::OwnedVariant>) -> fdo::Result<()>;
+    async fn report_style(&self, id: ProcessId, properties: HashMap<String, zbus::OwnedVariant>) -> fdo::Result<()>;
 
     /// An `io.smearor.Style1` property of a process changed -
     /// `property` is the interface's D-Bus name, `value` its

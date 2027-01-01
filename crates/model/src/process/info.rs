@@ -33,6 +33,8 @@ use smearor_theme_model::ColorScheme;
 use smearor_theme_model::NamedColors;
 use smearor_theme_model::StyleReport;
 #[cfg(feature = "async-graphql")]
+use smearor_theme_model::ThemeName;
+#[cfg(feature = "async-graphql")]
 use smearor_translucency_model::AnimationEasing;
 use smearor_translucency_model::SurfaceReport;
 use std::sync::Arc;
@@ -258,7 +260,7 @@ impl ProcessInfo {
     }
 
     /// `ThemeName` (Style1) - the requested `gtk-theme-name`.
-    async fn theme_name(&self) -> Option<String> {
+    async fn theme_name(&self) -> Option<ThemeName> {
         self.config.style.as_ref()?.theme_name.clone()
     }
 

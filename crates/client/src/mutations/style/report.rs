@@ -13,6 +13,7 @@ use crate::ProcessManagerClient;
 use crate::contract_args::ColorSchemeArgument;
 use crate::contract_args::KnownColorNamesArgument;
 use crate::contract_args::NamedColorsArgument;
+use crate::contract_args::StyleModeArgument;
 
 /// The `StyleReportInput` fields - `None` fields are omitted from the
 /// document.
@@ -32,6 +33,12 @@ pub struct StyleReportInput {
     /// `NamedColors` - `name -> CSS color` overrides in use.
     #[cynic(skip_serializing_if = "Option::is_none")]
     pub named_colors: Option<NamedColorsArgument>,
+    /// `Stylesheet` - the pushed inline CSS in use.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub stylesheet: Option<String>,
+    /// `StyleMode` - the declared rollout participation in use.
+    #[cynic(skip_serializing_if = "Option::is_none")]
+    pub style_mode: Option<StyleModeArgument>,
     /// `KnownColorNames` - the named-color slots the backend honors
     /// (read-only).
     #[cynic(skip_serializing_if = "Option::is_none")]
@@ -49,8 +56,10 @@ impl FromIterator<StyleProperty> for StyleReportInput {
         for property in iter {
             match property {
                 StyleProperty::ColorScheme(scheme) => input.color_scheme = Some(scheme.into()),
-                StyleProperty::ThemeName(name) => input.theme_name = Some(name),
+                StyleProperty::ThemeName(name) => input.theme_name = Some(name.into_string()),
                 StyleProperty::NamedColors(colors) => input.named_colors = Some(colors.into()),
+                StyleProperty::Stylesheet(css) => input.stylesheet = Some(css.into_string()),
+                StyleProperty::StyleMode(mode) => input.style_mode = Some(mode.into()),
                 StyleProperty::KnownColorNames(names) => input.known_color_names = Some(names.into()),
                 StyleProperty::SupportedProperties(names) => input.supported_properties = Some(names.into_vec()),
             }

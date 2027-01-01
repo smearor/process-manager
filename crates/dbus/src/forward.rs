@@ -194,8 +194,10 @@ impl ContractProperty {
             },
             Self::Style(property) => match property {
                 StyleProperty::ColorScheme(scheme) => Variant::new(scheme.to_string()),
-                StyleProperty::ThemeName(name) => Variant::new(name.clone()),
+                StyleProperty::ThemeName(name) => Variant::new(name.to_string()),
                 StyleProperty::NamedColors(colors) => Variant::from(BTreeMap::<String, String>::from(colors.clone())),
+                StyleProperty::Stylesheet(css) => Variant::new(css.to_string()),
+                StyleProperty::StyleMode(mode) => Variant::new(mode.to_string()),
                 StyleProperty::KnownColorNames(names) => Variant::from(names.as_slice().iter().map(|name| name.as_str().to_string()).collect::<Vec<String>>()),
                 StyleProperty::SupportedProperties(names) => Variant::new(names.as_slice().to_vec()),
             },
@@ -271,6 +273,7 @@ mod tests {
     use smearor_theme_model::ColorScheme;
     use smearor_theme_model::NamedColors;
     use smearor_theme_model::SupportedProperties as StyleSupportedProperties;
+    use smearor_theme_model::ThemeName;
     use smearor_translucency_model::AnimationEasing;
     use smearor_translucency_model::SupportedProperties as SurfaceSupportedProperties;
     use std::collections::BTreeMap;
@@ -305,7 +308,7 @@ mod tests {
             ContractProperty::Surface(SurfaceProperty::AnimationEasing(AnimationEasing::EaseOut)),
             ContractProperty::Surface(SurfaceProperty::SupportedProperties(SurfaceSupportedProperties::from(vec!["ClickThrough".to_string()]))),
             ContractProperty::Style(StyleProperty::ColorScheme(ColorScheme::ForceDark)),
-            ContractProperty::Style(StyleProperty::ThemeName("Adwaita".to_string())),
+            ContractProperty::Style(StyleProperty::ThemeName(ThemeName::from("Adwaita"))),
             ContractProperty::Style(StyleProperty::NamedColors(NamedColors::from(BTreeMap::from([("accent".to_string(), "#fff".to_string())])))),
             ContractProperty::Style(StyleProperty::SupportedProperties(StyleSupportedProperties::from(vec!["ColorScheme".to_string()]))),
             ContractProperty::Presentation(PresentationProperty::Mode(DisplayMode::Layer)),

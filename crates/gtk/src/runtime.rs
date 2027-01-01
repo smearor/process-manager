@@ -239,8 +239,10 @@ async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: Style
     let selector = ProcessSelector::id(id);
     let set = match property {
         StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, scheme).await?,
-        StyleProperty::ThemeName(name) => client.set_theme_name(&selector, name).await?,
+        StyleProperty::ThemeName(name) => client.set_theme_name(&selector, name.into_string()).await?,
         StyleProperty::NamedColors(colors) => client.set_named_colors(&selector, colors).await?,
+        StyleProperty::Stylesheet(css) => client.set_stylesheet(&selector, css.into_string()).await?,
+        StyleProperty::StyleMode(mode) => client.set_style_mode(&selector, mode).await?,
         StyleProperty::KnownColorNames(_) | StyleProperty::SupportedProperties(_) => {
             warn!("SetStyle got a read-only property - it arrives via reports only");
             false

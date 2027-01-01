@@ -1,0 +1,19 @@
+//! `SetStyleModeArgs` - arguments for the `set_style_mode` tool.
+
+use process_manager_model::Label;
+use process_manager_model::ProcessId;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use smearor_theme_model::StyleMode;
+
+/// Arguments for `set_style_mode`.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetStyleModeArgs {
+    /// Identifier of the target process (mutually exclusive with `label`).
+    pub id: Option<ProcessId>,
+    /// Label whose processes are targeted (mutually exclusive with `id`).
+    pub label: Option<Label>,
+    /// `StyleMode` - the declared rollout participation (`"none"`,
+    /// `"fixed"`, `"remember"`, `"follow"`).
+    pub mode: StyleMode,
+}

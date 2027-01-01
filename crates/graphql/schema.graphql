@@ -1164,6 +1164,16 @@ type ProcessMutation {
 	"""
 	setNamedColors(colors: JSON!): Boolean!
 	"""
+	`Stylesheet` - inline CSS for the child's dedicated provider;
+	`''` removes it.
+	"""
+	setStylesheet(css: String!): Boolean!
+	"""
+	`StyleMode` - the declared rollout participation (meta-state;
+	the child holds and reports it, never branches on it).
+	"""
+	setStyleMode(mode: StyleMode!): Boolean!
+	"""
 	The process reports its own `io.smearor.Style1` properties.
 	"""
 	reportStyle(properties: StyleReportInput!): Boolean!
@@ -1650,6 +1660,40 @@ enum StdioConfig {
 }
 
 """
+How the application participates in theme rollouts - the payload
+of `io.smearor.Style1`'s `StyleMode` property.
+
+The property is meta-state: the backend holds and reports the
+value, the application never branches on it - the theme daemon
+writes the participation it configured for the app's label.
+
+The `Display`/`FromStr` pair carries the wire name used by
+`io.smearor.Style1`'s `StyleMode` and by the
+`IO_SMEAROR_STYLE_MODE` environment variable.
+"""
+enum StyleMode {
+	"""
+	Never styled - the app's own declarations always win.
+	"""
+	NONE
+	"""
+	Theme applies; manual `Style1` writes stay until the next
+	apply.
+	"""
+	FIXED
+	"""
+	Like `fixed`; the daemon persists the last rollout per target
+	and re-applies it after restart/respawn.
+	"""
+	REMEMBER
+	"""
+	Like `remember`; additionally wallpaper palette hints derive
+	styles onto the target.
+	"""
+	FOLLOW
+}
+
+"""
 The `io.smearor.Style1` properties a process reports as its actual
 state - the GraphQL spelling of the contract's `a{sv}` property map
 (`ReportStyle` on D-Bus).
@@ -1667,6 +1711,14 @@ input StyleReportInput {
 	`NamedColors` - `name -> CSS color` overrides in use.
 	"""
 	namedColors: JSON
+	"""
+	`Stylesheet` - the pushed inline CSS in use.
+	"""
+	stylesheet: String
+	"""
+	`StyleMode` - the declared rollout participation in use.
+	"""
+	styleMode: StyleMode
 	"""
 	`KnownColorNames` - the named-color slots the backend honors
 	(read-only).
