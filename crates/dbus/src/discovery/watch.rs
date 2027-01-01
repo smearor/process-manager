@@ -150,19 +150,11 @@ impl Discovery {
             let _ = self.handle.try_send_command(ControlCommand::drop_external(well_known.as_str()));
         }
         self.unwatch(id);
-        // `capabilities` keeps its canonical-only semantics: a process
-        // serving exclusively named instances must not light up the
-        // canonical contract groups whose writes would go nowhere.
-        let interfaces: Vec<SmearorInterface> = endpoints
-            .iter()
-            .filter(|endpoint| endpoint.instance.is_none())
-            .map(|endpoint| endpoint.interface)
-            .collect();
         self.map.insert(
             id,
             ChildServices {
                 bus_name: well_known.to_owned().into(),
-                interfaces,
+                endpoints: endpoints.clone(),
             },
         );
         // Report watchers stay on the canonical endpoints until the

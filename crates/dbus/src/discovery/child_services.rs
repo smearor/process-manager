@@ -1,12 +1,13 @@
-use process_manager_model::SmearorInterface;
+use crate::discovery::ContractEndpoint;
 use zbus::names::OwnedWellKnownName;
 
-/// The smearor contracts one managed process exposes on the session
-/// bus.
+/// The smearor contract endpoints one managed process exposes on the
+/// session bus.
 ///
 /// `bus_name` is the well-known name the process owns (conventionally
-/// the app's `application_id`); `interfaces` lists the contracts
-/// confirmed by introspecting the fixed `/io/smearor/*` object paths.
+/// the app's `application_id`); `endpoints` lists the contracts
+/// confirmed by introspecting the `/io/smearor/*` object paths -
+/// canonical endpoints (`instance: None`) and named instances mixed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[must_use]
 pub struct ChildServices {
@@ -15,7 +16,8 @@ pub struct ChildServices {
     /// contracts.
     pub bus_name: OwnedWellKnownName,
 
-    /// The `io.smearor.*` contracts present under `/io/smearor/*` on
-    /// `bus_name`.
-    pub interfaces: Vec<SmearorInterface>,
+    /// Every confirmed endpoint - canonical (`instance: None`) and
+    /// named instances mixed; order follows `SmearorInterface::ALL`
+    /// then instance segment.
+    pub endpoints: Vec<ContractEndpoint>,
 }

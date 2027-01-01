@@ -43,7 +43,11 @@ pub(crate) async fn forward(connection: &Connection, services: &ServiceMap, even
     let Some(target) = forward_target(event) else { return };
     let Some(child) = services.get(target.id) else { return };
     let interface = target.property.interface();
-    if !child.interfaces.contains(&interface) {
+    let canonical = child
+        .endpoints
+        .iter()
+        .any(|endpoint| endpoint.instance.is_none() && endpoint.interface == interface);
+    if !canonical {
         debug!(
             "not forwarding {}.{} to {} - child serves no {:?}",
             interface.dbus_name(),

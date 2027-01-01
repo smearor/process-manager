@@ -60,12 +60,20 @@ impl ContractStateSource {
         let Some(child) = self.services.get(info.id) else { return };
         // The engine snapshot keeps `capabilities` at spawn-time empty;
         // overlay the discovery result here so GraphQL matches the
-        // D-Bus ListProcesses overlay.
-        info.capabilities = child.interfaces.clone();
-        for &interface in &child.interfaces {
-            match self.get_all(child.bus_name.as_str(), interface).await {
-                Ok(properties) => apply_properties(info, interface, &properties),
-                Err(error) => debug!("GetAll on {}.{} failed ({}): keeping desired state", child.bus_name, interface.dbus_name(), error),
+        // D-Bus ListProcesses overlay. Canonical endpoints only - a
+        // process serving exclusively named instances owns no
+        // canonical contract group.
+        for endpoint in &child.endpoints {
+            // Instance endpoints get their `GetAll` in P3e.
+            if endpoint.instance.is_some() {
+                continue;
+            }
+            info.capabilities.push(endpoint.interface);
+            match self.get_all(child.bus_name.as_str(), endpoint.interface).await {
+                Ok(properties) => apply_properties(info, endpoint.interface, &properties),
+                Err(error) => {
+                    debug!("GetAll on {}.{} failed ({}): keeping desired state", child.bus_name, endpoint.interface.dbus_name(), error)
+                }
             }
         }
     }
