@@ -12,12 +12,14 @@
 
 mod api;
 mod error;
+mod graphql_interface;
 mod schema;
 mod serve;
 
 pub use api::EventFilter;
 pub use api::ProcessEvent;
 pub use error::GraphqlError;
+pub use graphql_interface::GraphqlInterface;
 pub use process_manager_runtime::InterfaceAuth;
 pub use schema::MutationRoot;
 pub use schema::QueryRoot;

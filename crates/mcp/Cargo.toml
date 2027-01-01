@@ -17,6 +17,7 @@ process-manager-runtime.workspace = true
 rmcp = { workspace = true }
 schemars.workspace = true
 smearor-commons-color = { workspace = true, features = ["schemars"] }
+smearor-commons-daemon.workspace = true
 smearor-commons-geometry = { workspace = true, features = ["schemars"] }
 smearor-commons-layer = { workspace = true, features = ["schemars"] }
 smearor-commons-timing = { workspace = true, features = ["schemars"] }

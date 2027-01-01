@@ -14,6 +14,7 @@
 //! shared tokio runtime next to the GraphQL interface.
 
 mod contract_state;
+mod dbus_interface;
 pub mod discovery;
 mod error;
 mod forward;
@@ -23,6 +24,7 @@ mod serve;
 mod service;
 
 pub use contract_state::ContractStateSource;
+pub use dbus_interface::DbusInterface;
 pub use discovery::ChildServices;
 pub use discovery::Discovery;
 pub use discovery::ServiceMap;

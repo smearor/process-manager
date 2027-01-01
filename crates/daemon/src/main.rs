@@ -16,8 +16,10 @@ use crate::config::DaemonConfig;
 use clap::Parser;
 use miette::IntoDiagnostic;
 use miette::miette;
+use process_manager_dbus::DbusInterface;
+use process_manager_graphql::GraphqlInterface;
 use process_manager_graphql::InterfaceAuth;
-use process_manager_graphql::serve;
+use process_manager_mcp::McpInterface;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineRuntime;
 use process_manager_runtime::RuntimeLoop;
@@ -26,6 +28,7 @@ use smearor_commons_daemon::ServiceUnit;
 use smearor_commons_daemon::init_tracing;
 use smearor_commons_daemon::init_tracing_to;
 use smearor_commons_daemon::sd_notify;
+use smearor_commons_daemon::spawn_interface;
 use smearor_commons_daemon::wait_for_shutdown_and_stopping;
 use smearor_commons_xdg::AppDirs;
 use std::sync::Arc;
@@ -111,55 +114,32 @@ async fn main() -> miette::Result<()> {
     // Stdio mode: the MCP host spawned this daemon and owns stdin/stdout -
     // no HTTP/D-Bus interfaces; the task completes on client disconnect
     // and drives the shutdown below.
-    let mcp_stdio_task = cli.mcp_stdio.then(|| {
-        let mcp_handle = handle.clone();
-        let mcp_auth = interface_auth.clone();
-        tokio::spawn(async move {
-            if let Err(error) = process_manager_mcp::serve_stdio(mcp_handle, mcp_auth).await {
-                warn!(%error, "MCP stdio server failed");
-            }
-        })
-    });
+    let mcp_stdio_task = cli
+        .mcp_stdio
+        .then(|| spawn_interface(McpInterface::stdio(handle.clone(), interface_auth.clone())));
 
     if !cli.mcp_stdio {
-        // Like D-Bus/MCP below: a failed serve (e.g. address in use) is
-        // logged, not propagated - the daemon keeps running with its
-        // remaining interfaces.
+        // A failed serve (missing session bus, address in use) is logged
+        // inside `spawn_interface`, not propagated - the daemon keeps
+        // running with its remaining interfaces.
         // Shared between the D-Bus service (fills it once its session
         // connection exists) and GraphQL (resolvers merge live
         // `GetAll` results into `config`); stays empty headless.
         let contract_state = std::sync::Arc::new(std::sync::OnceLock::new());
-        let graphql_addr = config.interfaces.graphql_listen;
-        let graphql_handle = handle.clone();
-        let graphql_auth = interface_auth.clone();
-        let graphql_shutdown = remote_shutdown.clone();
-        let graphql_contract_state = contract_state.clone();
-        tokio::spawn(async move {
-            if let Err(error) = serve(graphql_handle, graphql_addr, graphql_auth, graphql_shutdown, graphql_contract_state).await {
-                warn!(%error, "GraphQL server failed");
-            }
-        });
-
-        // D-Bus is session-bus scoped - a missing bus (headless) must not
-        // kill the daemon, so a failed serve is logged, not propagated.
-        let dbus_handle = handle.clone();
-        let dbus_shutdown = remote_shutdown.clone();
-        let bus_name = cli.dbus.clone();
-        tokio::spawn(async move {
-            if let Err(error) = process_manager_dbus::serve(dbus_handle, bus_name, dbus_shutdown, contract_state).await {
-                warn!(%error, "D-Bus service failed");
-            }
-        });
-
-        let mcp_addr = config.interfaces.mcp_listen;
-        let mcp_allowed_hosts = config.interfaces.mcp_allowed_hosts;
-        let mcp_handle = handle.clone();
-        let mcp_auth = interface_auth.clone();
-        tokio::spawn(async move {
-            if let Err(error) = process_manager_mcp::serve_http(mcp_handle, mcp_addr, mcp_auth, mcp_allowed_hosts).await {
-                warn!(%error, "MCP HTTP server failed");
-            }
-        });
+        spawn_interface(GraphqlInterface::new(
+            handle.clone(),
+            config.interfaces.graphql_listen,
+            interface_auth.clone(),
+            remote_shutdown.clone(),
+            contract_state.clone(),
+        ));
+        spawn_interface(DbusInterface::new(handle.clone(), cli.dbus.clone(), remote_shutdown.clone(), contract_state));
+        spawn_interface(McpInterface::http(
+            handle.clone(),
+            interface_auth.clone(),
+            config.interfaces.mcp_listen,
+            config.interfaces.mcp_allowed_hosts,
+        ));
     }
     // Notifications are best-effort - a broken socket must not kill the daemon.
     if let Err(error) = sd_notify::ready() {

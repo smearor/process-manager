@@ -14,10 +14,14 @@
 //! check. `security.remote_mutation` applies to both transports - the
 //! tools are a remote-control channel like the HTTP interfaces.
 
+mod mcp_interface;
+mod mcp_transport;
 mod serve;
 mod server;
 mod tool_args;
 
+pub use mcp_interface::McpInterface;
+pub use mcp_transport::McpTransport;
 pub use serve::serve_http;
 pub use serve::serve_stdio;
 pub use server::ProcessManagerMcp;

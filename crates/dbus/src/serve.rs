@@ -4,23 +4,19 @@
 use crate::contract_state::ContractStateSource;
 use crate::discovery::Discovery;
 use crate::discovery::ServiceMap;
-use crate::forward::forward;
 use crate::service::PresentationService;
 use crate::service::ProcessManagerService;
 use crate::service::RotationService;
+use crate::service::SignalSink;
 use crate::service::StyleService;
 use crate::service::SurfaceService;
-use crate::service::signals::emit_lagged;
-use crate::service::signals::emit_signal;
 use process_manager_runtime::EngineHandle;
 use smearor_commons_daemon::BusName;
-use std::future::pending;
+use smearor_commons_daemon::EventSink;
 use std::sync::Arc;
 use std::sync::OnceLock;
 use tokio::sync::Notify;
-use tokio::sync::broadcast::error::RecvError;
 use tracing::info;
-use tracing::warn;
 use zbus::connection;
 use zbus::object_server::SignalEmitter;
 
@@ -71,26 +67,6 @@ pub async fn serve(
     tokio::spawn(Discovery::new(connection.clone(), handle.clone(), services.clone()).run());
 
     let emitter = SignalEmitter::new(&connection, OBJECT_PATH)?;
-    let mut events = handle.subscribe();
-    loop {
-        match events.recv().await {
-            Ok(event) => {
-                emit_signal(&emitter, &event).await;
-                forward(&connection, &services, &event).await;
-            }
-            Err(RecvError::Lagged(skipped)) => {
-                warn!(skipped, "D-Bus signal forwarder lagged");
-                emit_lagged(&emitter, skipped).await;
-            }
-            Err(RecvError::Closed) => {
-                info!("event stream closed, stopping D-Bus signals");
-                break;
-            }
-        }
-    }
-
-    // Keep the connection alive after the event stream ends so methods
-    // stay callable.
-    pending::<()>().await;
-    Ok(())
+    let sink = SignalSink::new(connection.clone(), services.clone());
+    sink.run(handle.subscribe(), emitter).await
 }
