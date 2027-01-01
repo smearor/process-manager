@@ -2632,6 +2632,7 @@ dependencies = [
  "serde_json",
  "smearor-commons-color",
  "smearor-commons-contract",
+ "smearor-commons-daemon",
  "smearor-commons-geometry",
  "smearor-commons-layer",
  "smearor-commons-timing",

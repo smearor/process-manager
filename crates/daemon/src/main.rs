@@ -144,9 +144,9 @@ async fn main() -> miette::Result<()> {
         // kill the daemon, so a failed serve is logged, not propagated.
         let dbus_handle = handle.clone();
         let dbus_shutdown = remote_shutdown.clone();
-        let bus_name = cli.dbus.clone().unwrap_or_else(|| process_manager_dbus::BUS_NAME.to_string());
+        let bus_name = cli.dbus.clone();
         tokio::spawn(async move {
-            if let Err(error) = process_manager_dbus::serve(dbus_handle, &bus_name, dbus_shutdown, contract_state).await {
+            if let Err(error) = process_manager_dbus::serve(dbus_handle, bus_name, dbus_shutdown, contract_state).await {
                 warn!(%error, "D-Bus service failed");
             }
         });

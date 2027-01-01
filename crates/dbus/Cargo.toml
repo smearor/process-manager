@@ -18,6 +18,7 @@ process-manager-runtime.workspace = true
 serde_json.workspace = true
 smearor-commons-color.workspace = true
 smearor-commons-contract.workspace = true
+smearor-commons-daemon.workspace = true
 smearor-commons-geometry.workspace = true
 smearor-commons-layer.workspace = true
 smearor-commons-timing.workspace = true

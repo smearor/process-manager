@@ -13,6 +13,7 @@ use crate::service::SurfaceService;
 use crate::service::signals::emit_lagged;
 use crate::service::signals::emit_signal;
 use process_manager_runtime::EngineHandle;
+use smearor_commons_daemon::BusName;
 use std::future::pending;
 use std::sync::Arc;
 use std::sync::OnceLock;
@@ -35,16 +36,23 @@ pub const OBJECT_PATH: &str = "/io/smearor/ProcessManager";
 /// [`DomainEvent`](process_manager_model::DomainEvent)s from the runtime's
 /// broadcast channel as D-Bus signals.
 ///
-/// `bus_name` is the well-known name to request on the session bus
-/// ([`BUS_NAME`] by default).
+/// `bus_name` overrides the well-known name requested on the
+/// session bus ([`BUS_NAME`] when `None`) - a second daemon
+/// instance can coexist with the first under a custom name.
 ///
 /// Returns when the connection builder fails (no session bus, name
 /// already owned); an engine shutdown only stops the signal forwarder -
 /// methods stay callable while the daemon lives.
-pub async fn serve(handle: EngineHandle, bus_name: &str, remote_shutdown: Arc<Notify>, contract_state: Arc<OnceLock<ContractStateSource>>) -> zbus::Result<()> {
+pub async fn serve(
+    handle: EngineHandle,
+    bus_name: Option<BusName>,
+    remote_shutdown: Arc<Notify>,
+    contract_state: Arc<OnceLock<ContractStateSource>>,
+) -> zbus::Result<()> {
     let services = ServiceMap::default();
+    let bus_name = bus_name.map(|name| name.into_inner()).unwrap_or_else(|| BUS_NAME.to_string());
     let connection = connection::Builder::session()
-        .name(bus_name)
+        .name(bus_name.as_str())
         .serve_at(OBJECT_PATH, ProcessManagerService::new(handle.clone(), remote_shutdown, services.clone()))
         .serve_at(OBJECT_PATH, RotationService::new(handle.clone()))
         .serve_at(OBJECT_PATH, SurfaceService::new(handle.clone()))
@@ -52,7 +60,7 @@ pub async fn serve(handle: EngineHandle, bus_name: &str, remote_shutdown: Arc<No
         .serve_at(OBJECT_PATH, PresentationService::new(handle.clone()))
         .build()
         .await?;
-    info!(bus = bus_name, path = OBJECT_PATH, "D-Bus service listening");
+    info!(bus = %bus_name, path = OBJECT_PATH, "D-Bus service listening");
 
     // Live contract reads share this connection - published so the
     // GraphQL resolvers can merge `GetAll` results into `config`.

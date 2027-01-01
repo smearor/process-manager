@@ -1,5 +1,6 @@
 use crate::cli::Commands;
 use clap::Parser;
+use smearor_commons_daemon::BusName;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
@@ -25,10 +26,11 @@ pub struct Args {
     pub mcp_listen: Option<SocketAddr>,
 
     /// Serve `io.smearor.ProcessManager1` on the session bus under NAME -
-    /// bare `--dbus` uses the default `io.smearor.ProcessManager`. A custom
-    /// name lets a second daemon instance coexist with the first.
-    #[arg(long, value_name = "NAME", num_args = 0..=1, default_missing_value = "io.smearor.ProcessManager")]
-    pub dbus: Option<String>,
+    /// bare `--dbus` uses the service's default `BUS_NAME`. A custom
+    /// name lets a second daemon instance coexist with the first; the
+    /// well-known name syntax is validated at parse.
+    #[arg(long, value_name = "NAME", num_args = 0..=1, default_missing_value = process_manager_dbus::BUS_NAME)]
+    pub dbus: Option<BusName>,
 
     /// Serve MCP on stdin/stdout instead of the HTTP/D-Bus interfaces -
     /// for MCP hosts that spawn the daemon themselves. Logging goes to
