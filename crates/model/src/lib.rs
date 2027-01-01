@@ -46,6 +46,7 @@ pub use process::DomainEvent;
 pub use process::EventKind;
 pub use process::ExitCode;
 pub use process::ExitSignal;
+pub use process::InstanceId;
 pub use process::ProcessEventData;
 pub use process::ProcessExitEvent;
 pub use process::ProcessId;

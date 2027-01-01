@@ -23,6 +23,7 @@ pub use id::ProcessId;
 pub use info::ProcessInfo;
 pub use metrics::ProcessMetrics;
 pub use process_event_data::ProcessEventData;
+pub use smearor_commons_contract::InstanceSegment as InstanceId;
 pub use smearor_interface::SmearorInterface;
 pub use spawn_sequence::SpawnSequence;
 pub use spawned_at::SpawnedAt;
