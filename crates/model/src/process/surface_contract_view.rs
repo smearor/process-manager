@@ -2,11 +2,11 @@
 //! `io.smearor.Surface1` contract set (desired `SurfaceConfig`
 //! fields + live `SurfaceReport` mirrors).
 //!
-//! Field logic stays in [`ContractFields`] - the resolvers here are
+//! Field logic stays in [`SurfaceFields`] - the resolvers here are
 //! schema plumbing only (unprefixed property names; the nesting
 //! under `contracts.surface` already scopes them).
 
-use crate::process::contract_fields::ContractFields;
+use crate::process::surface_fields::SurfaceFields;
 use smearor_commons_geometry::Rectangle;
 use smearor_translucency_model::AnimationEasing;
 
@@ -15,7 +15,7 @@ use smearor_translucency_model::AnimationEasing;
 /// Only the `Surface1` slots of `fields` are populated.
 pub struct SurfaceContractView<'a> {
     /// The field slice - `Surface1` slots populated, the rest `None`.
-    pub fields: ContractFields<'a>,
+    pub fields: SurfaceFields<'a>,
 }
 
 #[async_graphql::Object]
@@ -47,29 +47,29 @@ impl SurfaceContractView<'_> {
 
     /// `Animations` (Surface1) - animate opacity transitions.
     async fn animations(&self) -> Option<bool> {
-        self.fields.surface_animations()
+        self.fields.animations()
     }
 
     /// `AnimationSpeedMs` (Surface1) - transition duration in milliseconds.
     async fn animation_speed_ms(&self) -> Option<u64> {
-        self.fields.surface_animation_speed_ms()
+        self.fields.animation_speed_ms()
     }
 
     /// `AnimationEasing` (Surface1) - the transition timing curve.
     async fn animation_easing(&self) -> Option<AnimationEasing> {
-        self.fields.surface_animation_easing()
+        self.fields.animation_easing()
     }
 
     /// `ClickThroughRegion` (Surface1, read) - the surface-coordinate
     /// rectangles still taking input while `ClickThrough` is on, as
     /// last reported by the child.
     async fn click_through_region(&self) -> Option<Vec<Rectangle<i32>>> {
-        self.fields.surface_click_through_region()
+        self.fields.click_through_region()
     }
 
     /// `SupportedProperties` (Surface1) - the contract properties the
     /// child's surface backend declares; `None` while unreported.
     async fn supported_properties(&self) -> Option<Vec<String>> {
-        self.fields.surface_supported_properties()
+        self.fields.supported_properties()
     }
 }

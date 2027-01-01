@@ -2,11 +2,11 @@
 //! `io.smearor.Rotation1` contract set (desired `RotationConfig`
 //! fields + live `RotationReport` mirrors).
 //!
-//! Field logic stays in [`ContractFields`] - the resolvers here are
+//! Field logic stays in [`RotationFields`] - the resolvers here are
 //! schema plumbing only (unprefixed property names; the nesting
 //! under `contracts.rotation` already scopes them).
 
-use crate::process::contract_fields::ContractFields;
+use crate::process::rotation_fields::RotationFields;
 use smearor_rotation_model::AnimationKind;
 use smearor_rotation_model::FillStrategy;
 use smearor_rotation_model::RotationMode;
@@ -17,7 +17,7 @@ use smearor_rotation_model::RotationMode;
 pub struct RotationContractView<'a> {
     /// The field slice - `Rotation1` slots populated, the rest
     /// `None`.
-    pub fields: ContractFields<'a>,
+    pub fields: RotationFields<'a>,
 }
 
 #[async_graphql::Object]
@@ -80,7 +80,7 @@ impl RotationContractView<'_> {
     /// `SupportedProperties` (Rotation1) - the contract properties the
     /// child's rotation backend declares; `None` while unreported.
     async fn supported_properties(&self) -> Option<Vec<String>> {
-        self.fields.rotation_supported_properties()
+        self.fields.supported_properties()
     }
 
     /// `RotationMode` (Rotation1) - the rotation vocabulary the child's

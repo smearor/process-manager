@@ -3,6 +3,10 @@ use crate::process::ContractInstance;
 use crate::process::SmearorInterface;
 use crate::process::contract_fields::ContractFields;
 use crate::process::contracts_view::ContractsView;
+use crate::process::presentation_fields::PresentationFields;
+use crate::process::rotation_fields::RotationFields;
+use crate::process::style_fields::StyleFields;
+use crate::process::surface_fields::SurfaceFields;
 use smearor_commons_geometry::Rotation;
 use smearor_presentation_model::PresentationReport;
 use smearor_rotation_model::RotationReport;
@@ -66,14 +70,22 @@ impl ContractInstanceView {
     /// resolvers delegate to it.
     fn contract_fields(&self) -> ContractFields<'_> {
         ContractFields {
-            rotation: self.desired.as_ref().and_then(|desired| desired.rotation.as_ref()),
-            rotation_report: Some(&self.rotation_report),
-            style: self.desired.as_ref().and_then(|desired| desired.style.as_ref()),
-            style_report: Some(&self.style_report),
-            surface: self.desired.as_ref().and_then(|desired| desired.surface.as_ref()),
-            surface_report: Some(&self.surface_report),
-            presentation: self.desired.as_ref().and_then(|desired| desired.presentation.as_ref()),
-            presentation_report: Some(&self.presentation_report),
+            rotation: RotationFields {
+                desired: self.desired.as_ref().and_then(|desired| desired.rotation.as_ref()),
+                report: Some(&self.rotation_report),
+            },
+            style: StyleFields {
+                desired: self.desired.as_ref().and_then(|desired| desired.style.as_ref()),
+                report: Some(&self.style_report),
+            },
+            surface: SurfaceFields {
+                desired: self.desired.as_ref().and_then(|desired| desired.surface.as_ref()),
+                report: Some(&self.surface_report),
+            },
+            presentation: PresentationFields {
+                desired: self.desired.as_ref().and_then(|desired| desired.presentation.as_ref()),
+                report: Some(&self.presentation_report),
+            },
         }
     }
 }
@@ -102,7 +114,7 @@ mod tests {
         live.surface_report.supported_properties = vec!["Hidden".to_string()];
         let view = ContractInstanceView::new(&live, None);
         assert_eq!(view.id, "north");
-        assert!(view.contract_fields().click_through().is_none());
-        assert_eq!(view.contract_fields().surface_supported_properties(), Some(vec!["Hidden".to_string()]));
+        assert!(view.contract_fields().surface.click_through().is_none());
+        assert_eq!(view.contract_fields().surface.supported_properties(), Some(vec!["Hidden".to_string()]));
     }
 }

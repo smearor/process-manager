@@ -2,11 +2,11 @@
 //! `io.smearor.Style1` contract set (desired `StyleConfig` fields +
 //! live `StyleReport` mirrors).
 //!
-//! Field logic stays in [`ContractFields`] - the resolvers here are
+//! Field logic stays in [`StyleFields`] - the resolvers here are
 //! schema plumbing only (unprefixed property names; the nesting
 //! under `contracts.style` already scopes them).
 
-use crate::process::contract_fields::ContractFields;
+use crate::process::style_fields::StyleFields;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::NamedColors;
 use smearor_theme_model::ThemeName;
@@ -16,7 +16,7 @@ use smearor_theme_model::ThemeName;
 /// the `Style1` slots of `fields` are populated.
 pub struct StyleContractView<'a> {
     /// The field slice - `Style1` slots populated, the rest `None`.
-    pub fields: ContractFields<'a>,
+    pub fields: StyleFields<'a>,
 }
 
 #[async_graphql::Object]
@@ -39,12 +39,12 @@ impl StyleContractView<'_> {
     /// `KnownColorNames` (Style1) - the named-color slots the child
     /// declares; `None` while no vocabulary was reported.
     async fn known_color_names(&self) -> Option<Vec<String>> {
-        self.fields.style_known_color_names()
+        self.fields.known_color_names()
     }
 
     /// `SupportedProperties` (Style1) - the contract properties the
     /// child's style backend declares; `None` while unreported.
     async fn supported_properties(&self) -> Option<Vec<String>> {
-        self.fields.style_supported_properties()
+        self.fields.supported_properties()
     }
 }

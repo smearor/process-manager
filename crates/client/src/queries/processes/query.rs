@@ -39,9 +39,10 @@ mod tests {
             "spawnSequence",
             "config",
             "capabilities",
-            "rotationSupportedProperties",
-            "surfaceSupportedProperties",
-            "presentationSupportedModes",
+            "contracts",
+            "supportedProperties",
+            "supportedModes",
+            "clickThroughRegion",
         ] {
             assert!(query.contains(field), "missing {field} in: {query}");
         }
