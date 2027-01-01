@@ -272,6 +272,8 @@ mod tests {
     use smearor_rotation_model::SupportedProperties as RotationSupportedProperties;
     use smearor_theme_model::ColorScheme;
     use smearor_theme_model::NamedColors;
+    use smearor_theme_model::StyleMode;
+    use smearor_theme_model::Stylesheet;
     use smearor_theme_model::SupportedProperties as StyleSupportedProperties;
     use smearor_theme_model::ThemeName;
     use smearor_translucency_model::AnimationEasing;
@@ -310,6 +312,8 @@ mod tests {
             ContractProperty::Style(StyleProperty::ColorScheme(ColorScheme::ForceDark)),
             ContractProperty::Style(StyleProperty::ThemeName(ThemeName::from("Adwaita"))),
             ContractProperty::Style(StyleProperty::NamedColors(NamedColors::from(BTreeMap::from([("accent".to_string(), "#fff".to_string())])))),
+            ContractProperty::Style(StyleProperty::Stylesheet(Stylesheet::from("window { color: red; }"))),
+            ContractProperty::Style(StyleProperty::StyleMode(StyleMode::Follow)),
             ContractProperty::Style(StyleProperty::SupportedProperties(StyleSupportedProperties::from(vec!["ColorScheme".to_string()]))),
             ContractProperty::Presentation(PresentationProperty::Mode(DisplayMode::Layer)),
             ContractProperty::Presentation(PresentationProperty::Layer(SmearorLayer::Top)),
