@@ -1,8 +1,10 @@
 use crate::config::DependencyRef;
+use crate::config::InstanceConfig;
 use crate::config::RestartPolicy;
 use crate::config::RestartTrigger;
 use crate::config::StdioConfig;
 use crate::config::SupervisorStrategy;
+use crate::process::InstanceId;
 use crate::profile::ProfileName;
 use crate::signal::KillSignal;
 use process_manager_socket::Socket;
@@ -195,6 +197,43 @@ pub struct ProcessConfig {
     /// survive without this process.
     #[builder(default)]
     pub cascade_stop: bool,
+
+    /// Desired per-instance contract state - the named shadows of the
+    /// canonical `rotation`/`surface`/`style`/`presentation` fields
+    /// above. Written by `Set*Property`/`Apply*` arms carrying an
+    /// instance selector and by report ingest; injected as
+    /// `IO_SMEAROR_<IFACE>_<SEGMENT>_*` env vars at spawn (P7).
+    /// Empty by default - no named instances.
+    #[builder(default)]
+    #[serde(default)]
+    pub instances: Vec<InstanceConfig>,
+}
+
+impl ProcessConfig {
+    /// The desired-state entry of instance `id`, when present.
+    pub fn instance(&self, id: &InstanceId) -> Option<&InstanceConfig> {
+        self.instances.iter().find(|entry| &entry.id == id)
+    }
+
+    /// Mutable variant of [`Self::instance`].
+    pub fn instance_mut(&mut self, id: &InstanceId) -> Option<&mut InstanceConfig> {
+        self.instances.iter_mut().find(|entry| &entry.id == id)
+    }
+
+    /// The mutable desired-state entry of `id`, creating an empty one
+    /// for unknown ids - same pattern as `config.surface.apply` on
+    /// absent slots: a `Set*Property` on an unseen instance records
+    /// the desired state rather than dropping it.
+    pub fn instance_or_insert(&mut self, id: &InstanceId) -> &mut InstanceConfig {
+        let index = match self.instances.iter().position(|entry| &entry.id == id) {
+            Some(index) => index,
+            None => {
+                self.instances.push(InstanceConfig::new(id.clone()));
+                self.instances.len() - 1
+            }
+        };
+        &mut self.instances[index]
+    }
 }
 
 #[cfg(test)]
@@ -219,6 +258,26 @@ mod tests {
         assert_eq!(config.stderr, StdioConfig::Piped);
         assert!(config.socket.is_none());
         assert!(config.rotation.is_none());
+        assert!(config.instances.is_empty());
+    }
+
+    /// `instance_or_insert` returns the existing entry or pushes an
+    /// empty one - desired writes on unseen instances are kept, not
+    /// dropped.
+    #[test]
+    fn instance_or_insert_finds_or_creates() {
+        let mut config = ProcessConfig::builder().command("echo".to_string()).build();
+        let north = InstanceId::from_id("north").unwrap();
+        config.instance_or_insert(&north).rotation = Some(RotationConfig::default());
+        assert!(config.instance(&north).is_some());
+        // Second call mutates the same slot - no duplicate push.
+        config.instance_or_insert(&north).surface = Some(SurfaceConfig::default());
+        assert_eq!(config.instances.len(), 1);
+        assert!(config.instances[0].surface.is_some());
+        // Serde: `instances` defaults to empty on old configs.
+        let back: ProcessConfig = serde_json::from_str(&serde_json::to_string(&config).unwrap()).unwrap();
+        assert_eq!(back.instances.len(), 1);
+        assert_eq!(back.instances[0].id.as_str(), "north");
     }
 
     #[test]

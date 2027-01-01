@@ -29,6 +29,7 @@ pub use applications::DesktopApplication;
 pub use config::BackoffConfig;
 pub use config::CommandWrapper;
 pub use config::DependencyRef;
+pub use config::InstanceConfig;
 pub use config::Label;
 pub use config::Namespace;
 pub use config::ProcessConfig;
