@@ -30,6 +30,7 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "time"] }
 tracing.workspace = true
 zbus = { workspace = true, features = ["service", "tokio"] }
+zbus-xml.workspace = true
 
 [lints]
 workspace = true

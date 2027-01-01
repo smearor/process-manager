@@ -1,8 +1,10 @@
 use crate::discovery::ChildServices;
+use crate::discovery::ContractEndpoint;
 use crate::discovery::Owner;
 use crate::discovery::ServiceMap;
 use crate::listen::listen;
 use futures_lite::StreamExt;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::SmearorInterface;
@@ -111,7 +113,7 @@ impl Discovery {
         };
         // `adopt` returns its probe alongside the resolved owner - the
         // name is introspected exactly once either way.
-        let (id, external, interfaces) = match owner {
+        let (id, external, endpoints) = match owner {
             Owner::Known(id, external) => (id, external, self.probe_settling(&well_known).await),
             Owner::Foreign(pid) => {
                 let Some(resolved) = self.adopt(&well_known, pid).await else {
@@ -125,7 +127,7 @@ impl Discovery {
                 resolved
             }
         };
-        if interfaces.is_empty() {
+        if endpoints.is_empty() {
             debug!(%id, bus_name = %well_known, "no smearor services found");
             // Only the recorded endpoint may clear the entry: a pid
             // can own further `io.smearor.*` names serving no
@@ -138,7 +140,7 @@ impl Discovery {
             }
             return;
         }
-        debug!(%id, bus_name = %well_known, ?interfaces, "discovered smearor services");
+        debug!(%id, bus_name = %well_known, ?endpoints, "discovered smearor services");
         // Any prior holder's entry goes - the name has exactly one
         // owner, so whichever process records it now is authoritative.
         self.map.remove_bus_name(well_known.as_str());
@@ -148,20 +150,31 @@ impl Discovery {
             let _ = self.handle.try_send_command(ControlCommand::drop_external(well_known.as_str()));
         }
         self.unwatch(id);
+        // `capabilities` keeps its canonical-only semantics: a process
+        // serving exclusively named instances must not light up the
+        // canonical contract groups whose writes would go nowhere.
+        let interfaces: Vec<SmearorInterface> = endpoints
+            .iter()
+            .filter(|endpoint| endpoint.instance.is_none())
+            .map(|endpoint| endpoint.interface)
+            .collect();
         self.map.insert(
             id,
             ChildServices {
                 bus_name: well_known.to_owned().into(),
-                interfaces: interfaces.clone(),
+                interfaces,
             },
         );
-        let watchers = interfaces
+        // Report watchers stay on the canonical endpoints until the
+        // instance-aware `listen` lands (P3d).
+        let watchers = endpoints
             .iter()
-            .map(|interface| {
+            .filter(|endpoint| endpoint.instance.is_none())
+            .map(|endpoint| {
                 let connection = self.connection.clone();
                 let handle = self.handle.clone();
                 let bus_name = well_known.to_owned();
-                let interface = *interface;
+                let interface = endpoint.interface;
                 tokio::spawn(async move { listen(&connection, &handle, id, &bus_name, interface).await })
             })
             .collect();
@@ -176,12 +189,12 @@ impl Discovery {
     /// `None` on every failure: the name serves no contracts, is not
     /// `io.smearor.*`, the engine rejected it or the runtime is
     /// shutting down.
-    async fn adopt(&mut self, well_known: &WellKnownName<'_>, pid: u32) -> Option<(ProcessId, bool, Vec<SmearorInterface>)> {
+    async fn adopt(&mut self, well_known: &WellKnownName<'_>, pid: u32) -> Option<(ProcessId, bool, Vec<ContractEndpoint>)> {
         if !well_known.as_str().starts_with("io.smearor.") {
             return None;
         }
-        let interfaces = self.probe_settling(well_known).await;
-        if interfaces.is_empty() {
+        let endpoints = self.probe_settling(well_known).await;
+        if endpoints.is_empty() {
             return None;
         }
         let (command, reply) = ControlCommand::adopt_external(pid, well_known.as_str());
@@ -191,8 +204,8 @@ impl Discovery {
         }
         match reply.await {
             Ok(Ok((id, external))) => {
-                debug!(%id, bus_name = %well_known, ?interfaces, external, "adopted smearor name owner");
-                Some((id, external, interfaces))
+                debug!(%id, bus_name = %well_known, ?endpoints, external, "adopted smearor name owner");
+                Some((id, external, endpoints))
             }
             Ok(Err(error)) => {
                 debug!(bus_name = %well_known, %error, "external adoption failed");
@@ -255,13 +268,16 @@ impl Discovery {
     /// Retries the introspection probe while the child is still
     /// registering its objects - name acquisition and `serve_at` are
     /// separate steps in the child's startup, so the first probe
-    /// regularly races ahead of registration.
-    async fn probe_settling(&self, bus_name: &WellKnownName<'_>) -> Vec<SmearorInterface> {
+    /// regularly races ahead of registration. A *partial* instance
+    /// list (a child registered after the canonical object) does not
+    /// delay the probe: the rescan triggers (`NameOwnerChanged`,
+    /// manual `probe` calls) cover stragglers.
+    async fn probe_settling(&self, bus_name: &WellKnownName<'_>) -> Vec<ContractEndpoint> {
         const ATTEMPTS: u32 = 5;
         for attempt in 1..=ATTEMPTS {
-            let interfaces = self.probe(bus_name).await;
-            if !interfaces.is_empty() {
-                return interfaces;
+            let endpoints = self.probe(bus_name).await;
+            if !endpoints.is_empty() {
+                return endpoints;
             }
             if attempt < ATTEMPTS {
                 tokio::time::sleep(Duration::from_millis(200)).await;
@@ -271,34 +287,83 @@ impl Discovery {
     }
 
     /// Introspects every well-known `/io/smearor/*` path on `bus_name`
-    /// and returns the contracts present.
-    async fn probe(&self, bus_name: &WellKnownName<'_>) -> Vec<SmearorInterface> {
-        let mut interfaces = Vec::new();
+    /// and returns the endpoints present - the canonical one plus one
+    /// per confirmed `<node>` child. Instance children count even when
+    /// the canonical interface is absent (the multi-instance case);
+    /// child paths are probed one level deep only - contract
+    /// instances are flat by definition.
+    async fn probe(&self, bus_name: &WellKnownName<'_>) -> Vec<ContractEndpoint> {
+        let mut endpoints = Vec::new();
         for interface in SmearorInterface::ALL {
-            if self.serves(bus_name, interface).await {
-                interfaces.push(interface);
+            let Some(xml) = self.introspect(bus_name, interface.object_path()).await else {
+                continue;
+            };
+            let (canonical, segments) = endpoint_candidates(&xml, interface.dbus_name());
+            if canonical {
+                endpoints.push(ContractEndpoint { interface, instance: None });
+            }
+            for segment in segments {
+                let path = segment.object_path(interface.object_path());
+                if self.serves(bus_name, &path, interface).await {
+                    endpoints.push(ContractEndpoint {
+                        interface,
+                        instance: Some(segment),
+                    });
+                }
             }
         }
-        interfaces
+        endpoints
     }
 
-    /// `true` when `bus_name` exposes `interface` at its fixed object
-    /// path - any introspection error (no such object, no such method)
-    /// counts as absent.
-    async fn serves(&self, bus_name: &WellKnownName<'_>, interface: SmearorInterface) -> bool {
-        let Ok(proxy) = IntrospectableProxy::builder(&self.connection)
+    /// `true` when `bus_name` exposes `interface` at `path` - any
+    /// introspection error (no such object, no such method) counts as
+    /// absent.
+    async fn serves(&self, bus_name: &WellKnownName<'_>, path: &str, interface: SmearorInterface) -> bool {
+        self.introspect(bus_name, path).await.is_some_and(|xml| xml.contains(interface.dbus_name()))
+    }
+
+    /// The introspection XML of `path` on `bus_name` - `None` on any
+    /// proxy or call error.
+    async fn introspect(&self, bus_name: &WellKnownName<'_>, path: &str) -> Option<String> {
+        let proxy = IntrospectableProxy::builder(&self.connection)
             .destination(bus_name)
-            .path(interface.object_path())
+            .path(path)
             .build()
             .await
-        else {
-            return false;
-        };
-        match proxy.introspect().await {
-            Ok(xml) => xml.contains(interface.dbus_name()),
-            Err(_) => false,
-        }
+            .ok()?;
+        proxy.introspect().await.ok()
     }
+}
+
+/// Evaluates one introspection reply for a contract base path:
+/// `(true, _)` when the canonical interface is served, plus the
+/// validated instance segments named by the `<node>` children.
+///
+/// Pure (no bus access) so the XML handling is unit-testable.
+/// `interface_name` matching stays a `contains` check on the raw
+/// document - the reply answers whether the contract's interface is
+/// listed, not whether the XML parses (a malformed reply counts as
+/// absent for the structural half). Child names run through the
+/// `InstanceId` segment rules; invalid names are dropped with a
+/// `debug!` note so one oddball node cannot spoil the probe.
+fn endpoint_candidates(xml: &str, interface_name: &str) -> (bool, Vec<InstanceId>) {
+    let canonical = xml.contains(interface_name);
+    let segments = match zbus_xml::Node::try_from(xml) {
+        Ok(node) => node
+            .nodes()
+            .iter()
+            .filter_map(|child| child.name())
+            .filter_map(|name| match InstanceId::from_id(name) {
+                Ok(segment) => Some(segment),
+                Err(error) => {
+                    debug!(%name, %error, "discarding invalid instance segment in introspection reply");
+                    None
+                }
+            })
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    (canonical, segments)
 }
 
 /// The `ProcessId` whose current incarnation owns `pid`, paired with
@@ -356,5 +421,77 @@ mod tests {
     #[test]
     fn test_resolve_process_id_empty() {
         assert_eq!(resolve_process_id(&[], 1), None);
+    }
+
+    #[test]
+    fn endpoint_candidates_canonical_only() {
+        let xml = r##"<node>
+            <interface name="io.smearor.Surface1">
+                <property name="Hidden" type="b" access="readwrite"/>
+            </interface>
+        </node>"##;
+        let (canonical, segments) = endpoint_candidates(xml, "io.smearor.Surface1");
+        assert!(canonical);
+        assert!(segments.is_empty());
+    }
+
+    #[test]
+    fn endpoint_candidates_children_without_canonical() {
+        // The multi-instance case: no `Surface1` on the base path,
+        // only named children underneath it.
+        let xml = r##"<node>
+            <node name="north"/>
+            <node name="south"/>
+        </node>"##;
+        let (canonical, segments) = endpoint_candidates(xml, "io.smearor.Surface1");
+        assert!(!canonical);
+        let names: Vec<&str> = segments.iter().map(InstanceId::as_str).collect();
+        assert_eq!(names, ["north", "south"]);
+    }
+
+    #[test]
+    fn endpoint_candidates_canonical_and_children() {
+        let xml = r##"<node>
+            <interface name="io.smearor.Rotation1">
+                <property name="RotationMode" type="s" access="readwrite"/>
+            </interface>
+            <node name="east"/>
+        </node>"##;
+        let (canonical, segments) = endpoint_candidates(xml, "io.smearor.Rotation1");
+        assert!(canonical);
+        assert_eq!(segments.len(), 1);
+        assert_eq!(segments[0].as_str(), "east");
+    }
+
+    #[test]
+    fn endpoint_candidates_empty_node() {
+        let (canonical, segments) = endpoint_candidates("<node/>", "io.smearor.Surface1");
+        assert!(!canonical);
+        assert!(segments.is_empty());
+    }
+
+    #[test]
+    fn endpoint_candidates_discards_invalid_segment_names() {
+        // An empty node name sanitizes to nothing and is dropped;
+        // path-hostile names survive *sanitized* (`..` -> `__`), so
+        // one oddball can never spoil the valid siblings.
+        let xml = r##"<node>
+            <node name=""/>
+            <node name=".."/>
+            <node name="west"/>
+        </node>"##;
+        let (canonical, segments) = endpoint_candidates(xml, "io.smearor.Surface1");
+        assert!(!canonical);
+        let names: Vec<&str> = segments.iter().map(InstanceId::as_str).collect();
+        assert_eq!(names, ["__", "west"]);
+    }
+
+    #[test]
+    fn endpoint_candidates_malformed_xml_yields_no_children() {
+        // The canonical check still answers on the raw text; the
+        // structural half treats an unparsable reply as childless.
+        let (canonical, segments) = endpoint_candidates("<node><interface name=\"io.smearor.Style1\"", "io.smearor.Style1");
+        assert!(canonical);
+        assert!(segments.is_empty());
     }
 }

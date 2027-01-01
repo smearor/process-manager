@@ -78,6 +78,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 webkit6 = { version = "0.6.1", features = ["gtk_v4_18", "v2_52"] }
 zbus = { version = "6.6", default-features = false, features = ["option-as-array"] }
+zbus-xml = { package = "zbus_xml", version = "6.2" }
 typed-builder = "0.23"
 which = "8.0"
 
