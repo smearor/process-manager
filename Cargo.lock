@@ -175,7 +175,7 @@ dependencies = [
  "serde_urlencoded",
  "static_assertions_next",
  "tempfile",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -209,7 +209,7 @@ dependencies = [
  "quote",
  "strum",
  "syn 2.0.119",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -1007,7 +1007,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54f0d287c53ffd184d04d8677f590f4ac5379785529e5e08b1c8083acdd5c198"
 dependencies = [
  "memchr",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -1394,7 +1394,7 @@ dependencies = [
  "pin-project",
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -1518,7 +1518,7 @@ dependencies = [
  "pest_derive",
  "serde",
  "serde_json",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -2590,7 +2590,7 @@ dependencies = [
  "smearor-commons-xdg",
  "smearor-rotation-model",
  "tabled",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
 ]
 
@@ -2613,7 +2613,7 @@ dependencies = [
  "smearor-rotation-model",
  "smearor-theme-model",
  "smearor-translucency-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tokio-tungstenite 0.26.2",
  "toml",
@@ -2639,7 +2639,7 @@ dependencies = [
  "smearor-rotation-model",
  "smearor-theme-model",
  "smearor-translucency-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tracing",
  "zbus",
@@ -2662,7 +2662,7 @@ dependencies = [
  "smearor-theme-model",
  "smearor-translucency-model",
  "tempfile",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "which",
 ]
@@ -2691,7 +2691,7 @@ dependencies = [
  "smearor-rotation-model",
  "smearor-theme-model",
  "smearor-translucency-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tokio-stream",
  "tracing",
@@ -2776,7 +2776,7 @@ dependencies = [
  "smearor-rotation-model",
  "smearor-theme-model",
  "smearor-translucency-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "typed-builder",
  "zbus",
 ]
@@ -2794,7 +2794,7 @@ dependencies = [
  "smearor-rotation-model",
  "smearor-theme-model",
  "smearor-translucency-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tracing",
 ]
@@ -2805,7 +2805,7 @@ version = "0.1.0"
 dependencies = [
  "dashmap",
  "serde",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -2822,7 +2822,7 @@ dependencies = [
  "serde",
  "smearor-commons-daemon",
  "smearor-commons-xdg",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "toml",
  "tracing",
@@ -2852,7 +2852,7 @@ dependencies = [
  "rustc-hash",
  "rustls",
  "socket2",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tracing",
  "web-time",
@@ -2874,7 +2874,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "slab",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tinyvec",
  "tracing",
  "web-time",
@@ -2986,7 +2986,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -3119,7 +3119,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sse-stream",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tokio-stream",
  "tokio-util",
@@ -3435,7 +3435,7 @@ dependencies = [
  "serde",
  "smearor-commons-color",
  "smearor-commons-geometry",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -3448,7 +3448,7 @@ dependencies = [
  "gtk4",
  "schemars",
  "serde",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -3458,7 +3458,7 @@ version = "0.1.0"
 source = "git+https://github.com/smearor/smearor-commons.git#179f0e493b08ae9237a014421e17590b7dc427fb"
 dependencies = [
  "glib",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -3472,7 +3472,7 @@ dependencies = [
  "serde",
  "smearor-commons-contract",
  "smearor-commons-xdg",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -3486,7 +3486,7 @@ dependencies = [
  "serde",
  "serde_json",
  "smearor-commons-geometry",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
  "zbus",
 ]
@@ -3505,7 +3505,7 @@ dependencies = [
  "smearor-commons-color",
  "smearor-commons-font",
  "smearor-commons-geometry",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
 ]
 
@@ -3554,7 +3554,7 @@ dependencies = [
  "schemars",
  "serde",
  "smearor-commons-geometry",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -3566,7 +3566,7 @@ dependencies = [
  "serde",
  "smearor-commons-animation",
  "smearor-commons-geometry",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
@@ -3611,7 +3611,7 @@ dependencies = [
  "smearor-commons-dbus",
  "smearor-commons-geometry",
  "smearor-commons-layer",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -3661,7 +3661,7 @@ dependencies = [
  "smearor-commons-dbus",
  "smearor-commons-geometry",
  "smearor-commons-timing",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -3678,7 +3678,7 @@ dependencies = [
 [[package]]
 name = "smearor-theme"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-theme.git#3cd6cb0064315903196186a893c625aa79c9203e"
+source = "git+https://github.com/smearor/smearor-theme.git#f3a1de5299e7ed3eff921f6d59366d6329f59d3c"
 dependencies = [
  "glib",
  "gtk4",
@@ -3686,14 +3686,14 @@ dependencies = [
  "smearor-commons-color",
  "smearor-commons-contract",
  "smearor-theme-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
 ]
 
 [[package]]
 name = "smearor-theme-dbus"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-theme.git#3cd6cb0064315903196186a893c625aa79c9203e"
+source = "git+https://github.com/smearor/smearor-theme.git#f3a1de5299e7ed3eff921f6d59366d6329f59d3c"
 dependencies = [
  "glib",
  "gtk4",
@@ -3702,14 +3702,14 @@ dependencies = [
  "smearor-commons-daemon",
  "smearor-theme",
  "smearor-theme-model",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "tracing",
 ]
 
 [[package]]
 name = "smearor-theme-model"
 version = "0.2.0"
-source = "git+https://github.com/smearor/smearor-theme.git#3cd6cb0064315903196186a893c625aa79c9203e"
+source = "git+https://github.com/smearor/smearor-theme.git#f3a1de5299e7ed3eff921f6d59366d6329f59d3c"
 dependencies = [
  "async-graphql",
  "glib",
@@ -3720,7 +3720,7 @@ dependencies = [
  "smearor-commons-color",
  "smearor-commons-contract",
  "smearor-commons-dbus",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -3769,7 +3769,7 @@ dependencies = [
  "smearor-commons-dbus",
  "smearor-commons-geometry",
  "smearor-commons-timing",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "zbus",
 ]
 
@@ -4088,11 +4088,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.30"
+version = "2.0.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e72bd5725cd8a3a56d81a92de131c7ee547b4197a9936e3002faa58f2ab4fbf9"
+checksum = "57fbff919f794f6ba95147b59dae8081ef492bc1074df2c8b37ce353e448a76c"
 dependencies = [
- "thiserror-impl 2.0.30",
+ "thiserror-impl 2.0.31",
 ]
 
 [[package]]
@@ -4108,9 +4108,9 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.30"
+version = "2.0.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ae202eebd806adbad2b4f062a93543f8994f95f6fb710b3a6a57b4b1a3f6b38"
+checksum = "297f3dfdf5dc109245ee931890ac18b1c6f7402c64f9d30f011c9130f85afe1e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4415,7 +4415,7 @@ dependencies = [
  "log",
  "rand 0.9.5",
  "sha1",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
  "utf-8",
 ]
 
@@ -4432,7 +4432,7 @@ dependencies = [
  "log",
  "rand 0.9.5",
  "sha1",
- "thiserror 2.0.30",
+ "thiserror 2.0.31",
 ]
 
 [[package]]
