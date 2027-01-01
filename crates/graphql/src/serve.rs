@@ -221,6 +221,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn process_instances_field_resolves() {
+        let (mut runtime, handle) = test_runtime();
+        let schema = build_schema(handle, open_auth(), Arc::new(Notify::new()), Arc::new(OnceLock::new()));
+
+        let pending = tokio::spawn({
+            let schema = schema.clone();
+            async move {
+                schema
+                    .execute(r#"mutation { startProcess(label: "apps", input: { command: "/bin/true" }) }"#)
+                    .await
+            }
+        });
+        pump_until(&mut runtime, 500).await;
+        let data = pending.await.expect("mutation task").data.into_json().expect("data as json");
+        let id = data["startProcess"].as_u64().expect("ProcessId");
+
+        let result = schema
+            .execute(format!(
+                "{{ process(id: {id}) {{ contracts {{ surface {{ supportedProperties }} }} instances {{ id capabilities contracts {{ surface {{ supportedProperties }} }} }} }} }}"
+            ))
+            .await;
+        assert!(result.errors.is_empty(), "errors: {:?}", result.errors);
+        let data = result.data.into_json().expect("data as json");
+        assert_eq!(data["process"]["instances"].as_array().map(Vec::len), Some(0));
+        assert!(data["process"]["contracts"]["surface"].is_object());
+    }
+
+    #[tokio::test]
     async fn allowlist_rejects_undeclared_commands() {
         let (_runtime, handle) = test_runtime();
         let auth = InterfaceAuth {

@@ -2,12 +2,18 @@ use crate::config::Label;
 use crate::config::ProcessConfig;
 use crate::process::BusName;
 use crate::process::ContractInstance;
+#[cfg(feature = "async-graphql")]
+use crate::process::ContractInstanceView;
 use crate::process::InstanceId;
 use crate::process::ProcessId;
 use crate::process::ProcessState;
 use crate::process::SmearorInterface;
 use crate::process::SpawnSequence;
 use crate::process::SpawnedAt;
+#[cfg(feature = "async-graphql")]
+use crate::process::contract_fields::ContractFields;
+#[cfg(feature = "async-graphql")]
+use crate::process::contracts_view::ContractsView;
 use serde::Deserialize;
 use serde::Serialize;
 #[cfg(feature = "async-graphql")]
@@ -187,6 +193,22 @@ impl ProcessInfo {
         };
         &mut self.instances[index]
     }
+
+    /// The field slice over the canonical desired/live slots - the
+    /// `Process` contract resolvers delegate to it.
+    #[cfg(feature = "async-graphql")]
+    fn contract_fields(&self) -> ContractFields<'_> {
+        ContractFields {
+            rotation: self.config.rotation.as_ref(),
+            rotation_report: Some(&self.rotation_report),
+            style: self.config.style.as_ref(),
+            style_report: Some(&self.style_report),
+            surface: self.config.surface.as_ref(),
+            surface_report: Some(&self.surface_report),
+            presentation: self.config.presentation.as_ref(),
+            presentation_report: Some(&self.presentation_report),
+        }
+    }
 }
 
 /// `config` is skipped by the `SimpleObject` derive (`Arc` and the
@@ -207,250 +229,256 @@ impl ProcessInfo {
         async_graphql::Json(self.config.as_ref().clone())
     }
 
+    /// The process's named contract instances - each live
+    /// `ContractInstance` joined over `id` with its desired
+    /// `InstanceConfig` from `config.instances` (`None`-desired
+    /// resolvers for ids pm never recorded).
+    async fn instances(&self) -> Vec<ContractInstanceView> {
+        self.instances
+            .iter()
+            .map(|live| ContractInstanceView::new(live, self.config.instance(&live.id)))
+            .collect()
+    }
+
+    /// The nested view over the four contract sets - the same shape
+    /// `ContractInstanceView.contracts` exposes, so clients traverse
+    /// `process.contracts.surface` and `instance.contracts.surface`
+    /// identically. The flat contract fields below remain as the
+    /// legacy surface.
+    async fn contracts(&self) -> ContractsView<'_> {
+        self.contract_fields().contracts()
+    }
+
     /// `Fill` (Rotation1) - grow the child to fill the rotated allocation.
     async fn fill(&self) -> Option<bool> {
-        self.config.rotation.as_ref()?.fill
+        self.contract_fields().fill()
     }
 
     /// `FillStrategy` (Rotation1) - how the child scales into the allocation.
     async fn fill_strategy(&self) -> Option<FillStrategy> {
-        self.config.rotation.as_ref()?.fill_strategy
+        self.contract_fields().fill_strategy()
     }
 
     /// `NaturalChildSize` (Rotation1) - measure the child at its natural size.
     async fn natural_child_size(&self) -> Option<bool> {
-        self.config.rotation.as_ref()?.natural_child_size
+        self.contract_fields().natural_child_size()
     }
 
     /// `MeasureRotatedBounds` (Rotation1) - report rotated bounds to the layout.
     async fn measure_rotated_bounds(&self) -> Option<bool> {
-        self.config.rotation.as_ref()?.measure_rotated_bounds
+        self.contract_fields().measure_rotated_bounds()
     }
 
     /// `GestureRotation` (Rotation1) - touch rotation gestures enabled.
     async fn gesture_rotation(&self) -> Option<bool> {
-        self.config.rotation.as_ref()?.gesture_rotation
+        self.contract_fields().gesture_rotation()
     }
 
     /// `Animations` (Rotation1) - animate rotation transitions.
     async fn animations(&self) -> Option<bool> {
-        self.config.rotation.as_ref()?.animations
+        self.contract_fields().animations()
     }
 
     /// `AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
     async fn animation_speed_ms(&self) -> Option<u64> {
-        self.config.rotation.as_ref()?.animation_speed_ms.map(|ms| ms.as_u64())
+        self.contract_fields().animation_speed_ms()
     }
 
     /// `AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
     async fn animation_overshoot(&self) -> Option<f64> {
-        self.config.rotation.as_ref()?.animation_overshoot.map(|factor| factor.as_f64())
+        self.contract_fields().animation_overshoot()
     }
 
     /// `AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
     async fn animation_zoom(&self) -> Option<f64> {
-        self.config.rotation.as_ref()?.animation_zoom.map(|factor| factor.as_f64())
+        self.contract_fields().animation_zoom()
     }
 
     /// `AnimationKind` (Rotation1) - which transition animation runs.
     async fn animation_kind(&self) -> Option<AnimationKind> {
-        self.config.rotation.as_ref()?.animation_kind
+        self.contract_fields().animation_kind()
     }
 
     /// `InputRegion` (Rotation1) - rotate the input region along with the view.
     async fn input_region(&self) -> Option<bool> {
-        self.config.rotation.as_ref()?.input_region
+        self.contract_fields().input_region()
     }
 
     /// `SupportedProperties` (Rotation1) - the contract properties the
     /// child's rotation backend declares; `None` while unreported.
     async fn rotation_supported_properties(&self) -> Option<Vec<String>> {
-        let names = &self.rotation_report.supported_properties;
-        (!names.is_empty()).then(|| names.clone())
+        self.contract_fields().rotation_supported_properties()
     }
 
     /// `RotationMode` (Rotation1) - the rotation vocabulary the
     /// child's backend honors (`none`/`steps`/`free`); `None` while
     /// unreported.
     async fn rotation_mode(&self) -> Option<RotationMode> {
-        self.rotation_report.rotation_mode
+        self.contract_fields().rotation_mode()
     }
 
     /// `AllowedRotations` (Rotation1) - the positions a `steps`-mode
     /// backend honors, in degrees; `None` while unreported.
     async fn allowed_rotations(&self) -> Option<Vec<f64>> {
-        let angles = &self.rotation_report.allowed_rotations;
-        (!angles.as_slice().is_empty()).then(|| angles.to_degrees_vec())
+        self.contract_fields().allowed_rotations()
     }
 
     /// `PreferredRotations` (Rotation1) - the soft snap targets a
     /// `free`-mode backend suggests, in degrees; `None` while
     /// unreported.
     async fn preferred_rotations(&self) -> Option<Vec<f64>> {
-        let angles = &self.rotation_report.preferred_rotations;
-        (!angles.as_slice().is_empty()).then(|| angles.to_degrees_vec())
+        self.contract_fields().preferred_rotations()
     }
 
     /// `ColorScheme` (Style1) - the requested color scheme.
     async fn color_scheme(&self) -> Option<ColorScheme> {
-        self.config.style.as_ref()?.color_scheme
+        self.contract_fields().color_scheme()
     }
 
     /// `ThemeName` (Style1) - the requested `gtk-theme-name`.
     async fn theme_name(&self) -> Option<ThemeName> {
-        self.config.style.as_ref()?.theme_name.clone()
+        self.contract_fields().theme_name()
     }
 
     /// `NamedColors` (Style1) - `name -> CSS color` overrides.
     async fn named_colors(&self) -> Option<async_graphql::Json<NamedColors>> {
-        self.config.style.as_ref()?.named_colors.clone().map(async_graphql::Json)
+        self.contract_fields().named_colors()
     }
 
     /// `KnownColorNames` (Style1) - the named-color slots the child
     /// declares; `None` while no vocabulary was reported.
     async fn style_known_color_names(&self) -> Option<Vec<String>> {
-        let names = &self.style_report.known_color_names;
-        (!names.is_empty()).then(|| names.iter().map(|name| name.as_str().to_string()).collect())
+        self.contract_fields().style_known_color_names()
     }
 
     /// `SupportedProperties` (Style1) - the contract properties the
     /// child's style backend declares; `None` while unreported.
     async fn style_supported_properties(&self) -> Option<Vec<String>> {
-        let names = &self.style_report.supported_properties;
-        (!names.is_empty()).then(|| names.clone())
+        self.contract_fields().style_supported_properties()
     }
 
     /// `BackgroundOpacity` (Surface1) - opacity of the surface backdrop.
     async fn background_opacity(&self) -> Option<f64> {
-        self.config.surface.as_ref()?.background_opacity.map(|alpha| alpha.as_f64())
+        self.contract_fields().background_opacity()
     }
 
     /// `BackgroundColor` (Surface1) - CSS color of the surface backdrop.
     async fn background_color(&self) -> Option<String> {
-        self.config.surface.as_ref()?.background_color.map(|color| color.to_string())
+        self.contract_fields().background_color()
     }
 
     /// `ClickThrough` (Surface1) - pass input through the surface.
     async fn click_through(&self) -> Option<bool> {
-        self.config.surface.as_ref()?.click_through
+        self.contract_fields().click_through()
     }
 
     /// `ChildBackgroundOpacity` (Surface1) - opacity of the child backdrop.
     async fn child_background_opacity(&self) -> Option<f64> {
-        self.config.surface.as_ref()?.child_background_opacity.map(|alpha| alpha.as_f64())
+        self.contract_fields().child_background_opacity()
     }
 
     /// `ChildBackgroundColor` (Surface1) - CSS color of the child backdrop.
     async fn child_background_color(&self) -> Option<String> {
-        self.config.surface.as_ref()?.child_background_color.map(|color| color.to_string())
+        self.contract_fields().child_background_color()
     }
 
     /// `Animations` (Surface1) - animate opacity transitions (prefixed
     /// to stay collision-free with Rotation1's `animations`).
     async fn surface_animations(&self) -> Option<bool> {
-        self.config.surface.as_ref()?.animations
+        self.contract_fields().surface_animations()
     }
 
     /// `AnimationSpeedMs` (Surface1) - transition duration in
     /// milliseconds (prefixed like `surfaceAnimations`).
     async fn surface_animation_speed_ms(&self) -> Option<u64> {
-        self.config.surface.as_ref()?.animation_speed_ms.map(|ms| ms.as_u64())
+        self.contract_fields().surface_animation_speed_ms()
     }
 
     /// `AnimationEasing` (Surface1) - the transition timing curve.
     async fn surface_animation_easing(&self) -> Option<AnimationEasing> {
-        self.config.surface.as_ref()?.animation_easing
+        self.contract_fields().surface_animation_easing()
     }
 
     /// `ClickThroughRegion` (Surface1, read) - the surface-coordinate
     /// rectangles still taking input while `ClickThrough` is on, as
     /// last reported by the child.
     async fn surface_click_through_region(&self) -> Option<Vec<Rectangle<i32>>> {
-        self.surface_report.click_through_region.as_ref().map(|region| region.rects().to_vec())
+        self.contract_fields().surface_click_through_region()
     }
 
     /// `SupportedProperties` (Surface1) - the contract properties the
     /// child's surface backend declares; `None` while unreported.
     async fn surface_supported_properties(&self) -> Option<Vec<String>> {
-        let names = &self.surface_report.supported_properties;
-        (!names.is_empty()).then(|| names.clone())
+        self.contract_fields().surface_supported_properties()
     }
 
     /// `Mode` (Presentation1) - the desired surface mode (prefixed:
     /// `mode`/`layer` are too generic for the flat field set).
     async fn presentation_mode(&self) -> Option<DisplayMode> {
-        self.config.presentation.as_ref()?.mode
+        self.contract_fields().presentation_mode()
     }
 
     /// `Layer` (Presentation1) - the desired layer-shell level.
     async fn presentation_layer(&self) -> Option<SmearorLayer> {
-        self.config.presentation.as_ref()?.layer
+        self.contract_fields().presentation_layer()
     }
 
     /// `ExclusiveZone` (Presentation1) - pixels reserved along the
     /// surface edges; `-2` asks for the automatic zone.
     async fn presentation_exclusive_zone(&self) -> Option<i32> {
-        self.config.presentation.as_ref()?.exclusive_zone.map(|zone| zone.as_i32())
+        self.contract_fields().presentation_exclusive_zone()
     }
 
     /// `IsLayer` (Presentation1) - the live surface is a layer surface.
     async fn presentation_is_layer(&self) -> Option<bool> {
-        self.presentation_report.is_layer
+        self.contract_fields().presentation_is_layer()
     }
 
     /// `Namespace` (Presentation1) - the layer-shell namespace.
     async fn presentation_namespace(&self) -> Option<String> {
-        self.presentation_report.namespace.clone()
+        self.contract_fields().presentation_namespace()
     }
 
     /// `Anchors` (Presentation1) - the edges the desired layer surface
     /// docks to, as the contract's wire names.
     async fn presentation_anchors(&self) -> Option<Vec<String>> {
-        self.config
-            .presentation
-            .as_ref()?
-            .anchors
-            .as_ref()
-            .map(|anchors| anchors.as_slice().iter().map(|edge| edge.wire_name().to_string()).collect())
+        self.contract_fields().presentation_anchors()
     }
 
     /// `Margins` (Presentation1) - the desired per-edge pixel offsets,
     /// as the contract's `a{si}` map.
     async fn presentation_margins(&self) -> Option<async_graphql::Json<Margins>> {
-        self.config.presentation.as_ref()?.margins.clone().map(async_graphql::Json)
+        self.contract_fields().presentation_margins()
     }
 
     /// `KeyboardInteractivity` (Presentation1) - the desired
     /// layer-shell keyboard mode.
     async fn presentation_keyboard_interactivity(&self) -> Option<KeyboardInteractivity> {
-        self.config.presentation.as_ref()?.keyboard_interactivity
+        self.contract_fields().presentation_keyboard_interactivity()
     }
 
     /// `OnAllWorkspaces` (Presentation1) - the desired all-workspaces
     /// pick (inherent on layer surfaces; no toplevel apply path yet).
     async fn presentation_on_all_workspaces(&self) -> Option<bool> {
-        self.config.presentation.as_ref()?.on_all_workspaces
+        self.contract_fields().presentation_on_all_workspaces()
     }
 
     /// `SupportedProperties` (Presentation1) - the contract properties
     /// the child's presentation backend declares; `None` while
     /// unreported.
     async fn presentation_supported_properties(&self) -> Option<Vec<String>> {
-        let names = &self.presentation_report.supported_properties;
-        (!names.is_empty()).then(|| names.clone())
+        self.contract_fields().presentation_supported_properties()
     }
 
     /// `SupportedModes` (Presentation1) - the `Mode` values the
     /// child's backend accepts; `None` while unreported.
     async fn presentation_supported_modes(&self) -> Option<Vec<DisplayMode>> {
-        let modes = &self.presentation_report.supported_modes;
-        (!modes.is_empty()).then(|| modes.clone())
+        self.contract_fields().presentation_supported_modes()
     }
 
     /// `SupportedLayers` (Presentation1) - the `Layer` values the
     /// child's backend accepts; `None` while unreported.
     async fn presentation_supported_layers(&self) -> Option<Vec<SmearorLayer>> {
-        let layers = &self.presentation_report.supported_layers;
-        (!layers.is_empty()).then(|| layers.clone())
+        self.contract_fields().presentation_supported_layers()
     }
 }

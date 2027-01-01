@@ -71,3 +71,51 @@ impl From<&ProcessInfo> for SnapshotFingerprint {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use process_manager_model::InstanceId;
+
+    /// A minimal `ProcessInfo` - serde defaults cover the report and
+    /// instance slots (and prove older snapshots lacking `instances`
+    /// still decode).
+    fn process_info() -> ProcessInfo {
+        let config = serde_json::to_value(ProcessConfig::builder().command("/bin/true".to_string()).build()).expect("ProcessConfig serializes");
+        serde_json::from_value(serde_json::json!({
+            "id": 1,
+            "pid": 4242,
+            "programName": "/bin/true",
+            "label": "apps",
+            "terminateOnExit": true,
+            "config": config,
+            "state": "RUNNING",
+            "spawnSequence": 0,
+            "spawnedAt": null
+        }))
+        .expect("minimal ProcessInfo decodes")
+    }
+
+    /// Two snapshots differing only in one instance's report must
+    /// produce different fingerprints - otherwise instance reports
+    /// would be swallowed as no-ops.
+    #[test]
+    fn instance_report_difference_republishes() {
+        let mut first = process_info();
+        let mut second = process_info();
+        first.instances.push(ContractInstance::new(InstanceId::from_id("north").expect("valid id")));
+        let mut instance = ContractInstance::new(InstanceId::from_id("north").expect("valid id"));
+        instance.surface_report.supported_properties = vec!["Hidden".to_string()];
+        second.instances.push(instance);
+        assert_ne!(SnapshotFingerprint::from(&first), SnapshotFingerprint::from(&second));
+    }
+
+    /// Identical instance sets keep the fingerprint stable - no
+    /// republish churn for unchanged live state.
+    #[test]
+    fn identical_instances_keep_the_fingerprint() {
+        let first = process_info();
+        let second = process_info();
+        assert_eq!(SnapshotFingerprint::from(&first), SnapshotFingerprint::from(&second));
+    }
+}
