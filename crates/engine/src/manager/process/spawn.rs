@@ -293,6 +293,9 @@ impl ProcessManager {
 mod tests {
     use super::*;
     use process_manager_socket::Socket;
+    use smearor_theme_model::StyleConfig;
+    use smearor_theme_model::StyleMode;
+    use smearor_theme_model::Stylesheet;
     use std::collections::HashMap;
     use std::time::Duration;
 
@@ -402,6 +405,35 @@ mod tests {
         // Give reader threads time to capture output
         thread::sleep(Duration::from_millis(200));
         manager.stop(id).unwrap();
+    }
+
+    /// The `style` config lands as `IO_SMEAROR_STYLE_*` variables in
+    /// the child's environment - the Style1 desired-state seed.
+    #[test]
+    fn test_style_env_pairs_injected_at_spawn() {
+        let manager = ProcessManager::new();
+        let output = std::env::temp_dir().join(format!("pm-style-env-{}.txt", std::process::id()));
+        let style = StyleConfig {
+            stylesheet: Some(Stylesheet::from("window { color: red; }")),
+            style_mode: Some(StyleMode::Follow),
+            ..Default::default()
+        };
+        let config = ProcessConfig::builder()
+            .command("sh".to_string())
+            .args(vec![
+                "-c".to_string(),
+                format!("printenv IO_SMEAROR_STYLE_STYLESHEET > {0} && printenv IO_SMEAROR_STYLE_MODE >> {0}", output.display()),
+            ])
+            .style(Some(style))
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .build();
+        let id = manager.start("test", &config).unwrap();
+        thread::sleep(Duration::from_millis(300));
+        manager.stop(id).unwrap();
+        let injected = std::fs::read_to_string(&output).expect("env output written");
+        let _ = std::fs::remove_file(&output);
+        assert_eq!(injected, "window { color: red; }\nfollow\n");
     }
 
     #[test]
