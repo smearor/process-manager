@@ -119,6 +119,8 @@ mod tests {
     use process_manager_engine::ProcessManager;
     use process_manager_runtime::EngineRuntime;
     use process_manager_runtime::RuntimeLoop;
+    use smearor_commons_daemon::AuthToken;
+    use smearor_commons_daemon::RemoteMutationPolicy;
     use std::collections::HashSet;
     use std::sync::OnceLock;
     use std::time::Duration;
@@ -128,7 +130,7 @@ mod tests {
     fn open_auth() -> InterfaceAuth {
         InterfaceAuth {
             token: None,
-            remote_mutation: process_manager_runtime::RemoteMutationPolicy::Token,
+            remote_mutation: Some(RemoteMutationPolicy::Token),
             allowed_commands: HashSet::new(),
         }
     }
@@ -201,7 +203,7 @@ mod tests {
         let (_runtime, handle) = test_runtime();
         let auth = InterfaceAuth {
             token: None,
-            remote_mutation: process_manager_runtime::RemoteMutationPolicy::Off,
+            remote_mutation: Some(RemoteMutationPolicy::Off),
             allowed_commands: HashSet::new(),
         };
         let schema = build_schema(handle, auth, Arc::new(Notify::new()), Arc::new(OnceLock::new()));
@@ -253,7 +255,7 @@ mod tests {
         let (_runtime, handle) = test_runtime();
         let auth = InterfaceAuth {
             token: None,
-            remote_mutation: process_manager_runtime::RemoteMutationPolicy::Allowlist,
+            remote_mutation: Some(RemoteMutationPolicy::Allowlist),
             allowed_commands: HashSet::from(["mpvpaper".to_string()]),
         };
         let schema = build_schema(handle, auth, Arc::new(Notify::new()), Arc::new(OnceLock::new()));
@@ -279,10 +281,10 @@ mod tests {
     #[tokio::test]
     async fn http_bearer_check_and_ws_init_check() {
         use axum::http::HeaderValue;
-        let token = smearor_commons_daemon::AuthToken::generate().expect("token");
+        let token = AuthToken::generate().expect("token");
         let auth = InterfaceAuth {
             token: Some(token.clone()),
-            remote_mutation: process_manager_runtime::RemoteMutationPolicy::Token,
+            remote_mutation: Some(RemoteMutationPolicy::Token),
             allowed_commands: HashSet::new(),
         };
         let mut headers = axum::http::HeaderMap::new();

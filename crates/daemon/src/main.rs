@@ -104,7 +104,7 @@ async fn main() -> miette::Result<()> {
 
     let interface_auth = InterfaceAuth {
         token: auth_token,
-        remote_mutation: config.security.remote_mutation,
+        remote_mutation: Some(config.security.remote_mutation),
         allowed_commands: config.security.allowed_commands,
     };
     // Wakes this task when an interface served a remote `Shutdown` - the

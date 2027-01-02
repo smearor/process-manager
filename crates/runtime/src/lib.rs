@@ -17,9 +17,6 @@
 mod command;
 mod engine_handle;
 mod engine_runtime;
-mod interface_auth;
-mod policy_error;
-mod remote_mutation_policy;
 mod snapshot;
 mod snapshot_fingerprint;
 
@@ -30,10 +27,10 @@ pub use engine_handle::EngineHandle;
 pub use engine_runtime::COMMAND_CHANNEL_CAPACITY;
 pub use engine_runtime::EVENT_CHANNEL_CAPACITY;
 pub use engine_runtime::EngineRuntime;
-pub use interface_auth::InterfaceAuth;
-pub use policy_error::PolicyError;
-pub use remote_mutation_policy::RemoteMutationPolicy;
 pub use smearor_commons_daemon::Confirmed;
 pub use smearor_commons_daemon::DispatchError;
+pub use smearor_commons_daemon::InterfaceAuth;
+pub use smearor_commons_daemon::PolicyError;
+pub use smearor_commons_daemon::RemoteMutationPolicy;
 pub use smearor_commons_daemon::RuntimeLoop;
 pub use snapshot::EngineSnapshot;
