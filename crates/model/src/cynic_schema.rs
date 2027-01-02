@@ -21,6 +21,7 @@ cynic::impl_scalar!(crate::BusName, schema::BusName);
 cynic::impl_scalar!(crate::ContractProfile, schema::JSON);
 cynic::impl_scalar!(crate::ExitCode, schema::ExitCode);
 cynic::impl_scalar!(crate::ExitSignal, schema::ExitSignal);
+cynic::impl_scalar!(crate::InstanceId, schema::InstanceSegment);
 cynic::impl_scalar!(crate::Label, schema::Label);
 cynic::impl_scalar!(crate::ProcessConfig, schema::JSON);
 cynic::impl_scalar!(crate::ProcessId, schema::ProcessId);

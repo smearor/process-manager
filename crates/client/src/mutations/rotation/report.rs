@@ -5,6 +5,7 @@
 use cynic::InputObject;
 use cynic::QueryFragment;
 use cynic::QueryVariables;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use serde::Deserialize;
 use smearor_commons_geometry::Rotation;
@@ -119,6 +120,9 @@ pub(crate) struct ReportVariables {
     pub properties: RotationReportInput,
     /// The process id.
     pub id: ProcessId,
+    /// The addressed contract instance - `None` selects
+    /// the canonical surface.
+    pub instance: Option<InstanceId>,
 }
 
 /// Selection on `ProcessMutation`.
@@ -132,7 +136,7 @@ pub(crate) struct ReportVariables {
 )]
 pub(crate) struct ReportFields {
     /// `reportRotation` result.
-    #[arguments(properties: $properties)]
+    #[arguments(instance: $instance, properties: $properties)]
     report_rotation: bool,
 }
 
@@ -163,10 +167,10 @@ impl ProcessManagerClient {
     /// Reports `properties` as process `id`'s actual
     /// `io.smearor.Rotation1` state (`process(id) { reportRotation }`)
     /// - e.g. a wrapper after a user rotation gesture.
-    pub async fn report_rotation(&self, id: ProcessId, properties: impl Into<RotationReportInput>) -> Result<bool, ClientError> {
+    pub async fn report_rotation(&self, id: ProcessId, instance: Option<InstanceId>, properties: impl Into<RotationReportInput>) -> Result<bool, ClientError> {
         let properties = properties.into();
         let reply: ReportReply = self
-            .call_mutation::<ReportMutation, _, _>("process", ReportVariables { id, properties })
+            .call_mutation::<ReportMutation, _, _>("process", ReportVariables { id, instance, properties })
             .await?;
         Ok(reply.report_rotation)
     }

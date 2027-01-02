@@ -183,11 +183,11 @@ async fn handle(client: &ProcessManagerClient, command: UiCommand, ui: &Sender<U
         UiCommand::SetStyle(id, property) => set_style(client, id, property).await,
         UiCommand::SetSurface(id, property) => set_surface(client, id, property).await,
         UiCommand::SetSurfaceBackground { id, color, opacity } => client
-            .set_background(&ProcessSelector::id(id), color, opacity)
+            .set_background(&ProcessSelector::id(id), None, color, opacity)
             .await
             .map(|set| set.then_some(ActionDone::Updated)),
         UiCommand::SetSurfaceChildBackground { id, color, opacity } => client
-            .set_child_background(&ProcessSelector::id(id), color, opacity)
+            .set_child_background(&ProcessSelector::id(id), None, color, opacity)
             .await
             .map(|set| set.then_some(ActionDone::Updated)),
         UiCommand::SetPresentation(id, property) => set_presentation(client, id, property).await,
@@ -262,22 +262,22 @@ async fn push_profiles(client: &ProcessManagerClient, ui: &Sender<UiMsg>, label:
 async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: RotationProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
-        RotationProperty::Rotation(degrees) => client.set_rotation(&selector, Rotation::from_degrees(degrees)).await?,
-        RotationProperty::Fill(value) => client.set_fill(&selector, value).await?,
-        RotationProperty::FillStrategy(strategy) => client.set_fill_strategy(&selector, strategy).await?,
-        RotationProperty::NaturalChildSize(value) => client.set_natural_child_size(&selector, value).await?,
-        RotationProperty::MeasureRotatedBounds(value) => client.set_measure_rotated_bounds(&selector, value).await?,
-        RotationProperty::GestureRotation(value) => client.set_gesture_rotation(&selector, value).await?,
-        RotationProperty::Animations(value) => client.set_animations(&selector, value).await?,
+        RotationProperty::Rotation(degrees) => client.set_rotation(&selector, None, Rotation::from_degrees(degrees)).await?,
+        RotationProperty::Fill(value) => client.set_fill(&selector, None, value).await?,
+        RotationProperty::FillStrategy(strategy) => client.set_fill_strategy(&selector, None, strategy).await?,
+        RotationProperty::NaturalChildSize(value) => client.set_natural_child_size(&selector, None, value).await?,
+        RotationProperty::MeasureRotatedBounds(value) => client.set_measure_rotated_bounds(&selector, None, value).await?,
+        RotationProperty::GestureRotation(value) => client.set_gesture_rotation(&selector, None, value).await?,
+        RotationProperty::Animations(value) => client.set_animations(&selector, None, value).await?,
         RotationProperty::AnimationSpeedMs(speed_ms) => {
             client
-                .set_animation_speed_ms(&selector, i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX))
+                .set_animation_speed_ms(&selector, None, i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX))
                 .await?
         }
-        RotationProperty::AnimationOvershoot(factor) => client.set_animation_overshoot(&selector, factor).await?,
-        RotationProperty::AnimationZoom(factor) => client.set_animation_zoom(&selector, factor).await?,
-        RotationProperty::AnimationKind(kind) => client.set_animation_kind(&selector, kind).await?,
-        RotationProperty::InputRegion(value) => client.set_input_region(&selector, value).await?,
+        RotationProperty::AnimationOvershoot(factor) => client.set_animation_overshoot(&selector, None, factor).await?,
+        RotationProperty::AnimationZoom(factor) => client.set_animation_zoom(&selector, None, factor).await?,
+        RotationProperty::AnimationKind(kind) => client.set_animation_kind(&selector, None, kind).await?,
+        RotationProperty::InputRegion(value) => client.set_input_region(&selector, None, value).await?,
         RotationProperty::SupportedProperties(_) => {
             warn!("SetRotation got a read-only property - SupportedProperties arrives via reports only");
             false
@@ -294,11 +294,11 @@ async fn set_rotation(client: &ProcessManagerClient, id: ProcessId, property: Ro
 async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: StyleProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
-        StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, scheme).await?,
-        StyleProperty::ThemeName(name) => client.set_theme_name(&selector, name.into_string()).await?,
-        StyleProperty::NamedColors(colors) => client.set_named_colors(&selector, colors).await?,
-        StyleProperty::Stylesheet(css) => client.set_stylesheet(&selector, css.into_string()).await?,
-        StyleProperty::StyleMode(mode) => client.set_style_mode(&selector, mode).await?,
+        StyleProperty::ColorScheme(scheme) => client.set_color_scheme(&selector, None, scheme).await?,
+        StyleProperty::ThemeName(name) => client.set_theme_name(&selector, None, name.into_string()).await?,
+        StyleProperty::NamedColors(colors) => client.set_named_colors(&selector, None, colors).await?,
+        StyleProperty::Stylesheet(css) => client.set_stylesheet(&selector, None, css.into_string()).await?,
+        StyleProperty::StyleMode(mode) => client.set_style_mode(&selector, None, mode).await?,
         StyleProperty::KnownColorNames(_) | StyleProperty::SupportedProperties(_) => {
             warn!("SetStyle got a read-only property - it arrives via reports only");
             false
@@ -313,15 +313,15 @@ async fn set_style(client: &ProcessManagerClient, id: ProcessId, property: Style
 async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: SurfaceProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
-        SurfaceProperty::ClickThrough(value) => client.set_click_through(&selector, value).await?,
-        SurfaceProperty::Hidden(value) => client.set_hidden(&selector, value).await?,
-        SurfaceProperty::Animations(value) => client.set_surface_animations(&selector, value).await?,
+        SurfaceProperty::ClickThrough(value) => client.set_click_through(&selector, None, value).await?,
+        SurfaceProperty::Hidden(value) => client.set_hidden(&selector, None, value).await?,
+        SurfaceProperty::Animations(value) => client.set_surface_animations(&selector, None, value).await?,
         SurfaceProperty::AnimationSpeedMs(speed_ms) => {
             client
-                .set_surface_animation_speed_ms(&selector, i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX))
+                .set_surface_animation_speed_ms(&selector, None, i32::try_from(speed_ms.as_u64()).unwrap_or(i32::MAX))
                 .await?
         }
-        SurfaceProperty::AnimationEasing(easing) => client.set_surface_animation_easing(&selector, easing).await?,
+        SurfaceProperty::AnimationEasing(easing) => client.set_surface_animation_easing(&selector, None, easing).await?,
         // The background pairs travel as `SetSurfaceBackground` /
         // `SetSurfaceChildBackground` - the contract sets color and
         // opacity together.
@@ -347,13 +347,13 @@ async fn set_surface(client: &ProcessManagerClient, id: ProcessId, property: Sur
 async fn set_presentation(client: &ProcessManagerClient, id: ProcessId, property: PresentationProperty) -> Result<Option<ActionDone>, ClientError> {
     let selector = ProcessSelector::id(id);
     let set = match property {
-        PresentationProperty::Mode(mode) => client.set_mode(&selector, mode).await?,
-        PresentationProperty::Layer(layer) => client.set_layer(&selector, layer).await?,
-        PresentationProperty::ExclusiveZone(zone) => client.set_exclusive_zone(&selector, zone.as_i32()).await?,
-        PresentationProperty::Anchors(anchors) => client.set_anchors(&selector, anchors).await?,
-        PresentationProperty::Margins(margins) => client.set_margins(&selector, margins).await?,
-        PresentationProperty::KeyboardInteractivity(mode) => client.set_keyboard_interactivity(&selector, mode).await?,
-        PresentationProperty::OnAllWorkspaces(flag) => client.set_on_all_workspaces(&selector, flag).await?,
+        PresentationProperty::Mode(mode) => client.set_mode(&selector, None, mode).await?,
+        PresentationProperty::Layer(layer) => client.set_layer(&selector, None, layer).await?,
+        PresentationProperty::ExclusiveZone(zone) => client.set_exclusive_zone(&selector, None, zone.as_i32()).await?,
+        PresentationProperty::Anchors(anchors) => client.set_anchors(&selector, None, anchors).await?,
+        PresentationProperty::Margins(margins) => client.set_margins(&selector, None, margins).await?,
+        PresentationProperty::KeyboardInteractivity(mode) => client.set_keyboard_interactivity(&selector, None, mode).await?,
+        PresentationProperty::OnAllWorkspaces(flag) => client.set_on_all_workspaces(&selector, None, flag).await?,
         PresentationProperty::IsLayer(_)
         | PresentationProperty::Namespace(_)
         | PresentationProperty::SupportedProperties(_)

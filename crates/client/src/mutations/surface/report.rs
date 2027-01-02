@@ -4,6 +4,7 @@
 use cynic::InputObject;
 use cynic::QueryFragment;
 use cynic::QueryVariables;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use serde::Deserialize;
 use smearor_translucency_model::SurfaceProperty;
@@ -92,6 +93,9 @@ pub(crate) struct ReportVariables {
     pub properties: SurfaceReportInput,
     /// The process id.
     pub id: ProcessId,
+    /// The addressed contract instance - `None` selects
+    /// the canonical surface.
+    pub instance: Option<InstanceId>,
 }
 
 /// Selection on `ProcessMutation`.
@@ -105,7 +109,7 @@ pub(crate) struct ReportVariables {
 )]
 pub(crate) struct ReportFields {
     /// `reportSurface` result.
-    #[arguments(properties: $properties)]
+    #[arguments(instance: $instance, properties: $properties)]
     report_surface: bool,
 }
 
@@ -136,10 +140,10 @@ impl ProcessManagerClient {
     /// Reports `properties` as process `id`'s actual
     /// `io.smearor.Surface1` state (`process(id) { reportSurface }`)
     /// - e.g. a measured background opacity.
-    pub async fn report_surface(&self, id: ProcessId, properties: impl Into<SurfaceReportInput>) -> Result<bool, ClientError> {
+    pub async fn report_surface(&self, id: ProcessId, instance: Option<InstanceId>, properties: impl Into<SurfaceReportInput>) -> Result<bool, ClientError> {
         let properties = properties.into();
         let reply: ReportReply = self
-            .call_mutation::<ReportMutation, _, _>("process", ReportVariables { id, properties })
+            .call_mutation::<ReportMutation, _, _>("process", ReportVariables { id, instance, properties })
             .await?;
         Ok(reply.report_surface)
     }

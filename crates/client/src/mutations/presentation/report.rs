@@ -5,6 +5,7 @@
 use cynic::InputObject;
 use cynic::QueryFragment;
 use cynic::QueryVariables;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use serde::Deserialize;
 use smearor_presentation_model::PresentationProperty;
@@ -100,6 +101,9 @@ pub(crate) struct ReportVariables {
     pub properties: PresentationReportInput,
     /// The process id.
     pub id: ProcessId,
+    /// The addressed contract instance - `None` selects
+    /// the canonical surface.
+    pub instance: Option<InstanceId>,
 }
 
 /// Selection on `ProcessMutation`.
@@ -113,7 +117,7 @@ pub(crate) struct ReportVariables {
 )]
 pub(crate) struct ReportFields {
     /// `reportPresentation` result.
-    #[arguments(properties: $properties)]
+    #[arguments(instance: $instance, properties: $properties)]
     report_presentation: bool,
 }
 
@@ -145,10 +149,15 @@ impl ProcessManagerClient {
     /// `io.smearor.Presentation1` state
     /// (`process(id) { reportPresentation }`) - e.g. the live surface
     /// kind and namespace after a layer-shell initialization.
-    pub async fn report_presentation(&self, id: ProcessId, properties: impl Into<PresentationReportInput>) -> Result<bool, ClientError> {
+    pub async fn report_presentation(
+        &self,
+        id: ProcessId,
+        instance: Option<InstanceId>,
+        properties: impl Into<PresentationReportInput>,
+    ) -> Result<bool, ClientError> {
         let properties = properties.into();
         let reply: ReportReply = self
-            .call_mutation::<ReportMutation, _, _>("process", ReportVariables { id, properties })
+            .call_mutation::<ReportMutation, _, _>("process", ReportVariables { id, instance, properties })
             .await?;
         Ok(reply.report_presentation)
     }

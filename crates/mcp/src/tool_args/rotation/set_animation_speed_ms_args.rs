@@ -1,5 +1,6 @@
 //! `SetAnimationSpeedMsArgs` - arguments for the `set_animation_speed_ms` tool.
 
+use process_manager_model::InstanceId;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use schemars::JsonSchema;
@@ -13,6 +14,10 @@ pub struct SetAnimationSpeedMsArgs {
     pub id: Option<ProcessId>,
     /// Label whose processes are targeted (mutually exclusive with `id`).
     pub label: Option<Label>,
+    /// The contract instance the write targets - a D-Bus path
+    /// segment (`[A-Za-z0-9_]`, at most 64 chars; other characters
+    /// become `_`); absent selects the canonical surface.
+    pub instance: Option<InstanceId>,
     /// `AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
     pub speed_ms: Milliseconds,
 }

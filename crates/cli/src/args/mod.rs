@@ -26,6 +26,7 @@ pub use report::ReportArgs;
 pub use restart::RestartArgs;
 pub use rotation::RotationArgs;
 pub use rotation::RotationCommand;
+pub use selector::InstanceFlag;
 pub use selector::SelectorArgs;
 pub use selector::SelectorFlags;
 pub use show::ShowArgs;

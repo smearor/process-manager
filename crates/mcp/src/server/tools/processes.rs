@@ -20,6 +20,7 @@ use crate::tool_args::ReportRotationArgs;
 use crate::tool_args::ReportStyleArgs;
 use crate::tool_args::ReportSurfaceArgs;
 use crate::tool_args::SaveContractProfileArgs;
+use crate::tool_args::Selection;
 use crate::tool_args::SendSignalArgs;
 use crate::tool_args::SetAnchorsArgs;
 use crate::tool_args::SetAnimationKindArgs;
@@ -54,6 +55,7 @@ use crate::tool_args::SetSurfaceAnimationsArgs;
 use crate::tool_args::SetThemeNameArgs;
 use crate::tool_args::StartApplicationToolArgs;
 use crate::tool_args::StartToolArgs;
+use process_manager_model::InstanceId;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_runtime::CommandReply;
@@ -270,11 +272,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the view orientation of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_rotation(&self, Parameters(args): Parameters<SetRotationArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::Rotation(args.rotation.degrees())],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "rotation",
         )
         .await
@@ -285,11 +290,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Grow the selected process(es) child to fill the rotated allocation - io.smearor.Rotation1.")]
     async fn set_fill(&self, Parameters(args): Parameters<SetFillArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::Fill(args.fill)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "fill",
         )
         .await
@@ -300,11 +308,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the fill strategy of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_fill_strategy(&self, Parameters(args): Parameters<SetFillStrategyArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::FillStrategy(args.strategy)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "fill strategy",
         )
         .await
@@ -315,11 +326,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Measure the selected process(es) child at its natural size - io.smearor.Rotation1.")]
     async fn set_natural_child_size(&self, Parameters(args): Parameters<SetNaturalChildSizeArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::NaturalChildSize(args.enabled)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "natural child size",
         )
         .await
@@ -330,11 +344,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Report rotated bounds to the layout for the selected process(es) - io.smearor.Rotation1.")]
     async fn set_measure_rotated_bounds(&self, Parameters(args): Parameters<SetMeasureRotatedBoundsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::MeasureRotatedBounds(args.enabled)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "measure rotated bounds",
         )
         .await
@@ -345,11 +362,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Enable touch rotation gestures on the selected process(es) - io.smearor.Rotation1.")]
     async fn set_gesture_rotation(&self, Parameters(args): Parameters<SetGestureRotationArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::GestureRotation(args.enabled)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "gesture rotation",
         )
         .await
@@ -360,11 +380,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Animate rotation transitions of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_animations(&self, Parameters(args): Parameters<SetAnimationsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::Animations(args.enabled)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "animations",
         )
         .await
@@ -375,11 +398,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the rotation transition duration of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_animation_speed_ms(&self, Parameters(args): Parameters<SetAnimationSpeedMsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::AnimationSpeedMs(args.speed_ms)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "animation speed",
         )
         .await
@@ -390,11 +416,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the rotation spring overshoot of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_animation_overshoot(&self, Parameters(args): Parameters<SetAnimationOvershootArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::AnimationOvershoot(args.overshoot)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "animation overshoot",
         )
         .await
@@ -405,11 +434,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the rotation transition zoom-out scale of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_animation_zoom(&self, Parameters(args): Parameters<SetAnimationZoomArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::AnimationZoom(args.zoom)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "animation zoom",
         )
         .await
@@ -420,11 +452,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the transition animation kind of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_animation_kind(&self, Parameters(args): Parameters<SetAnimationKindArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::AnimationKind(args.kind)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "animation kind",
         )
         .await
@@ -435,11 +470,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Rotate the input region along with the view of the selected process(es) - io.smearor.Rotation1.")]
     async fn set_input_region(&self, Parameters(args): Parameters<SetInputRegionArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![RotationProperty::InputRegion(args.enabled)],
-            ControlCommand::set_rotation_property,
-            ControlCommand::set_rotation_property_label,
+            ControlCommand::set_rotation_property_at,
+            ControlCommand::set_rotation_property_label_at,
             "input region",
         )
         .await
@@ -453,7 +491,7 @@ impl ProcessManagerMcp {
     async fn report_rotation(&self, Parameters(args): Parameters<ReportRotationArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let CommandReply { command, reply } = ControlCommand::set_rotation_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(args.id, args.instance.clone(), property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -469,11 +507,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the color scheme of the selected process(es) - io.smearor.Style1.")]
     async fn set_color_scheme(&self, Parameters(args): Parameters<SetColorSchemeArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![StyleProperty::ColorScheme(args.scheme)],
-            ControlCommand::set_style_property,
-            ControlCommand::set_style_property_label,
+            ControlCommand::set_style_property_at,
+            ControlCommand::set_style_property_label_at,
             "color scheme",
         )
         .await
@@ -484,11 +525,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the theme name of the selected process(es) - io.smearor.Style1.")]
     async fn set_theme_name(&self, Parameters(args): Parameters<SetThemeNameArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![StyleProperty::ThemeName(args.name)],
-            ControlCommand::set_style_property,
-            ControlCommand::set_style_property_label,
+            ControlCommand::set_style_property_at,
+            ControlCommand::set_style_property_label_at,
             "theme name",
         )
         .await
@@ -499,11 +543,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the named color overrides of the selected process(es) - io.smearor.Style1.")]
     async fn set_named_colors(&self, Parameters(args): Parameters<SetNamedColorsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![StyleProperty::NamedColors(args.colors)],
-            ControlCommand::set_style_property,
-            ControlCommand::set_style_property_label,
+            ControlCommand::set_style_property_at,
+            ControlCommand::set_style_property_label_at,
             "named colors",
         )
         .await
@@ -514,11 +561,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the stylesheet of the selected process(es) - io.smearor.Style1.")]
     async fn set_stylesheet(&self, Parameters(args): Parameters<SetStylesheetArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![StyleProperty::Stylesheet(args.css)],
-            ControlCommand::set_style_property,
-            ControlCommand::set_style_property_label,
+            ControlCommand::set_style_property_at,
+            ControlCommand::set_style_property_label_at,
             "stylesheet",
         )
         .await
@@ -529,11 +579,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the style mode of the selected process(es) - io.smearor.Style1.")]
     async fn set_style_mode(&self, Parameters(args): Parameters<SetStyleModeArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![StyleProperty::StyleMode(args.mode)],
-            ControlCommand::set_style_property,
-            ControlCommand::set_style_property_label,
+            ControlCommand::set_style_property_at,
+            ControlCommand::set_style_property_label_at,
             "style mode",
         )
         .await
@@ -547,7 +600,7 @@ impl ProcessManagerMcp {
     async fn report_style(&self, Parameters(args): Parameters<ReportStyleArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let CommandReply { command, reply } = ControlCommand::set_style_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_style_property_at(args.id, args.instance.clone(), property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -563,14 +616,17 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the surface backdrop color and opacity of the selected process(es) - io.smearor.Surface1.")]
     async fn set_background(&self, Parameters(args): Parameters<SetBackgroundArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![
                 SurfaceProperty::BackgroundColor(color_arg(&args.color)?),
                 SurfaceProperty::BackgroundOpacity(args.opacity),
             ],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "background",
         )
         .await
@@ -581,14 +637,17 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the child backdrop color and opacity of the selected process(es) - io.smearor.Surface1.")]
     async fn set_child_background(&self, Parameters(args): Parameters<SetChildBackgroundArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![
                 SurfaceProperty::ChildBackgroundColor(color_arg(&args.color)?),
                 SurfaceProperty::ChildBackgroundOpacity(args.opacity),
             ],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "child background",
         )
         .await
@@ -599,11 +658,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Pass input through the surface of the selected process(es) to windows below - io.smearor.Surface1.")]
     async fn set_click_through(&self, Parameters(args): Parameters<SetClickThroughArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![SurfaceProperty::ClickThrough(args.enabled)],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "click-through",
         )
         .await
@@ -614,11 +676,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Unmap the surface of the selected process(es) while the process keeps running - io.smearor.Surface1.")]
     async fn set_hidden(&self, Parameters(args): Parameters<SetHiddenArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![SurfaceProperty::Hidden(args.enabled)],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "hidden",
         )
         .await
@@ -629,11 +694,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Animate opacity transitions of the selected process(es) - io.smearor.Surface1.")]
     async fn set_surface_animations(&self, Parameters(args): Parameters<SetSurfaceAnimationsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![SurfaceProperty::Animations(args.enabled)],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "surface animations",
         )
         .await
@@ -644,11 +712,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the opacity transition duration of the selected process(es) - io.smearor.Surface1.")]
     async fn set_surface_animation_speed_ms(&self, Parameters(args): Parameters<SetSurfaceAnimationSpeedMsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![SurfaceProperty::AnimationSpeedMs(args.speed_ms)],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "surface animation speed",
         )
         .await
@@ -659,11 +730,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the opacity transition easing of the selected process(es) - io.smearor.Surface1.")]
     async fn set_surface_animation_easing(&self, Parameters(args): Parameters<SetSurfaceAnimationEasingArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![SurfaceProperty::AnimationEasing(args.easing)],
-            ControlCommand::set_surface_property,
-            ControlCommand::set_surface_property_label,
+            ControlCommand::set_surface_property_at,
+            ControlCommand::set_surface_property_label_at,
             "surface animation easing",
         )
         .await
@@ -677,7 +751,7 @@ impl ProcessManagerMcp {
     async fn report_surface(&self, Parameters(args): Parameters<ReportSurfaceArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let CommandReply { command, reply } = ControlCommand::set_surface_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_surface_property_at(args.id, args.instance.clone(), property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -692,11 +766,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the surface mode (windowed/fullscreen/layer) of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_mode(&self, Parameters(args): Parameters<SetModeArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::Mode(args.mode)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation mode",
         )
         .await
@@ -706,11 +783,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the layer-shell level of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_layer(&self, Parameters(args): Parameters<SetLayerArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::Layer(args.layer)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation layer",
         )
         .await
@@ -721,11 +801,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the exclusive zone of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_exclusive_zone(&self, Parameters(args): Parameters<SetExclusiveZoneArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::ExclusiveZone(args.exclusive_zone)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation exclusive zone",
         )
         .await
@@ -735,11 +818,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the edges the layer surface docks to of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_anchors(&self, Parameters(args): Parameters<SetAnchorsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::Anchors(args.anchors)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation anchors",
         )
         .await
@@ -749,11 +835,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the per-edge pixel offsets of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_margins(&self, Parameters(args): Parameters<SetMarginsArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::Margins(args.margins)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation margins",
         )
         .await
@@ -764,11 +853,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the layer-shell keyboard mode of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_keyboard_interactivity(&self, Parameters(args): Parameters<SetKeyboardInteractivityArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::KeyboardInteractivity(args.keyboard_interactivity)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation keyboard interactivity",
         )
         .await
@@ -779,11 +871,14 @@ impl ProcessManagerMcp {
     #[tool(description = "Set the all-workspaces pick of the selected process(es) - io.smearor.Presentation1.")]
     async fn set_on_all_workspaces(&self, Parameters(args): Parameters<SetOnAllWorkspacesArgs>) -> Result<CallToolResult, ErrorData> {
         self.dispatch_properties(
-            args.id,
-            args.label,
+            Selection {
+                id: args.id,
+                label: args.label,
+                instance: args.instance,
+            },
             vec![PresentationProperty::OnAllWorkspaces(args.on_all_workspaces)],
-            ControlCommand::set_presentation_property,
-            ControlCommand::set_presentation_property_label,
+            ControlCommand::set_presentation_property_at,
+            ControlCommand::set_presentation_property_label_at,
             "presentation on-all-workspaces",
         )
         .await
@@ -796,7 +891,7 @@ impl ProcessManagerMcp {
     async fn report_presentation(&self, Parameters(args): Parameters<ReportPresentationArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let CommandReply { command, reply } = ControlCommand::set_presentation_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_presentation_property_at(args.id, args.instance.clone(), property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -813,12 +908,13 @@ fn policy_error(error: PolicyError) -> ErrorData {
     ErrorData::internal_error(error.to_string(), None)
 }
 
-/// A `ControlCommand` constructor targeting one process.
-type ById<T> = fn(ProcessId, T) -> CommandReply<()>;
+/// A `ControlCommand` constructor targeting one process and one
+/// contract instance (`None` = canonical surface).
+type ById<T> = fn(ProcessId, Option<InstanceId>, T) -> CommandReply<()>;
 
-/// A `ControlCommand` constructor targeting every process under a
-/// label, replying the affected `ProcessId`s.
-type ByLabel<T> = fn(Label, T) -> CommandReply<Vec<ProcessId>>;
+/// A `ControlCommand` constructor targeting one contract instance of
+/// every process under a label, replying the affected `ProcessId`s.
+type ByLabel<T> = fn(Label, Option<InstanceId>, T) -> CommandReply<Vec<ProcessId>>;
 
 impl ProcessManagerMcp {
     /// Rejects mutations under `security.remote_mutation = "off"`.
@@ -846,18 +942,17 @@ impl ProcessManagerMcp {
     /// across entries.
     async fn dispatch_properties<T: Clone>(
         &self,
-        id: Option<ProcessId>,
-        label: Option<Label>,
+        selection: Selection,
         properties: Vec<T>,
         by_id: ById<T>,
         by_label: ByLabel<T>,
         verb: &str,
     ) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        match (id, label) {
+        match (selection.id, selection.label) {
             (Some(id), None) => {
                 for property in properties {
-                    let CommandReply { command, reply } = by_id(id, property);
+                    let CommandReply { command, reply } = by_id(id, selection.instance.clone(), property);
                     if let Err(error) = self.dispatch(command, reply).await? {
                         return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
                     }
@@ -867,7 +962,7 @@ impl ProcessManagerMcp {
             (None, Some(label)) => {
                 let mut affected = BTreeSet::new();
                 for property in properties {
-                    let CommandReply { command, reply } = by_label(label.clone(), property);
+                    let CommandReply { command, reply } = by_label(label.clone(), selection.instance.clone(), property);
                     match self.dispatch(command, reply).await? {
                         Ok(ids) => affected.extend(ids.iter().map(|id| id.raw())),
                         Err(error) => return Ok(CallToolResult::error(vec![ContentBlock::text(error)])),

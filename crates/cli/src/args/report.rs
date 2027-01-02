@@ -10,6 +10,10 @@
 pub struct ReportArgs {
     /// The process id (reports are per-process, no label broadcast).
     pub id: u64,
+    /// The contract instance to report into (absent = canonical
+    /// surface).
+    #[command(flatten)]
+    pub instance: crate::args::InstanceFlag,
     /// `PROPERTY=VALUE` pairs in contract vocabulary.
     #[arg(required = true)]
     pub properties: Vec<String>,

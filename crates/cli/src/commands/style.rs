@@ -16,16 +16,30 @@ use crate::parse;
 /// Runs the selected style contract operation.
 pub async fn run(client: &ProcessManagerClient, args: &StyleArgs, json: bool) -> Result<(), ClientError> {
     match &args.command {
-        StyleCommand::SetColorScheme(set) => emit(json, client.set_color_scheme(&selector(&set.selector)?, set.scheme).await?),
-        StyleCommand::SetThemeName(set) => emit(json, client.set_theme_name(&selector(&set.selector)?, set.name.clone().into_string()).await?),
+        StyleCommand::SetColorScheme(set) => emit(json, client.set_color_scheme(&selector(&set.selector)?, set.instance.instance(), set.scheme).await?),
+        StyleCommand::SetThemeName(set) => emit(
+            json,
+            client
+                .set_theme_name(&selector(&set.selector)?, set.instance.instance(), set.name.clone().into_string())
+                .await?,
+        ),
         StyleCommand::SetNamedColors(set) => emit(
             json,
             client
-                .set_named_colors(&selector(&set.selector)?, parse::named_colors(&set.colors).map_err(ClientError::Protocol)?)
+                .set_named_colors(
+                    &selector(&set.selector)?,
+                    set.instance.instance(),
+                    parse::named_colors(&set.colors).map_err(ClientError::Protocol)?,
+                )
                 .await?,
         ),
-        StyleCommand::SetStylesheet(set) => emit(json, client.set_stylesheet(&selector(&set.selector)?, set.css.clone().into_string()).await?),
-        StyleCommand::SetStyleMode(set) => emit(json, client.set_style_mode(&selector(&set.selector)?, set.mode).await?),
+        StyleCommand::SetStylesheet(set) => emit(
+            json,
+            client
+                .set_stylesheet(&selector(&set.selector)?, set.instance.instance(), set.css.clone().into_string())
+                .await?,
+        ),
+        StyleCommand::SetStyleMode(set) => emit(json, client.set_style_mode(&selector(&set.selector)?, set.instance.instance(), set.mode).await?),
         StyleCommand::Report(report) => emit(json, report_batch(client, report).await?),
     }
 }
@@ -40,6 +54,6 @@ async fn report_batch(client: &ProcessManagerClient, args: &ReportArgs) -> Resul
         .collect::<Result<_, _>>()
         .map_err(ClientError::Protocol)?;
     client
-        .report_style(ProcessId::from(args.id), properties.into_iter().collect::<StyleReportInput>())
+        .report_style(ProcessId::from(args.id), args.instance.instance(), properties.into_iter().collect::<StyleReportInput>())
         .await
 }

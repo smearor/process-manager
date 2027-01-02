@@ -1,9 +1,11 @@
 //! The shared `id`-or-`label` selectors - positional (`SelectorArgs`)
 //! for read commands, flags (`SelectorFlags`) for contract setters.
 
+mod instance_flag;
 mod selector_args;
 mod selector_flags;
 
+pub use instance_flag::InstanceFlag;
 pub use selector_args::SelectorArgs;
 pub use selector_flags::SelectorFlags;
 
