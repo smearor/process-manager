@@ -122,3 +122,4 @@ named-color-add = Farbe hinzufuegen
 named-color-name = Name
 action-add = Hinzufuegen
 action-remove = Entfernen
+instance-section = Instanz "{ $instance }"

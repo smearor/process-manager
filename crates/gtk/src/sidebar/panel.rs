@@ -12,6 +12,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use std::cell::Cell;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -30,6 +31,7 @@ use crate::sidebar::groups::profiles::ProfilesGroup;
 use crate::sidebar::groups::rotation;
 use crate::sidebar::groups::style;
 use crate::sidebar::groups::surface;
+use crate::sidebar::instance_section::InstanceSection;
 use crate::sidebar::populate::Populators;
 
 /// The sidebar's widget plus its populate entry point.
@@ -61,6 +63,15 @@ pub struct Sidebar {
     /// still race the daemon's forward; a different process's or a
     /// different endpoint's fetch is never held.
     populate_hold: PopulateHold,
+    /// The page the groups are added to - kept for the instance
+    /// sections' add/remove diffing.
+    page: PreferencesPage,
+    /// The command channel - retained so instance sections built on
+    /// `apply` can wire their own `sender`.
+    commands: Sender<UiCommand>,
+    /// One section per discovered named instance - `apply` diffs it
+    /// against `info.instances`; `set_process` clears it wholesale.
+    sections: RefCell<HashMap<InstanceId, InstanceSection>>,
 }
 
 impl Sidebar {
@@ -129,6 +140,9 @@ impl Sidebar {
             environment,
             profiles,
             populate_hold,
+            page,
+            commands,
+            sections: RefCell::new(HashMap::new()),
         }
     }
 
@@ -139,6 +153,7 @@ impl Sidebar {
     /// of the same process cannot reopen the post-set fetch window it
     /// guards, and a different process's fetch skips it anyway.
     pub fn set_process(&self, process: Option<&ProcessRow>) {
+        self.clear_sections();
         self.selected.set(process.map(|row| ProcessId::from(row.id)));
         self.actions.group.set_sensitive(process.is_some());
         // Externals have no spawn config - nothing to respawn from.
@@ -184,26 +199,76 @@ impl Sidebar {
     /// Pushes a fetched `ProcessInfo` into every row; `None` resets
     /// to defaults (the id vanished between selection and fetch).
     /// Replies for a stale selection are dropped, and replies landing
-    /// inside `populate_hold` are skipped - the child animates to the
-    /// value the user just set, so a fetch now would read the animated
-    /// mid-state and visibly revert the field.
+    /// inside `populate_hold` skip only that endpoint's populate - the
+    /// child animates to the value the user just set, so a fetch now
+    /// would read the animated mid-state and visibly revert the field.
     pub fn apply(&self, id: ProcessId, info: Option<&ProcessInfo>) {
         if self.selected.get() != Some(id) {
             return;
         }
-        if self
-            .populate_hold
-            .borrow()
-            .as_ref()
-            .is_some_and(|(held, endpoint, until)| *held == id && endpoint.is_none() && Instant::now() < *until)
-        {
-            return;
-        }
         self.updating.set(true);
         if let Some(info) = info {
-            self.populators.apply(&ContractView::canonical(info));
+            // The hold suppresses only the endpoint it was opened on -
+            // a canonical hold must not block instance populates.
+            if !self.section_held(id, None) {
+                self.populators.apply(&ContractView::canonical(info));
+            }
+            self.apply_instances(id, info);
+        } else {
+            self.clear_sections();
         }
         self.updating.set(false);
+    }
+
+    /// Diffs `info.instances` against the live sections: builds the
+    /// section for a newly discovered instance (header + the four
+    /// contract groups, appended in discovery order), drops the
+    /// widgets of a vanished one, and populates each live section's
+    /// rows through its own `ContractView::instance` join - held
+    /// sections keep their rows but skip the populate.
+    fn apply_instances(&self, id: ProcessId, info: &ProcessInfo) {
+        let mut sections = self.sections.borrow_mut();
+        let stale: Vec<InstanceId> = sections
+            .keys()
+            .filter(|key| !info.instances.iter().any(|live| &live.id == *key))
+            .cloned()
+            .collect();
+        for key in stale {
+            if let Some(section) = sections.remove(&key) {
+                section.remove_from(&self.page);
+            }
+        }
+        for live in &info.instances {
+            if !sections.contains_key(&live.id) {
+                let section = InstanceSection::build(&self.commands, &self.selected, &self.updating, &self.populate_hold, live);
+                section.add_to(&self.page);
+                sections.insert(live.id.clone(), section);
+            }
+            if self.section_held(id, Some(&live.id)) {
+                continue;
+            }
+            if let Some(view) = ContractView::instance(info, &live.id) {
+                sections[&live.id].context.populators.apply(&view);
+            }
+        }
+    }
+
+    /// Drops every instance section's widgets - on process change
+    /// and when the fetched info carries no `instances` at all.
+    fn clear_sections(&self) {
+        for (_, section) in self.sections.borrow_mut().drain() {
+            section.remove_from(&self.page);
+        }
+    }
+
+    /// Whether the populate hold currently suppresses `endpoint` -
+    /// per-section instead of the single global check of the
+    /// pre-instance shape.
+    fn section_held(&self, id: ProcessId, endpoint: Option<&InstanceId>) -> bool {
+        self.populate_hold
+            .borrow()
+            .as_ref()
+            .is_some_and(|(held, held_endpoint, until)| *held == id && held_endpoint.as_ref() == endpoint && Instant::now() < *until)
     }
 }
 
@@ -674,6 +739,39 @@ mod tests {
             };
             assert_eq!(color, "");
             assert!(!clear.is_sensitive());
+        });
+    }
+
+    /// A fetched `instances` entry builds its section; a follow-up
+    /// fetch without it drops the widgets, and `set_process` clears
+    /// the map wholesale.
+    #[test]
+    fn apply_diffs_instance_sections() {
+        gtk_test(|| {
+            if !gtk4::is_initialized() && adw::init().is_err() {
+                return;
+            }
+            let (tx, _rx) = async_channel::unbounded();
+            let sidebar = Sidebar::new(tx);
+            sidebar.set_process(Some(&row(3)));
+
+            let north = InstanceId::from_id("north").unwrap();
+            let mut info = info();
+            info.instances = vec![process_manager_model::ContractInstance::new(north.clone())];
+            sidebar.apply(ProcessId::from(3), Some(&info));
+            assert!(sidebar.sections.borrow().contains_key(&north));
+
+            // The vanished instance's groups leave the page.
+            info.instances.clear();
+            sidebar.apply(ProcessId::from(3), Some(&info));
+            assert!(sidebar.sections.borrow().is_empty());
+
+            // Rebuild, then reselection clears wholesale.
+            info.instances = vec![process_manager_model::ContractInstance::new(north)];
+            sidebar.apply(ProcessId::from(3), Some(&info));
+            assert_eq!(sidebar.sections.borrow().len(), 1);
+            sidebar.set_process(Some(&row(4)));
+            assert!(sidebar.sections.borrow().is_empty());
         });
     }
 

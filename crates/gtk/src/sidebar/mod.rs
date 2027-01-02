@@ -14,6 +14,7 @@ mod context;
 mod contract_report;
 mod contract_view;
 mod groups;
+mod instance_section;
 mod panel;
 mod populate;
 mod report_snapshot;

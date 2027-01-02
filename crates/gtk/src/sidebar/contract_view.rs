@@ -25,8 +25,8 @@ use smearor_rotation_model::RotationReport;
 /// `info.instances[i]` + `config.instances[i]`. All borrows; rebuilt
 /// per apply pass.
 pub(crate) struct ContractView<'a> {
-    /// `None` = canonical slice; instance sections read it when
-    /// stamping their commands (P5b/P5c).
+    /// `None` = canonical slice; `Some` inside an instance section.
+    /// Carried as identity - commands stamp via `send`, not the view.
     #[allow(dead_code)]
     pub instance: Option<&'a InstanceId>,
     /// Interfaces this endpoint serves (`info.capabilities` /
@@ -77,7 +77,6 @@ impl<'a> ContractView<'a> {
     /// carries no entry (desired-only instances have no live slot
     /// yet, so the section stays hidden, matching the group gating).
     /// Drives the instance sections (P5c).
-    #[allow(dead_code)]
     pub fn instance(info: &'a ProcessInfo, id: &'a InstanceId) -> Option<Self> {
         let live = info.instance(id)?;
         let config = info.config.instance(id);

@@ -7,6 +7,8 @@
 //! camelCase fields). `pid` is `i32` in the fragments because GraphQL
 //! `Int` is signed - the model's `u32` decodes the same JSON number.
 
+mod contract_instance_fields;
+mod contract_instance_wire;
 mod contracts_fields;
 mod contracts_wire;
 mod desktop_application_fields;
@@ -27,6 +29,8 @@ mod surface_contract_fields;
 mod surface_contract_wire;
 mod vec2_int_fields;
 
+pub(crate) use contract_instance_fields::ContractInstanceFields;
+pub(crate) use contract_instance_wire::ContractInstanceWire;
 pub(crate) use contracts_fields::ContractsFields;
 pub(crate) use contracts_wire::ContractsWire;
 pub(crate) use desktop_application_fields::DesktopApplicationFields;

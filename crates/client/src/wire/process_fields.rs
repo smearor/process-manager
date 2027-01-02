@@ -1,6 +1,7 @@
 //! `ProcessFields` - selection fragment for the `Process` object
 //! type, shared by the `processes` and `process` queries.
 
+use crate::wire::ContractInstanceFields;
 use crate::wire::ContractsFields;
 use cynic::QueryFragment;
 use process_manager_model::BusName;
@@ -55,4 +56,7 @@ pub(crate) struct ProcessFields {
     /// report fields fold back into `ProcessInfo`'s `*_report`
     /// mirrors on decode.
     pub contracts: ContractsFields,
+    /// `instances` field - the named contract instances, folded into
+    /// `ProcessInfo.instances` on decode.
+    pub instances: Vec<ContractInstanceFields>,
 }

@@ -43,6 +43,7 @@ pub(crate) struct BuildContext {
     pub send: Send,
     /// The endpoint this context's rows address - `None` for the
     /// canonical groups, `Some(segment)` inside an instance section.
+    /// Carried as identity: `send` already stamps it into commands.
     #[allow(dead_code)]
     pub instance: Option<InstanceId>,
     /// Suppresses send-back while `apply` writes widget state.
