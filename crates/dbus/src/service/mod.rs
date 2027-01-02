@@ -9,6 +9,7 @@
 //! `dispatch` the shared command-resolution helper.
 
 pub(crate) mod dispatch;
+mod instance_registry;
 mod interface;
 mod presentation_service;
 mod process_manager_service;
@@ -17,6 +18,7 @@ mod signal_sink;
 mod style_service;
 mod surface_service;
 
+pub use instance_registry::InstanceRegistry;
 pub(crate) use presentation_service::PresentationService;
 pub use process_manager_service::ProcessManagerService;
 pub(crate) use rotation_service::RotationService;

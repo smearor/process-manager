@@ -2,7 +2,10 @@
 //! `io.smearor.ProcessManager1.Presentation`: the named `Set*` methods
 //! of `io.smearor.Presentation1` with a process/label selector prefix,
 //! the `a{sv}` `ReportPresentation` covering every contract property,
-//! and the `ProcessPresentationChanged` signal.
+//! and the `ProcessPresentationChanged` signal. The interface serves
+//! once at [`crate::OBJECT_PATH`] (canonical) and once per named
+//! instance under `<OBJECT_PATH>/<segment>` - the service's `instance`
+//! selector is the only difference between them.
 
 use super::report_value;
 use crate::DbusError;
@@ -35,7 +38,7 @@ impl PresentationService {
     /// `IO_SMEAROR_PRESENTATION_*`.
     async fn set_mode(&self, id: ProcessId, mode: &str) -> fdo::Result<()> {
         let mode = DisplayMode::from_str(mode).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_presentation_property(id, PresentationProperty::Mode(mode));
+        let (command, reply) = ControlCommand::set_presentation_property_at(id, self.instance(), PresentationProperty::Mode(mode));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -43,7 +46,7 @@ impl PresentationService {
     /// affected `ProcessId`s.
     async fn set_mode_label(&self, label: Label, mode: &str) -> fdo::Result<Vec<ProcessId>> {
         let mode = DisplayMode::from_str(mode).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_presentation_property_label(label, PresentationProperty::Mode(mode));
+        let (command, reply) = ControlCommand::set_presentation_property_label_at(label, self.instance(), PresentationProperty::Mode(mode));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -53,7 +56,7 @@ impl PresentationService {
     /// `SetMode`.
     async fn set_layer(&self, id: ProcessId, layer: &str) -> fdo::Result<()> {
         let layer = SmearorLayer::from_str(layer).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_presentation_property(id, PresentationProperty::Layer(layer));
+        let (command, reply) = ControlCommand::set_presentation_property_at(id, self.instance(), PresentationProperty::Layer(layer));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -61,7 +64,7 @@ impl PresentationService {
     /// affected `ProcessId`s.
     async fn set_layer_label(&self, label: Label, layer: &str) -> fdo::Result<Vec<ProcessId>> {
         let layer = SmearorLayer::from_str(layer).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_presentation_property_label(label, PresentationProperty::Layer(layer));
+        let (command, reply) = ControlCommand::set_presentation_property_label_at(label, self.instance(), PresentationProperty::Layer(layer));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -69,8 +72,9 @@ impl PresentationService {
     /// the surface edges; `-2` asks for the automatic zone. Same
     /// signal/forwarding semantics as `SetMode`.
     async fn set_exclusive_zone(&self, id: ProcessId, exclusive_zone: i32) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_presentation_property(
+        let (command, reply) = ControlCommand::set_presentation_property_at(
             id,
+            self.instance(),
             PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| DbusError::InvalidConfig(error.to_string()))?),
         );
         dispatch(self.handle(), command, reply).await
@@ -79,8 +83,9 @@ impl PresentationService {
     /// Sets the `ExclusiveZone` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_exclusive_zone_label(&self, label: Label, exclusive_zone: i32) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_presentation_property_label(
+        let (command, reply) = ControlCommand::set_presentation_property_label_at(
             label,
+            self.instance(),
             PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| DbusError::InvalidConfig(error.to_string()))?),
         );
         dispatch(self.handle(), command, reply).await
@@ -96,7 +101,7 @@ impl PresentationService {
             let Some(value) = report_value(&value) else { continue };
             match parse_wire::<PresentationProperty>(&name, &value) {
                 Ok(property) => {
-                    let (command, reply) = ControlCommand::set_presentation_property(id, property);
+                    let (command, reply) = ControlCommand::set_presentation_property_at(id, self.instance(), property);
                     dispatch(self.handle(), command, reply).await?;
                 }
                 Err(error) => warn!("ReportPresentation from process {} skipped: {}", id, error),

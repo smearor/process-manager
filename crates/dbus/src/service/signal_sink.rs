@@ -5,6 +5,7 @@
 
 use crate::discovery::ServiceMap;
 use crate::forward::forward;
+use crate::service::InstanceRegistry;
 use crate::service::PresentationService;
 use crate::service::ProcessManagerService;
 use crate::service::RotationService;
@@ -27,13 +28,33 @@ pub(crate) struct SignalSink {
     /// Child-service discovery map - routes `*Changed` events to
     /// the managed child's contract object.
     services: ServiceMap,
+    /// Serves the contract sub-interfaces under
+    /// `<OBJECT_PATH>/<segment>` - instance events register their
+    /// object before its signal goes out.
+    registry: InstanceRegistry,
 }
 
 impl SignalSink {
-    /// The sink over the session `connection` and the discovery
-    /// `services` map.
-    pub(crate) fn new(connection: Connection, services: ServiceMap) -> Self {
-        Self { connection, services }
+    /// The sink over the session `connection`, the discovery
+    /// `services` map and the per-instance object `registry`.
+    pub(crate) fn new(connection: Connection, services: ServiceMap, registry: InstanceRegistry) -> Self {
+        Self {
+            connection,
+            services,
+            registry,
+        }
+    }
+
+    /// The emitter a `*Changed` event goes out on - the canonical
+    /// object for `None`, the instance's own object path for
+    /// `Some(segment)` (registered first so the signal never leaves
+    /// a path without its object).
+    async fn changed_emitter(&self, instance: &Option<InstanceId>) -> zbus::Result<SignalEmitter<'static>> {
+        let Some(segment) = instance else {
+            return SignalEmitter::new(&self.connection, crate::OBJECT_PATH);
+        };
+        self.registry.ensure(segment).await;
+        SignalEmitter::new(&self.connection, InstanceRegistry::object_path(segment))
     }
 }
 
@@ -60,17 +81,22 @@ impl EventSink for SignalSink {
             DomainEvent::Failed(data) => ProcessManagerService::process_failed(emitter, data).await,
             DomainEvent::SignalSent(data) => ProcessManagerService::process_signal_sent(emitter, data).await,
             DomainEvent::RotationChanged { data, instance, property } => {
-                RotationService::process_rotation_changed(emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
+                let emitter = self.changed_emitter(instance).await?;
+                RotationService::process_rotation_changed(&emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string())
+                    .await
             }
             DomainEvent::StyleChanged { data, instance, property } => {
-                StyleService::process_style_changed(emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
+                let emitter = self.changed_emitter(instance).await?;
+                StyleService::process_style_changed(&emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
             }
             DomainEvent::SurfaceChanged { data, instance, property } => {
-                SurfaceService::process_surface_changed(emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
+                let emitter = self.changed_emitter(instance).await?;
+                SurfaceService::process_surface_changed(&emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
             }
             DomainEvent::PresentationChanged { data, instance, property } => {
+                let emitter = self.changed_emitter(instance).await?;
                 PresentationService::process_presentation_changed(
-                    emitter,
+                    &emitter,
                     data,
                     instance_segment(instance),
                     property.dbus_name().as_str(),

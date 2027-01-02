@@ -42,6 +42,7 @@ use zbus::OwnedVariant;
 
 use crate::discovery::ServiceMap;
 use crate::properties::decode_variant;
+use crate::service::InstanceRegistry;
 
 /// Reads a managed child's live `io.smearor.*` contract properties
 /// over the session-bus connection.
@@ -50,12 +51,19 @@ pub struct ContractStateSource {
     connection: Connection,
     /// Which bus name/interfaces each managed process serves.
     services: ServiceMap,
+    /// Serves the contract sub-interfaces under
+    /// `<OBJECT_PATH>/<segment>` for every instance a `GetAll` finds.
+    registry: InstanceRegistry,
 }
 
 impl ContractStateSource {
-    /// Wraps the connection/discovery pair `serve` built.
-    pub fn new(connection: Connection, services: ServiceMap) -> Self {
-        Self { connection, services }
+    /// Wraps the connection/discovery/registry trio `serve` built.
+    pub fn new(connection: Connection, services: ServiceMap, registry: InstanceRegistry) -> Self {
+        Self {
+            connection,
+            services,
+            registry,
+        }
     }
 
     /// Merges the child's live contract values into `info.config`
@@ -82,6 +90,7 @@ impl ContractStateSource {
                 if !capabilities.contains(&endpoint.interface) {
                     capabilities.push(endpoint.interface);
                 }
+                self.registry.ensure(segment).await;
             }
             match self.get_all(child.bus_name.as_str(), &endpoint.path(), endpoint.interface).await {
                 Ok(properties) => match &endpoint.instance {

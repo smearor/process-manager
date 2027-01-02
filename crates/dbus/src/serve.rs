@@ -4,6 +4,7 @@
 use crate::contract_state::ContractStateSource;
 use crate::discovery::Discovery;
 use crate::discovery::ServiceMap;
+use crate::service::InstanceRegistry;
 use crate::service::PresentationService;
 use crate::service::ProcessManagerService;
 use crate::service::RotationService;
@@ -58,15 +59,20 @@ pub async fn serve(
         .await?;
     info!(bus = %bus_name, path = OBJECT_PATH, "D-Bus service listening");
 
+    // Per-instance objects register lazily under
+    // `<OBJECT_PATH>/<segment>` - discovery, live reads and instance
+    // events all drive the same idempotent registry.
+    let registry = InstanceRegistry::new(connection.clone(), handle.clone());
+
     // Live contract reads share this connection - published so the
     // GraphQL resolvers can merge `GetAll` results into `config`.
-    let _ = contract_state.set(ContractStateSource::new(connection.clone(), services.clone()));
+    let _ = contract_state.set(ContractStateSource::new(connection.clone(), services.clone(), registry.clone()));
 
     // Child-service discovery shares the session connection - it only
     // ever calls `org.freedesktop.DBus`/`Introspectable` on it.
-    tokio::spawn(Discovery::new(connection.clone(), handle.clone(), services.clone()).run());
+    tokio::spawn(Discovery::new(connection.clone(), handle.clone(), services.clone(), registry.clone()).run());
 
     let emitter = SignalEmitter::new(&connection, OBJECT_PATH)?;
-    let sink = SignalSink::new(connection.clone(), services.clone());
+    let sink = SignalSink::new(connection.clone(), services.clone(), registry);
     sink.run(handle.subscribe(), emitter).await
 }

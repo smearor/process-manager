@@ -3,6 +3,7 @@ use crate::discovery::ContractEndpoint;
 use crate::discovery::Owner;
 use crate::discovery::ServiceMap;
 use crate::listen::listen;
+use crate::service::InstanceRegistry;
 use futures_lite::StreamExt;
 use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
@@ -38,6 +39,9 @@ pub struct Discovery {
     handle: EngineHandle,
     /// The map this task maintains; cloned into the service for reads.
     map: ServiceMap,
+    /// Serves the contract sub-interfaces under
+    /// `<OBJECT_PATH>/<segment>` for every instance discovery finds.
+    registry: InstanceRegistry,
     /// `PropertiesChanged` listener tasks per process, aborted when
     /// the endpoint re-scans, loses its name or stops serving smearor
     /// contracts - each listener feeds child-side writes back into
@@ -47,11 +51,12 @@ pub struct Discovery {
 
 impl Discovery {
     /// Creates the task bound to an existing connection; [`run`](Self::run) drives it.
-    pub fn new(connection: Connection, handle: EngineHandle, map: ServiceMap) -> Self {
+    pub fn new(connection: Connection, handle: EngineHandle, map: ServiceMap, registry: InstanceRegistry) -> Self {
         Self {
             connection,
             handle,
             map,
+            registry,
             watchers: HashMap::new(),
         }
     }
@@ -157,6 +162,13 @@ impl Discovery {
                 endpoints: endpoints.clone(),
             },
         );
+        // Every named instance gets its pm-side contract objects -
+        // `ensure` is idempotent across processes sharing a segment.
+        for endpoint in &endpoints {
+            if let Some(segment) = &endpoint.instance {
+                self.registry.ensure(segment).await;
+            }
+        }
         // One `PropertiesChanged` listener per endpoint - canonical
         // and named instances alike; `unwatch`/`unwatch_bus_name`
         // stay process-wide.
