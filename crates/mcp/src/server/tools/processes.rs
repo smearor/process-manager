@@ -56,6 +56,7 @@ use crate::tool_args::StartApplicationToolArgs;
 use crate::tool_args::StartToolArgs;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::PolicyError;
 use process_manager_runtime::ReplyReceiver;
@@ -91,7 +92,7 @@ impl ProcessManagerMcp {
         self.check_policy()?;
         self.auth.check_command_allowed(&args.config.command).map_err(policy_error)?;
         let label = Label::scoped(args.config.namespace.as_ref(), args.label.as_str());
-        let (command, reply) = ControlCommand::start(label, args.config.into());
+        let CommandReply { command, reply } = ControlCommand::start(label, args.config.into());
         match self.dispatch(command, reply).await? {
             Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("process started with id {}", id.raw()))])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -116,7 +117,7 @@ impl ProcessManagerMcp {
             self.auth.check_command_allowed(&wrapper.command).map_err(policy_error)?;
         }
         let label = Label::scoped(args.config.namespace.as_ref(), args.label.as_str());
-        let (command, reply) = ControlCommand::start(label, args.config.into_start_args(application.command, application.args).into());
+        let CommandReply { command, reply } = ControlCommand::start(label, args.config.into_start_args(application.command, application.args).into());
         match self.dispatch(command, reply).await? {
             Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("application started with id {}", id.raw()))])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -127,7 +128,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Stop a managed process by id (graceful signal, escalation to SIGKILL).")]
     async fn stop_process(&self, Parameters(args): Parameters<ProcessIdArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::stop(args.id);
+        let CommandReply { command, reply } = ControlCommand::stop(args.id);
         match self.dispatch(command, reply).await? {
             Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("process stopped")])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -138,7 +139,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Restart a managed process by id and return the new process id.")]
     async fn restart_process(&self, Parameters(args): Parameters<ProcessIdArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::restart(args.id);
+        let CommandReply { command, reply } = ControlCommand::restart(args.id);
         match self.dispatch(command, reply).await? {
             Ok(id) => Ok(CallToolResult::success(vec![ContentBlock::text(format!("process restarted with id {}", id.raw()))])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -149,7 +150,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Stop all processes registered under a label.")]
     async fn stop_label(&self, Parameters(args): Parameters<LabelArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::stop_label(args.label);
+        let CommandReply { command, reply } = ControlCommand::stop_label(args.label);
         match self.dispatch(command, reply).await? {
             Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("processes stopped")])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -161,7 +162,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Restart all processes registered under a label and return the new process ids.")]
     async fn restart_label(&self, Parameters(args): Parameters<LabelArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::restart_label(args.label);
+        let CommandReply { command, reply } = ControlCommand::restart_label(args.label);
         match self.dispatch(command, reply).await? {
             Ok(ids) => Ok(CallToolResult::success(vec![ContentBlock::text(format!(
                 "processes restarted with ids {}",
@@ -176,7 +177,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Deliver a Unix signal to a managed process by id.")]
     async fn send_signal(&self, Parameters(args): Parameters<SendSignalArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::send_signal(args.id, args.signal);
+        let CommandReply { command, reply } = ControlCommand::send_signal(args.id, args.signal);
         match self.dispatch(command, reply).await? {
             Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("signal delivered")])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -189,7 +190,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Capture the desired contract config of a managed process as a named contract profile.")]
     async fn save_contract_profile(&self, Parameters(args): Parameters<SaveContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::save_contract_profile(args.id, args.name);
+        let CommandReply { command, reply } = ControlCommand::save_contract_profile(args.id, args.name);
         match self.dispatch(command, reply).await? {
             Ok(()) => Ok(CallToolResult::success(vec![ContentBlock::text("contract profile saved")])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -202,7 +203,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Apply a stored contract profile to every process running under a label.")]
     async fn apply_contract_profile(&self, Parameters(args): Parameters<ApplyContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::apply_contract_profile(args.label, args.name);
+        let CommandReply { command, reply } = ControlCommand::apply_contract_profile(args.label, args.name);
         match self.dispatch(command, reply).await? {
             Ok(ids) => Ok(CallToolResult::success(vec![ContentBlock::text(format!(
                 "contract profile applied to process ids {}",
@@ -216,7 +217,7 @@ impl ProcessManagerMcp {
     /// managed app's label doubles as its profile directory.
     #[tool(description = "List the contract profiles stored under an application directory.")]
     async fn list_contract_profiles(&self, Parameters(args): Parameters<ListContractProfilesArgs>) -> Result<CallToolResult, ErrorData> {
-        let (command, reply) = ControlCommand::list_contract_profiles(args.application);
+        let CommandReply { command, reply } = ControlCommand::list_contract_profiles(args.application);
         match self.dispatch(command, reply).await? {
             Ok(profiles) => Ok(CallToolResult::success(vec![ContentBlock::text(json_pretty(&profiles)?)])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -227,7 +228,7 @@ impl ProcessManagerMcp {
     /// when it does not exist.
     #[tool(description = "Show one stored contract profile.")]
     async fn get_contract_profile(&self, Parameters(args): Parameters<GetContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
-        let (command, reply) = ControlCommand::get_contract_profile(args.application, args.name);
+        let CommandReply { command, reply } = ControlCommand::get_contract_profile(args.application, args.name);
         match self.dispatch(command, reply).await? {
             Ok(profile) => Ok(CallToolResult::success(vec![ContentBlock::text(json_pretty(&profile)?)])),
             Err(error) => Ok(CallToolResult::error(vec![ContentBlock::text(error)])),
@@ -239,7 +240,7 @@ impl ProcessManagerMcp {
     #[tool(description = "Delete a stored contract profile.")]
     async fn delete_contract_profile(&self, Parameters(args): Parameters<DeleteContractProfileArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
-        let (command, reply) = ControlCommand::delete_contract_profile(args.application, args.name);
+        let CommandReply { command, reply } = ControlCommand::delete_contract_profile(args.application, args.name);
         match self.dispatch(command, reply).await? {
             Ok(true) => Ok(CallToolResult::success(vec![ContentBlock::text("contract profile deleted")])),
             Ok(false) => Ok(CallToolResult::error(vec![ContentBlock::text("contract profile not found")])),
@@ -452,7 +453,7 @@ impl ProcessManagerMcp {
     async fn report_rotation(&self, Parameters(args): Parameters<ReportRotationArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let (command, reply) = ControlCommand::set_rotation_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_rotation_property(args.id, property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -546,7 +547,7 @@ impl ProcessManagerMcp {
     async fn report_style(&self, Parameters(args): Parameters<ReportStyleArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let (command, reply) = ControlCommand::set_style_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_style_property(args.id, property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -676,7 +677,7 @@ impl ProcessManagerMcp {
     async fn report_surface(&self, Parameters(args): Parameters<ReportSurfaceArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let (command, reply) = ControlCommand::set_surface_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_surface_property(args.id, property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -795,7 +796,7 @@ impl ProcessManagerMcp {
     async fn report_presentation(&self, Parameters(args): Parameters<ReportPresentationArgs>) -> Result<CallToolResult, ErrorData> {
         self.check_policy()?;
         for property in &args.properties {
-            let (command, reply) = ControlCommand::set_presentation_property(args.id, property.clone());
+            let CommandReply { command, reply } = ControlCommand::set_presentation_property(args.id, property.clone());
             if let Err(error) = self.dispatch(command, reply).await? {
                 return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
             }
@@ -813,11 +814,11 @@ fn policy_error(error: PolicyError) -> ErrorData {
 }
 
 /// A `ControlCommand` constructor targeting one process.
-type ById<T> = fn(ProcessId, T) -> (ControlCommand, ReplyReceiver<()>);
+type ById<T> = fn(ProcessId, T) -> CommandReply<()>;
 
 /// A `ControlCommand` constructor targeting every process under a
 /// label, replying the affected `ProcessId`s.
-type ByLabel<T> = fn(Label, T) -> (ControlCommand, ReplyReceiver<Vec<ProcessId>>);
+type ByLabel<T> = fn(Label, T) -> CommandReply<Vec<ProcessId>>;
 
 impl ProcessManagerMcp {
     /// Rejects mutations under `security.remote_mutation = "off"`.
@@ -856,7 +857,7 @@ impl ProcessManagerMcp {
         match (id, label) {
             (Some(id), None) => {
                 for property in properties {
-                    let (command, reply) = by_id(id, property);
+                    let CommandReply { command, reply } = by_id(id, property);
                     if let Err(error) = self.dispatch(command, reply).await? {
                         return Ok(CallToolResult::error(vec![ContentBlock::text(error)]));
                     }
@@ -866,7 +867,7 @@ impl ProcessManagerMcp {
             (None, Some(label)) => {
                 let mut affected = BTreeSet::new();
                 for property in properties {
-                    let (command, reply) = by_label(label.clone(), property);
+                    let CommandReply { command, reply } = by_label(label.clone(), property);
                     match self.dispatch(command, reply).await? {
                         Ok(ids) => affected.extend(ids.iter().map(|id| id.raw())),
                         Err(error) => return Ok(CallToolResult::error(vec![ContentBlock::text(error)])),

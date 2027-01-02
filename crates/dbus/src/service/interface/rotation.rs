@@ -15,6 +15,7 @@ use crate::service::dispatch::dispatch;
 use process_manager_model::Label;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use smearor_commons_geometry::Factor;
 use smearor_commons_geometry::ScaleFactor;
@@ -38,7 +39,7 @@ impl RotationService {
     /// environment. `0`/`90`/`180`/`270` select a table edge; any other
     /// value is a free rotation.
     async fn set_rotation(&self, id: ProcessId, degrees: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::Rotation(degrees));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::Rotation(degrees));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -47,7 +48,7 @@ impl RotationService {
     /// Returns the affected `ProcessId`s (empty when `label` matched
     /// nothing).
     async fn set_rotation_label(&self, label: Label, degrees: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::Rotation(degrees));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::Rotation(degrees));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -65,7 +66,7 @@ impl RotationService {
             let Some(value) = report_value(&value) else { continue };
             match parse_wire::<RotationProperty>(&name, &value) {
                 Ok(property) => {
-                    let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), property);
+                    let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), property);
                     dispatch(self.handle(), command, reply).await?;
                 }
                 Err(error) => warn!("ReportRotation from process {} skipped: {}", id, error),
@@ -102,7 +103,7 @@ impl RotationService {
     /// discovered, and carried into the next incarnation via
     /// `IO_SMEAROR_ROTATION_FILL`.
     async fn set_fill(&self, id: ProcessId, fill: bool) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::Fill(fill));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::Fill(fill));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -110,7 +111,7 @@ impl RotationService {
     /// `ProcessRotationChanged` signal per process. Returns the
     /// affected `ProcessId`s.
     async fn set_fill_label(&self, label: Label, fill: bool) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::Fill(fill));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::Fill(fill));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -119,7 +120,7 @@ impl RotationService {
     /// `SetFill`.
     async fn set_fill_strategy(&self, id: ProcessId, strategy: &str) -> fdo::Result<()> {
         let strategy = FillStrategy::from_str(strategy).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::FillStrategy(strategy));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::FillStrategy(strategy));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -127,7 +128,7 @@ impl RotationService {
     /// the affected `ProcessId`s.
     async fn set_fill_strategy_label(&self, label: Label, strategy: &str) -> fdo::Result<Vec<ProcessId>> {
         let strategy = FillStrategy::from_str(strategy).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::FillStrategy(strategy));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::FillStrategy(strategy));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -135,14 +136,16 @@ impl RotationService {
     /// at its natural size. Same signal/forwarding semantics as
     /// `SetFill`.
     async fn set_natural_child_size(&self, id: ProcessId, natural_child_size: bool) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::NaturalChildSize(natural_child_size));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::NaturalChildSize(natural_child_size));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `NaturalChildSize` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_natural_child_size_label(&self, label: Label, natural_child_size: bool) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::NaturalChildSize(natural_child_size));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::NaturalChildSize(natural_child_size));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -150,14 +153,15 @@ impl RotationService {
     /// rotated bounding box to the layout. Same signal/forwarding
     /// semantics as `SetFill`.
     async fn set_measure_rotated_bounds(&self, id: ProcessId, measure_rotated_bounds: bool) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::MeasureRotatedBounds(measure_rotated_bounds));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::MeasureRotatedBounds(measure_rotated_bounds));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `MeasureRotatedBounds` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_measure_rotated_bounds_label(&self, label: Label, measure_rotated_bounds: bool) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) =
+        let CommandReply { command, reply } =
             ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::MeasureRotatedBounds(measure_rotated_bounds));
         dispatch(self.handle(), command, reply).await
     }
@@ -165,28 +169,30 @@ impl RotationService {
     /// Sets the `GestureRotation` of process `id` - two-finger rotate
     /// gesture. Same signal/forwarding semantics as `SetFill`.
     async fn set_gesture_rotation(&self, id: ProcessId, gesture_rotation: bool) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::GestureRotation(gesture_rotation));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::GestureRotation(gesture_rotation));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `GestureRotation` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_gesture_rotation_label(&self, label: Label, gesture_rotation: bool) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::GestureRotation(gesture_rotation));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::GestureRotation(gesture_rotation));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `Animations` of process `id` - animate rotation
     /// transitions. Same signal/forwarding semantics as `SetFill`.
     async fn set_animations(&self, id: ProcessId, animations: bool) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::Animations(animations));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::Animations(animations));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `Animations` of every process under `label` - returns
     /// the affected `ProcessId`s.
     async fn set_animations_label(&self, label: Label, animations: bool) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::Animations(animations));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::Animations(animations));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -194,14 +200,15 @@ impl RotationService {
     /// transition duration in milliseconds. Same signal/forwarding
     /// semantics as `SetFill`.
     async fn set_animation_speed_ms(&self, id: ProcessId, speed_ms: u64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationSpeedMs` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_speed_ms_label(&self, label: Label, speed_ms: u64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) =
+        let CommandReply { command, reply } =
             ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         dispatch(self.handle(), command, reply).await
     }
@@ -210,14 +217,15 @@ impl RotationService {
     /// of the rotation spring. Same signal/forwarding semantics as
     /// `SetFill`.
     async fn set_animation_overshoot(&self, id: ProcessId, overshoot: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationOvershoot` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_overshoot_label(&self, label: Label, overshoot: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) =
+        let CommandReply { command, reply } =
             ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         dispatch(self.handle(), command, reply).await
     }
@@ -226,14 +234,16 @@ impl RotationService {
     /// animated rotations. Same signal/forwarding semantics as
     /// `SetFill`.
     async fn set_animation_zoom(&self, id: ProcessId, zoom: f64) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `AnimationZoom` of every process under `label` -
     /// returns the affected `ProcessId`s.
     async fn set_animation_zoom_label(&self, label: Label, zoom: f64) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -242,7 +252,7 @@ impl RotationService {
     /// as `SetFill`.
     async fn set_animation_kind(&self, id: ProcessId, kind: &str) -> fdo::Result<()> {
         let kind = AnimationKind::from_str(kind).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationKind(kind));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::AnimationKind(kind));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -250,7 +260,7 @@ impl RotationService {
     /// returns the affected `ProcessId`s.
     async fn set_animation_kind_label(&self, label: Label, kind: &str) -> fdo::Result<Vec<ProcessId>> {
         let kind = AnimationKind::from_str(kind).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::AnimationKind(kind));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::AnimationKind(kind));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -258,14 +268,15 @@ impl RotationService {
     /// along with the view. Same signal/forwarding semantics as
     /// `SetFill`.
     async fn set_input_region(&self, id: ProcessId, input_region: bool) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::InputRegion(input_region));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property_at(id, self.instance(), RotationProperty::InputRegion(input_region));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `InputRegion` of every process under `label` - returns
     /// the affected `ProcessId`s.
     async fn set_input_region_label(&self, label: Label, input_region: bool) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::InputRegion(input_region));
+        let CommandReply { command, reply } =
+            ControlCommand::set_rotation_property_label_at(label, self.instance(), RotationProperty::InputRegion(input_region));
         dispatch(self.handle(), command, reply).await
     }
 

@@ -9,6 +9,7 @@ use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::SmearorInterface;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use std::collections::HashMap;
@@ -201,7 +202,7 @@ impl Discovery {
         if endpoints.is_empty() {
             return None;
         }
-        let (command, reply) = ControlCommand::adopt_external(pid, well_known.as_str());
+        let CommandReply { command, reply } = ControlCommand::adopt_external(pid, well_known.as_str());
         if let Err(error) = self.handle.send_command(command).await {
             debug!(%error, bus_name = %well_known, "adoption command dropped - runtime shutting down");
             return None;

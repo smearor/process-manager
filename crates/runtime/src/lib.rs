@@ -20,6 +20,7 @@ mod engine_runtime;
 mod snapshot;
 mod snapshot_fingerprint;
 
+pub use command::CommandReply;
 pub use command::ControlCommand;
 pub use command::Reply;
 pub use command::ReplyReceiver;

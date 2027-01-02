@@ -10,6 +10,7 @@ use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::ProfileName;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::InterfaceAuth;
@@ -85,7 +86,7 @@ impl QueryRoot {
     /// label) - named snapshots of the four writable `io.smearor.*`
     /// config sections, decodable as `ContractProfile`.
     async fn contract_profiles(&self, ctx: &Context<'_>, application: ApplicationKey) -> Result<Vec<Json<ContractProfile>>> {
-        let (command, reply) = ControlCommand::list_contract_profiles(application);
+        let CommandReply { command, reply } = ControlCommand::list_contract_profiles(application);
         let profiles = dispatch(ctx, command, reply).await?;
         Ok(profiles.into_iter().map(Json).collect())
     }
@@ -93,7 +94,7 @@ impl QueryRoot {
     /// The contract profile `<application>/<name>` - `null` when it
     /// does not exist.
     async fn contract_profile(&self, ctx: &Context<'_>, application: ApplicationKey, name: ProfileName) -> Result<Option<Json<ContractProfile>>> {
-        let (command, reply) = ControlCommand::get_contract_profile(application, name);
+        let CommandReply { command, reply } = ControlCommand::get_contract_profile(application, name);
         dispatch(ctx, command, reply).await.map(|profile| profile.map(Json))
     }
 }

@@ -1,5 +1,5 @@
+use super::CommandReply;
 use super::Reply;
-use super::ReplyReceiver;
 use process_manager_engine::ProcessConfig;
 use process_manager_engine::StopManyError;
 use process_manager_model::ApplicationKey;
@@ -322,7 +322,7 @@ pub enum ControlCommand {
 impl ControlCommand {
     /// Creates a [`ControlCommand::Start`] command and the receiving half
     /// of its reply channel.
-    pub fn start<L: Into<Label>>(label: L, config: ProcessConfig) -> (Self, ReplyReceiver<ProcessId>) {
+    pub fn start<L: Into<Label>>(label: L, config: ProcessConfig) -> CommandReply<ProcessId> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::Start {
@@ -332,60 +332,61 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::Stop`] command and the receiving half
     /// of its reply channel.
-    pub fn stop(id: ProcessId) -> (Self, ReplyReceiver<()>) {
+    pub fn stop(id: ProcessId) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::Stop { id, reply }, receiver)
+        (Self::Stop { id, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::StopLabel`] command and the receiving
     /// half of its reply channel.
-    pub fn stop_label<L: Into<Label>>(label: L) -> (Self, ReplyReceiver<()>) {
+    pub fn stop_label<L: Into<Label>>(label: L) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::StopLabel { label: label.into(), reply }, receiver)
+        (Self::StopLabel { label: label.into(), reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::Restart`] command and the receiving
     /// half of its reply channel.
-    pub fn restart(id: ProcessId) -> (Self, ReplyReceiver<ProcessId>) {
+    pub fn restart(id: ProcessId) -> CommandReply<ProcessId> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::Restart { id, reply }, receiver)
+        (Self::Restart { id, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::RestartLabel`] command and the
     /// receiving half of its reply channel.
-    pub fn restart_label<L: Into<Label>>(label: L) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn restart_label<L: Into<Label>>(label: L) -> CommandReply<Vec<ProcessId>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::RestartLabel { label: label.into(), reply }, receiver)
+        (Self::RestartLabel { label: label.into(), reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::SendSignal`] command and the receiving
     /// half of its reply channel.
-    pub fn send_signal(id: ProcessId, signal: Signal) -> (Self, ReplyReceiver<()>) {
+    pub fn send_signal(id: ProcessId, signal: Signal) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SendSignal { id, signal, reply }, receiver)
+        (Self::SendSignal { id, signal, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::SetRotationProperty`] command and the
     /// receiving half of its reply channel.
-    pub fn set_rotation_property(id: ProcessId, property: RotationProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_rotation_property(id: ProcessId, property: RotationProperty) -> CommandReply<()> {
         Self::set_rotation_property_at(id, None, property)
     }
 
     /// Creates a [`ControlCommand::SetRotationProperty`] command
     /// addressed at a named instance (`None` = canonical contract
     /// surface) and the receiving half of its reply channel.
-    pub fn set_rotation_property_at(id: ProcessId, instance: Option<InstanceId>, property: RotationProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_rotation_property_at(id: ProcessId, instance: Option<InstanceId>, property: RotationProperty) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetRotationProperty { id, instance, property, reply }, receiver)
+        (Self::SetRotationProperty { id, instance, property, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::SetRotationPropertyLabel`] command
     /// and the receiving half of its reply channel.
-    pub fn set_rotation_property_label<L: Into<Label>>(label: L, property: RotationProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_rotation_property_label<L: Into<Label>>(label: L, property: RotationProperty) -> CommandReply<Vec<ProcessId>> {
         Self::set_rotation_property_label_at(label, None, property)
     }
 
@@ -393,11 +394,7 @@ impl ControlCommand {
     /// addressed at a named instance (`None` = canonical contract
     /// surface) of every labelled process and the receiving half of
     /// its reply channel.
-    pub fn set_rotation_property_label_at<L: Into<Label>>(
-        label: L,
-        instance: Option<InstanceId>,
-        property: RotationProperty,
-    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_rotation_property_label_at<L: Into<Label>>(label: L, instance: Option<InstanceId>, property: RotationProperty) -> CommandReply<Vec<ProcessId>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetRotationPropertyLabel {
@@ -408,11 +405,12 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::SendSignalLabel`] command and the
     /// receiving half of its reply channel.
-    pub fn send_signal_label<L: Into<Label>>(label: L, signal: Signal) -> (Self, ReplyReceiver<(), StopManyError>) {
+    pub fn send_signal_label<L: Into<Label>>(label: L, signal: Signal) -> CommandReply<(), StopManyError> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SendSignalLabel {
@@ -422,25 +420,26 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::SetStyleProperty`] command and the
     /// receiving half of its reply channel.
-    pub fn set_style_property(id: ProcessId, property: StyleProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_style_property(id: ProcessId, property: StyleProperty) -> CommandReply<()> {
         Self::set_style_property_at(id, None, property)
     }
 
     /// Creates a [`ControlCommand::SetStyleProperty`] command
     /// addressed at a named instance (`None` = canonical contract
     /// surface) and the receiving half of its reply channel.
-    pub fn set_style_property_at(id: ProcessId, instance: Option<InstanceId>, property: StyleProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_style_property_at(id: ProcessId, instance: Option<InstanceId>, property: StyleProperty) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetStyleProperty { id, instance, property, reply }, receiver)
+        (Self::SetStyleProperty { id, instance, property, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::SetStylePropertyLabel`] command and
     /// the receiving half of its reply channel.
-    pub fn set_style_property_label<L: Into<Label>>(label: L, property: StyleProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_style_property_label<L: Into<Label>>(label: L, property: StyleProperty) -> CommandReply<Vec<ProcessId>> {
         Self::set_style_property_label_at(label, None, property)
     }
 
@@ -448,11 +447,7 @@ impl ControlCommand {
     /// addressed at a named instance (`None` = canonical contract
     /// surface) of every labelled process and the receiving half of
     /// its reply channel.
-    pub fn set_style_property_label_at<L: Into<Label>>(
-        label: L,
-        instance: Option<InstanceId>,
-        property: StyleProperty,
-    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_style_property_label_at<L: Into<Label>>(label: L, instance: Option<InstanceId>, property: StyleProperty) -> CommandReply<Vec<ProcessId>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetStylePropertyLabel {
@@ -463,25 +458,26 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::SetSurfaceProperty`] command and the
     /// receiving half of its reply channel.
-    pub fn set_surface_property(id: ProcessId, property: SurfaceProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_surface_property(id: ProcessId, property: SurfaceProperty) -> CommandReply<()> {
         Self::set_surface_property_at(id, None, property)
     }
 
     /// Creates a [`ControlCommand::SetSurfaceProperty`] command
     /// addressed at a named instance (`None` = canonical contract
     /// surface) and the receiving half of its reply channel.
-    pub fn set_surface_property_at(id: ProcessId, instance: Option<InstanceId>, property: SurfaceProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_surface_property_at(id: ProcessId, instance: Option<InstanceId>, property: SurfaceProperty) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetSurfaceProperty { id, instance, property, reply }, receiver)
+        (Self::SetSurfaceProperty { id, instance, property, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::SetSurfacePropertyLabel`] command and
     /// the receiving half of its reply channel.
-    pub fn set_surface_property_label<L: Into<Label>>(label: L, property: SurfaceProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_surface_property_label<L: Into<Label>>(label: L, property: SurfaceProperty) -> CommandReply<Vec<ProcessId>> {
         Self::set_surface_property_label_at(label, None, property)
     }
 
@@ -489,11 +485,7 @@ impl ControlCommand {
     /// addressed at a named instance (`None` = canonical contract
     /// surface) of every labelled process and the receiving half of
     /// its reply channel.
-    pub fn set_surface_property_label_at<L: Into<Label>>(
-        label: L,
-        instance: Option<InstanceId>,
-        property: SurfaceProperty,
-    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_surface_property_label_at<L: Into<Label>>(label: L, instance: Option<InstanceId>, property: SurfaceProperty) -> CommandReply<Vec<ProcessId>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetSurfacePropertyLabel {
@@ -504,25 +496,26 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::SetPresentationProperty`] command and
     /// the receiving half of its reply channel.
-    pub fn set_presentation_property(id: ProcessId, property: PresentationProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_presentation_property(id: ProcessId, property: PresentationProperty) -> CommandReply<()> {
         Self::set_presentation_property_at(id, None, property)
     }
 
     /// Creates a [`ControlCommand::SetPresentationProperty`] command
     /// addressed at a named instance (`None` = canonical contract
     /// surface) and the receiving half of its reply channel.
-    pub fn set_presentation_property_at(id: ProcessId, instance: Option<InstanceId>, property: PresentationProperty) -> (Self, ReplyReceiver<()>) {
+    pub fn set_presentation_property_at(id: ProcessId, instance: Option<InstanceId>, property: PresentationProperty) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetPresentationProperty { id, instance, property, reply }, receiver)
+        (Self::SetPresentationProperty { id, instance, property, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::SetPresentationPropertyLabel`]
     /// command and the receiving half of its reply channel.
-    pub fn set_presentation_property_label<L: Into<Label>>(label: L, property: PresentationProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn set_presentation_property_label<L: Into<Label>>(label: L, property: PresentationProperty) -> CommandReply<Vec<ProcessId>> {
         Self::set_presentation_property_label_at(label, None, property)
     }
 
@@ -534,7 +527,7 @@ impl ControlCommand {
         label: L,
         instance: Option<InstanceId>,
         property: PresentationProperty,
-    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    ) -> CommandReply<Vec<ProcessId>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetPresentationPropertyLabel {
@@ -545,6 +538,7 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::ApplyRotationReport`] command - the
@@ -572,7 +566,7 @@ impl ControlCommand {
 
     /// Creates a [`ControlCommand::AdoptExternal`] command and the
     /// receiving half of its reply channel.
-    pub fn adopt_external(pid: u32, bus_name: impl Into<BusName>) -> (Self, ReplyReceiver<(ProcessId, bool)>) {
+    pub fn adopt_external(pid: u32, bus_name: impl Into<BusName>) -> CommandReply<(ProcessId, bool)> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::AdoptExternal {
@@ -582,6 +576,7 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::DropExternal`] command - the bus
@@ -592,14 +587,14 @@ impl ControlCommand {
 
     /// Creates a [`ControlCommand::SaveContractProfile`] command and
     /// the receiving half of its reply channel.
-    pub fn save_contract_profile(id: ProcessId, name: ProfileName) -> (Self, ReplyReceiver<()>) {
+    pub fn save_contract_profile(id: ProcessId, name: ProfileName) -> CommandReply<()> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SaveContractProfile { id, name, reply }, receiver)
+        (Self::SaveContractProfile { id, name, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::ApplyContractProfile`] command and
     /// the receiving half of its reply channel.
-    pub fn apply_contract_profile<L: Into<Label>>(label: L, name: ProfileName) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+    pub fn apply_contract_profile<L: Into<Label>>(label: L, name: ProfileName) -> CommandReply<Vec<ProcessId>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::ApplyContractProfile {
@@ -609,26 +604,27 @@ impl ControlCommand {
             },
             receiver,
         )
+            .into()
     }
 
     /// Creates a [`ControlCommand::DeleteContractProfile`] command and
     /// the receiving half of its reply channel.
-    pub fn delete_contract_profile(application: ApplicationKey, name: ProfileName) -> (Self, ReplyReceiver<bool>) {
+    pub fn delete_contract_profile(application: ApplicationKey, name: ProfileName) -> CommandReply<bool> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::DeleteContractProfile { application, name, reply }, receiver)
+        (Self::DeleteContractProfile { application, name, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::ListContractProfiles`] command and
     /// the receiving half of its reply channel.
-    pub fn list_contract_profiles(application: ApplicationKey) -> (Self, ReplyReceiver<Vec<ContractProfile>>) {
+    pub fn list_contract_profiles(application: ApplicationKey) -> CommandReply<Vec<ContractProfile>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::ListContractProfiles { application, reply }, receiver)
+        (Self::ListContractProfiles { application, reply }, receiver).into()
     }
 
     /// Creates a [`ControlCommand::GetContractProfile`] command and the
     /// receiving half of its reply channel.
-    pub fn get_contract_profile(application: ApplicationKey, name: ProfileName) -> (Self, ReplyReceiver<Option<ContractProfile>>) {
+    pub fn get_contract_profile(application: ApplicationKey, name: ProfileName) -> CommandReply<Option<ContractProfile>> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::GetContractProfile { application, name, reply }, receiver)
+        (Self::GetContractProfile { application, name, reply }, receiver).into()
     }
 }

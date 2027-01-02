@@ -577,6 +577,7 @@ fn event_kind_name(event: &DomainEvent) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::CommandReply;
     use process_manager_engine::ProcessConfig;
     use process_manager_engine::StdioConfig;
     use process_manager_model::EventKind;
@@ -645,7 +646,7 @@ mod tests {
         let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
         let mut receiver = handle.subscribe();
 
-        let (command, reply) = ControlCommand::start("test", sleep_config());
+        let CommandReply { command, reply } = ControlCommand::start("test", sleep_config());
         handle.try_send_command(command).unwrap();
         runtime.pump();
 
@@ -663,7 +664,7 @@ mod tests {
         let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
         let mut receiver = handle.subscribe();
 
-        let (command, reply) = ControlCommand::start("test", sleep_config());
+        let CommandReply { command, reply } = ControlCommand::start("test", sleep_config());
         handle.try_send_command(command).unwrap();
         runtime.pump();
         let _ = reply.blocking_recv().unwrap().unwrap();
@@ -704,7 +705,7 @@ mod tests {
         let id = runtime.manager().start("test", &sleep_config()).unwrap();
         let _ = wait_for_event(&mut runtime, &mut receiver, EventKind::Running, Duration::from_secs(2));
 
-        let (command, reply) = ControlCommand::send_signal(id, Signal::Sigusr1);
+        let CommandReply { command, reply } = ControlCommand::send_signal(id, Signal::Sigusr1);
         handle.try_send_command(command).unwrap();
         runtime.pump();
         reply.blocking_recv().unwrap().unwrap();
@@ -758,7 +759,7 @@ mod tests {
 
         // The desired-state path is unaffected: `set_*_property`
         // still merges into `config` and emits the event.
-        let (command, reply) = ControlCommand::set_presentation_property(id, PresentationProperty::OnAllWorkspaces(true));
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(id, PresentationProperty::OnAllWorkspaces(true));
         handle.try_send_command(command).unwrap();
         runtime.pump();
         reply.blocking_recv().unwrap().unwrap();

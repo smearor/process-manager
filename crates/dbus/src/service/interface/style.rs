@@ -15,6 +15,7 @@ use crate::service::dispatch::dispatch;
 use process_manager_model::Label;
 use process_manager_model::ProcessEventData;
 use process_manager_model::ProcessId;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use smearor_theme_model::ColorScheme;
 use smearor_theme_model::NamedColors;
@@ -41,7 +42,7 @@ impl StyleService {
     /// `prefer-light`, `prefer-dark`, `force-light`, `force-dark`.
     async fn set_color_scheme(&self, id: ProcessId, scheme: &str) -> fdo::Result<()> {
         let scheme = ColorScheme::from_str(scheme).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::ColorScheme(scheme));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::ColorScheme(scheme));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -50,21 +51,22 @@ impl StyleService {
     /// `ProcessId`s.
     async fn set_color_scheme_label(&self, label: Label, scheme: &str) -> fdo::Result<Vec<ProcessId>> {
         let scheme = ColorScheme::from_str(scheme).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::ColorScheme(scheme));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::ColorScheme(scheme));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `ThemeName` (`gtk-theme-name`) of process `id` - same
     /// signal/forwarding semantics as `SetColorScheme`.
     async fn set_theme_name(&self, id: ProcessId, name: &str) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::ThemeName(ThemeName::new(name)));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::ThemeName(ThemeName::new(name)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `ThemeName` of every process under `label` - returns
     /// the affected `ProcessId`s.
     async fn set_theme_name_label(&self, label: Label, name: &str) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::ThemeName(ThemeName::new(name)));
+        let CommandReply { command, reply } =
+            ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::ThemeName(ThemeName::new(name)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -73,7 +75,7 @@ impl StyleService {
     /// child. Same signal/forwarding semantics as `SetColorScheme`.
     async fn set_named_colors(&self, id: ProcessId, colors: HashMap<String, String>) -> fdo::Result<()> {
         let colors = NamedColors::from(colors.into_iter().collect::<BTreeMap<_, _>>());
-        let (command, reply) = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::NamedColors(colors));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::NamedColors(colors));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -81,7 +83,7 @@ impl StyleService {
     /// the affected `ProcessId`s.
     async fn set_named_colors_label(&self, label: Label, colors: HashMap<String, String>) -> fdo::Result<Vec<ProcessId>> {
         let colors = NamedColors::from(colors.into_iter().collect::<BTreeMap<_, _>>());
-        let (command, reply) = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::NamedColors(colors));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::NamedColors(colors));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -89,14 +91,15 @@ impl StyleService {
     /// child's dedicated provider; `''` removes it. Same
     /// signal/forwarding semantics as `SetColorScheme`.
     async fn set_stylesheet(&self, id: ProcessId, css: &str) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::Stylesheet(Stylesheet::new(css)));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::Stylesheet(Stylesheet::new(css)));
         dispatch(self.handle(), command, reply).await
     }
 
     /// Sets the `Stylesheet` of every process under `label` - returns
     /// the affected `ProcessId`s.
     async fn set_stylesheet_label(&self, label: Label, css: &str) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::Stylesheet(Stylesheet::new(css)));
+        let CommandReply { command, reply } =
+            ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::Stylesheet(Stylesheet::new(css)));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -107,7 +110,7 @@ impl StyleService {
     /// `SetColorScheme`.
     async fn set_style_mode(&self, id: ProcessId, mode: &str) -> fdo::Result<()> {
         let mode = StyleMode::from_str(mode).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::StyleMode(mode));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_at(id, self.instance(), StyleProperty::StyleMode(mode));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -115,7 +118,7 @@ impl StyleService {
     /// the affected `ProcessId`s.
     async fn set_style_mode_label(&self, label: Label, mode: &str) -> fdo::Result<Vec<ProcessId>> {
         let mode = StyleMode::from_str(mode).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
-        let (command, reply) = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::StyleMode(mode));
+        let CommandReply { command, reply } = ControlCommand::set_style_property_label_at(label, self.instance(), StyleProperty::StyleMode(mode));
         dispatch(self.handle(), command, reply).await
     }
 
@@ -129,7 +132,7 @@ impl StyleService {
             let Some(value) = report_value(&value) else { continue };
             match parse_wire::<StyleProperty>(&name, &value) {
                 Ok(property) => {
-                    let (command, reply) = ControlCommand::set_style_property_at(id, self.instance(), property);
+                    let CommandReply { command, reply } = ControlCommand::set_style_property_at(id, self.instance(), property);
                     dispatch(self.handle(), command, reply).await?;
                 }
                 Err(error) => warn!("ReportStyle from process {} skipped: {}", id, error),

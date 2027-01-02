@@ -5,6 +5,7 @@ use process_manager_model::ApplicationKey;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProfileName;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineHandle;
 use process_manager_runtime::ReplyReceiver;
@@ -77,7 +78,7 @@ impl MutationRoot {
         auth.check_command_allowed(&input.command)
             .map_err(|error| GraphqlError::from(error).into_error())?;
         let label = Label::scoped(input.namespace.as_ref(), label.as_str());
-        let (command, reply) = ControlCommand::start(label, input.into());
+        let CommandReply { command, reply } = ControlCommand::start(label, input.into());
         dispatch(ctx, command, reply).await
     }
 
@@ -101,7 +102,7 @@ impl MutationRoot {
                 .map_err(|error| GraphqlError::from(error).into_error())?;
         }
         let label = Label::scoped(args.namespace.as_ref(), label.as_str());
-        let (command, reply) = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
+        let CommandReply { command, reply } = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
         dispatch(ctx, command, reply).await
     }
 
@@ -113,7 +114,7 @@ impl MutationRoot {
         ctx.data::<InterfaceAuth>()?
             .check_mutation()
             .map_err(|error| GraphqlError::from(error).into_error())?;
-        let (command, reply) = ControlCommand::save_contract_profile(id, name);
+        let CommandReply { command, reply } = ControlCommand::save_contract_profile(id, name);
         dispatch(ctx, command, reply).await.map(|_| true)
     }
 
@@ -125,7 +126,7 @@ impl MutationRoot {
         ctx.data::<InterfaceAuth>()?
             .check_mutation()
             .map_err(|error| GraphqlError::from(error).into_error())?;
-        let (command, reply) = ControlCommand::apply_contract_profile(label, name);
+        let CommandReply { command, reply } = ControlCommand::apply_contract_profile(label, name);
         dispatch(ctx, command, reply).await
     }
 
@@ -135,7 +136,7 @@ impl MutationRoot {
         ctx.data::<InterfaceAuth>()?
             .check_mutation()
             .map_err(|error| GraphqlError::from(error).into_error())?;
-        let (command, reply) = ControlCommand::delete_contract_profile(application, name);
+        let CommandReply { command, reply } = ControlCommand::delete_contract_profile(application, name);
         dispatch(ctx, command, reply).await
     }
 

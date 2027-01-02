@@ -14,6 +14,7 @@ use async_graphql::Object;
 use async_graphql::Result;
 use process_manager_model::ProcessId;
 use process_manager_model::Signal;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::ReplyReceiver;
 use smearor_commons_color::Alpha;
@@ -89,7 +90,7 @@ impl ProcessMutation {
         ctx.data::<InterfaceAuth>()?
             .check_mutation()
             .map_err(|error| GraphqlError::from(error).into_error())?;
-        let (command, reply) = ControlCommand::stop(self.id);
+        let CommandReply { command, reply } = ControlCommand::stop(self.id);
         dispatch(ctx, command, reply).await?;
         Ok(true)
     }
@@ -99,7 +100,7 @@ impl ProcessMutation {
         ctx.data::<InterfaceAuth>()?
             .check_mutation()
             .map_err(|error| GraphqlError::from(error).into_error())?;
-        let (command, reply) = ControlCommand::restart(self.id);
+        let CommandReply { command, reply } = ControlCommand::restart(self.id);
         dispatch(ctx, command, reply).await
     }
 
@@ -108,80 +109,80 @@ impl ProcessMutation {
         ctx.data::<InterfaceAuth>()?
             .check_mutation()
             .map_err(|error| GraphqlError::from(error).into_error())?;
-        let (command, reply) = ControlCommand::send_signal(self.id, signal);
+        let CommandReply { command, reply } = ControlCommand::send_signal(self.id, signal);
         dispatch(ctx, command, reply).await?;
         Ok(true)
     }
 
     /// `Rotation` - sets the view orientation in degrees.
     async fn set_rotation(&self, ctx: &Context<'_>, rotation: Rotation) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::Rotation(rotation.degrees()));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::Rotation(rotation.degrees()));
         self.set(ctx, command, reply).await
     }
 
     /// `Fill` - grow the child to fill the rotated allocation.
     async fn set_fill(&self, ctx: &Context<'_>, fill: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::Fill(fill));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::Fill(fill));
         self.set(ctx, command, reply).await
     }
 
     /// `FillStrategy` - how the child scales into the allocation.
     async fn set_fill_strategy(&self, ctx: &Context<'_>, strategy: FillStrategy) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::FillStrategy(strategy));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::FillStrategy(strategy));
         self.set(ctx, command, reply).await
     }
 
     /// `NaturalChildSize` - measure the child at its natural size.
     async fn set_natural_child_size(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::NaturalChildSize(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::NaturalChildSize(enabled));
         self.set(ctx, command, reply).await
     }
 
     /// `MeasureRotatedBounds` - report rotated bounds to the layout.
     async fn set_measure_rotated_bounds(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::MeasureRotatedBounds(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::MeasureRotatedBounds(enabled));
         self.set(ctx, command, reply).await
     }
 
     /// `GestureRotation` - enable touch rotation gestures.
     async fn set_gesture_rotation(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::GestureRotation(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::GestureRotation(enabled));
         self.set(ctx, command, reply).await
     }
 
     /// `Animations` (Rotation1) - animate rotation transitions.
     async fn set_animations(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::Animations(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::Animations(enabled));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
     async fn set_animation_speed_ms(&self, ctx: &Context<'_>, speed_ms: u64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
     async fn set_animation_overshoot(&self, ctx: &Context<'_>, overshoot: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationOvershoot(Factor::new(overshoot)));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
     async fn set_animation_zoom(&self, ctx: &Context<'_>, zoom: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationZoom(ScaleFactor::new(zoom)));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationKind` (Rotation1) - which transition animation runs.
     async fn set_animation_kind(&self, ctx: &Context<'_>, kind: AnimationKind) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationKind(kind));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::AnimationKind(kind));
         self.set(ctx, command, reply).await
     }
 
     /// `InputRegion` (Rotation1) - rotate the input region along with the view.
     async fn set_input_region(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_rotation_property(self.id, RotationProperty::InputRegion(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, RotationProperty::InputRegion(enabled));
         self.set(ctx, command, reply).await
     }
 
@@ -190,7 +191,7 @@ impl ProcessMutation {
     /// actual state instead of a requested target.
     async fn report_rotation(&self, ctx: &Context<'_>, properties: RotationReportInput) -> Result<bool> {
         for property in properties.into_properties() {
-            let (command, reply) = ControlCommand::set_rotation_property(self.id, property);
+            let CommandReply { command, reply } = ControlCommand::set_rotation_property(self.id, property);
             self.set(ctx, command, reply).await?;
         }
         Ok(true)
@@ -198,40 +199,40 @@ impl ProcessMutation {
 
     /// `ColorScheme` - the requested color scheme.
     async fn set_color_scheme(&self, ctx: &Context<'_>, scheme: ColorScheme) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::ColorScheme(scheme));
+        let CommandReply { command, reply } = ControlCommand::set_style_property(self.id, StyleProperty::ColorScheme(scheme));
         self.set(ctx, command, reply).await
     }
 
     /// `ThemeName` - the requested `gtk-theme-name`.
     async fn set_theme_name(&self, ctx: &Context<'_>, name: ThemeName) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::ThemeName(name));
+        let CommandReply { command, reply } = ControlCommand::set_style_property(self.id, StyleProperty::ThemeName(name));
         self.set(ctx, command, reply).await
     }
 
     /// `NamedColors` - `name -> CSS color` overrides.
     async fn set_named_colors(&self, ctx: &Context<'_>, colors: Json<NamedColors>) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::NamedColors(colors.0));
+        let CommandReply { command, reply } = ControlCommand::set_style_property(self.id, StyleProperty::NamedColors(colors.0));
         self.set(ctx, command, reply).await
     }
 
     /// `Stylesheet` - inline CSS for the child's dedicated provider;
     /// `''` removes it.
     async fn set_stylesheet(&self, ctx: &Context<'_>, css: Stylesheet) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::Stylesheet(css));
+        let CommandReply { command, reply } = ControlCommand::set_style_property(self.id, StyleProperty::Stylesheet(css));
         self.set(ctx, command, reply).await
     }
 
     /// `StyleMode` - the declared rollout participation (meta-state;
     /// the child holds and reports it, never branches on it).
     async fn set_style_mode(&self, ctx: &Context<'_>, mode: StyleMode) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_style_property(self.id, StyleProperty::StyleMode(mode));
+        let CommandReply { command, reply } = ControlCommand::set_style_property(self.id, StyleProperty::StyleMode(mode));
         self.set(ctx, command, reply).await
     }
 
     /// The process reports its own `io.smearor.Style1` properties.
     async fn report_style(&self, ctx: &Context<'_>, properties: StyleReportInput) -> Result<bool> {
         for property in properties.into_properties() {
-            let (command, reply) = ControlCommand::set_style_property(self.id, property);
+            let CommandReply { command, reply } = ControlCommand::set_style_property(self.id, property);
             self.set(ctx, command, reply).await?;
         }
         Ok(true)
@@ -240,30 +241,30 @@ impl ProcessMutation {
     /// `BackgroundColor`+`BackgroundOpacity` - the surface backdrop
     /// (the contract's `SetBackground` pair).
     async fn set_background(&self, ctx: &Context<'_>, color: String, opacity: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundColor(color_arg(&color)?));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundColor(color_arg(&color)?));
         self.set(ctx, command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundOpacity(Alpha::new(opacity)));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::BackgroundOpacity(Alpha::new(opacity)));
         self.set(ctx, command, reply).await
     }
 
     /// `ChildBackgroundColor`+`ChildBackgroundOpacity` - the child
     /// backdrop (the contract's `SetChildBackground` pair).
     async fn set_child_background(&self, ctx: &Context<'_>, color: String, opacity: f64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundColor(color_arg(&color)?));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundColor(color_arg(&color)?));
         self.set(ctx, command, reply).await?;
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundOpacity(Alpha::new(opacity)));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::ChildBackgroundOpacity(Alpha::new(opacity)));
         self.set(ctx, command, reply).await
     }
 
     /// `ClickThrough` - pass input through the surface to windows below.
     async fn set_click_through(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::ClickThrough(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::ClickThrough(enabled));
         self.set(ctx, command, reply).await
     }
 
     /// `Hidden` - unmap the surface while the process keeps running.
     async fn set_hidden(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::Hidden(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::Hidden(enabled));
         self.set(ctx, command, reply).await
     }
 
@@ -271,27 +272,27 @@ impl ProcessMutation {
     /// (`surface` prefix: the name collides with Rotation1's
     /// `Animations` on the flat field set).
     async fn set_surface_animations(&self, ctx: &Context<'_>, enabled: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::Animations(enabled));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::Animations(enabled));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationSpeedMs` (Surface1) - transition duration in
     /// milliseconds.
     async fn set_surface_animation_speed_ms(&self, ctx: &Context<'_>, speed_ms: u64) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(speed_ms)));
         self.set(ctx, command, reply).await
     }
 
     /// `AnimationEasing` (Surface1) - the transition timing curve.
     async fn set_surface_animation_easing(&self, ctx: &Context<'_>, easing: AnimationEasing) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_surface_property(self.id, SurfaceProperty::AnimationEasing(easing));
+        let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, SurfaceProperty::AnimationEasing(easing));
         self.set(ctx, command, reply).await
     }
 
     /// The process reports its own `io.smearor.Surface1` properties.
     async fn report_surface(&self, ctx: &Context<'_>, properties: SurfaceReportInput) -> Result<bool> {
         for property in properties.into_properties() {
-            let (command, reply) = ControlCommand::set_surface_property(self.id, property);
+            let CommandReply { command, reply } = ControlCommand::set_surface_property(self.id, property);
             self.set(ctx, command, reply).await?;
         }
         Ok(true)
@@ -299,20 +300,20 @@ impl ProcessMutation {
 
     /// `Mode` (Presentation1) - the desired surface mode.
     async fn set_mode(&self, ctx: &Context<'_>, mode: DisplayMode) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Mode(mode));
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(self.id, PresentationProperty::Mode(mode));
         self.set(ctx, command, reply).await
     }
 
     /// `Layer` (Presentation1) - the desired layer-shell level.
     async fn set_layer(&self, ctx: &Context<'_>, layer: SmearorLayer) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Layer(layer));
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(self.id, PresentationProperty::Layer(layer));
         self.set(ctx, command, reply).await
     }
 
     /// `ExclusiveZone` (Presentation1) - pixels reserved along the
     /// surface edges; `-2` asks for the automatic zone.
     async fn set_exclusive_zone(&self, ctx: &Context<'_>, exclusive_zone: i32) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(
             self.id,
             PresentationProperty::ExclusiveZone(ExclusiveZone::try_from(exclusive_zone).map_err(|error| Error::new(error.to_string()))?),
         );
@@ -322,28 +323,29 @@ impl ProcessMutation {
     /// `Anchors` (Presentation1) - the edges the layer surface docks
     /// to (`["top","left"]` wire-name list).
     async fn set_anchors(&self, ctx: &Context<'_>, anchors: Json<Anchors>) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Anchors(anchors.0));
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(self.id, PresentationProperty::Anchors(anchors.0));
         self.set(ctx, command, reply).await
     }
 
     /// `Margins` (Presentation1) - per-edge pixel offsets
     /// (`{"top": 12}` map over the anchor edges).
     async fn set_margins(&self, ctx: &Context<'_>, margins: Json<Margins>) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::Margins(margins.0));
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(self.id, PresentationProperty::Margins(margins.0));
         self.set(ctx, command, reply).await
     }
 
     /// `KeyboardInteractivity` (Presentation1) - the layer-shell
     /// keyboard mode (`none`/`exclusive`/`on-demand`).
     async fn set_keyboard_interactivity(&self, ctx: &Context<'_>, keyboard_interactivity: KeyboardInteractivity) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::KeyboardInteractivity(keyboard_interactivity));
+        let CommandReply { command, reply } =
+            ControlCommand::set_presentation_property(self.id, PresentationProperty::KeyboardInteractivity(keyboard_interactivity));
         self.set(ctx, command, reply).await
     }
 
     /// `OnAllWorkspaces` (Presentation1) - the desired all-workspaces
     /// pick; inherent on layer surfaces, desired-only on toplevels.
     async fn set_on_all_workspaces(&self, ctx: &Context<'_>, on_all_workspaces: bool) -> Result<bool> {
-        let (command, reply) = ControlCommand::set_presentation_property(self.id, PresentationProperty::OnAllWorkspaces(on_all_workspaces));
+        let CommandReply { command, reply } = ControlCommand::set_presentation_property(self.id, PresentationProperty::OnAllWorkspaces(on_all_workspaces));
         self.set(ctx, command, reply).await
     }
 
@@ -352,7 +354,7 @@ impl ProcessMutation {
     /// state only).
     async fn report_presentation(&self, ctx: &Context<'_>, properties: PresentationReportInput) -> Result<bool> {
         for property in properties.into_properties() {
-            let (command, reply) = ControlCommand::set_presentation_property(self.id, property);
+            let CommandReply { command, reply } = ControlCommand::set_presentation_property(self.id, property);
             self.set(ctx, command, reply).await?;
         }
         Ok(true)

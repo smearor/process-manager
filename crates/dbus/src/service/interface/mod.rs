@@ -40,6 +40,7 @@ use process_manager_model::ProcessId;
 use process_manager_model::Signal;
 use process_manager_model::StartApplicationArgs;
 use process_manager_model::StartProcessArgs;
+use process_manager_runtime::CommandReply;
 use process_manager_runtime::ControlCommand;
 use smearor_theme_model::NamedColors;
 use std::collections::BTreeMap;
@@ -57,7 +58,7 @@ impl ProcessManagerService {
     async fn start_process(&self, label: Label, config_json: &str) -> fdo::Result<ProcessId> {
         let args: StartProcessArgs = serde_json::from_str(config_json).map_err(|error| DbusError::InvalidConfig(error.to_string()))?;
         let label = Label::scoped(args.namespace.as_ref(), label.as_str());
-        let (command, reply) = ControlCommand::start(label, args.into());
+        let CommandReply { command, reply } = ControlCommand::start(label, args.into());
         self.dispatch(command, reply).await
     }
 
@@ -71,46 +72,46 @@ impl ProcessManagerService {
         let application = process_manager_applications::find(desktop_file)
             .ok_or_else(|| fdo::Error::InvalidArgs(format!("unknown or unlaunchable desktop application: {desktop_file}")))?;
         let label = Label::scoped(args.namespace.as_ref(), label.as_str());
-        let (command, reply) = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
+        let CommandReply { command, reply } = ControlCommand::start(label, args.into_start_args(application.command, application.args).into());
         self.dispatch(command, reply).await
     }
 
     /// Stops the process `id` - signals, waits, escalates to `SIGKILL`.
     async fn stop_process(&self, id: ProcessId) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::stop(id);
+        let CommandReply { command, reply } = ControlCommand::stop(id);
         self.dispatch(command, reply).await
     }
 
     /// Restarts the process `id`, returning the new `ProcessId`.
     async fn restart_process(&self, id: ProcessId) -> fdo::Result<ProcessId> {
-        let (command, reply) = ControlCommand::restart(id);
+        let CommandReply { command, reply } = ControlCommand::restart(id);
         self.dispatch(command, reply).await
     }
 
     /// Delivers `signal` (variant name, e.g. `"SIGUSR_1"`) to the process
     /// `id`; emits a `ProcessSignalSent` signal.
     async fn send_signal(&self, id: ProcessId, signal: Signal) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::send_signal(id, signal);
+        let CommandReply { command, reply } = ControlCommand::send_signal(id, signal);
         self.dispatch(command, reply).await
     }
 
     /// Delivers `signal` to every process under `label`; emits one
     /// `ProcessSignalSent` signal per process.
     async fn send_signal_label(&self, label: Label, signal: Signal) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::send_signal_label(label, signal);
+        let CommandReply { command, reply } = ControlCommand::send_signal_label(label, signal);
         self.dispatch(command, reply).await
     }
 
     /// Stops every process under `label`.
     async fn stop_label(&self, label: Label) -> fdo::Result<()> {
-        let (command, reply) = ControlCommand::stop_label(label);
+        let CommandReply { command, reply } = ControlCommand::stop_label(label);
         self.dispatch(command, reply).await
     }
 
     /// Restarts every process under `label`, returning the new
     /// `ProcessId`s.
     async fn restart_label(&self, label: Label) -> fdo::Result<Vec<ProcessId>> {
-        let (command, reply) = ControlCommand::restart_label(label);
+        let CommandReply { command, reply } = ControlCommand::restart_label(label);
         self.dispatch(command, reply).await
     }
 
