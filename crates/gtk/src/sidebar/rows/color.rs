@@ -11,6 +11,7 @@ use adw::ActionRow;
 use adw::prelude::*;
 use gtk4::Button;
 use gtk4::gdk::RGBA;
+use smearor_commons_color::Alpha;
 use smearor_commons_color::Color;
 use smearor_commons_i18n::fl;
 use smearor_dialog::SmearorColorDialogButton;
@@ -99,17 +100,19 @@ impl ColorRow {
             let scale = scale.clone();
             Rc::new(move || {
                 let color = color.hex();
-                let opacity = scale.value();
-                send(&|id| {
+                let opacity = Alpha::new(scale.value());
+                send(&|id, instance| {
                     if child {
                         UiCommand::SetSurfaceChildBackground {
                             id,
+                            instance,
                             color: color.clone(),
                             opacity,
                         }
                     } else {
                         UiCommand::SetSurfaceBackground {
                             id,
+                            instance,
                             color: color.clone(),
                             opacity,
                         }

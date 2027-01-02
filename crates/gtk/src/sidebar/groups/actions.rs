@@ -67,11 +67,11 @@ impl ActionsGroup {
         stop.add_css_class("destructive-action");
         {
             let send = send.clone();
-            restart.connect_clicked(move |_| send(&|id| UiCommand::Restart(id)));
+            restart.connect_clicked(move |_| send(&|id, _| UiCommand::Restart(id)));
         }
         {
             let send = send.clone();
-            stop.connect_clicked(move |_| send(&|id| UiCommand::Stop(id)));
+            stop.connect_clicked(move |_| send(&|id, _| UiCommand::Stop(id)));
         }
         let process_row = ActionRow::builder().title(fl!(loader, "row-process")).build();
         process_row.add_suffix(&restart);
@@ -107,7 +107,7 @@ impl ActionsGroup {
             let send = send.clone();
             signal_send.connect_clicked(move |_| {
                 let index = signal_buttons.iter().position(|button| button.is_active()).unwrap_or(0);
-                send(&|id| UiCommand::SendSignal(id, SIGNALS[index]));
+                send(&|id, _| UiCommand::SendSignal(id, SIGNALS[index]));
             });
         }
         let signal_row = ActionRow::builder().title(fl!(loader, "action-signal")).build();

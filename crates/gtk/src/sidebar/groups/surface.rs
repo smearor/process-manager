@@ -85,16 +85,16 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             );
         }
     });
-    let click_through = ToggleRow::boolean(&fl!(loader, "row-click-through"), send.clone(), |id, value| {
-        UiCommand::SetSurface(id, SurfaceProperty::ClickThrough(value))
+    let click_through = ToggleRow::boolean(&fl!(loader, "row-click-through"), send.clone(), |id, instance, value| {
+        UiCommand::SetSurface(id, instance, SurfaceProperty::ClickThrough(value))
     });
     populators.toggle(&click_through, |view| view.surface_config.and_then(|config| config.click_through).unwrap_or(false) as u32);
-    let hidden = ToggleRow::boolean(&fl!(loader, "row-hidden"), send.clone(), |id, value| {
-        UiCommand::SetSurface(id, SurfaceProperty::Hidden(value))
+    let hidden = ToggleRow::boolean(&fl!(loader, "row-hidden"), send.clone(), |id, instance, value| {
+        UiCommand::SetSurface(id, instance, SurfaceProperty::Hidden(value))
     });
     populators.toggle(&hidden, |view| view.surface_config.and_then(|config| config.hidden).unwrap_or(false) as u32);
-    let surface_animations = ToggleRow::boolean(&fl!(loader, "row-surface-animations"), send.clone(), |id, value| {
-        UiCommand::SetSurface(id, SurfaceProperty::Animations(value))
+    let surface_animations = ToggleRow::boolean(&fl!(loader, "row-surface-animations"), send.clone(), |id, instance, value| {
+        UiCommand::SetSurface(id, instance, SurfaceProperty::Animations(value))
     });
     populators.toggle(&surface_animations, |view| view.surface_config.and_then(|config| config.animations).unwrap_or(false) as u32);
     let surface_speed = SliderRow::new(
@@ -112,8 +112,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             (5000.0, Some("5s")),
         ],
     );
-    surface_speed.connect(&updating, send.clone(), |id, value| {
-        UiCommand::SetSurface(id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
+    surface_speed.connect(&updating, send.clone(), |id, instance, value| {
+        UiCommand::SetSurface(id, instance, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
     });
     populators.slider(&surface_speed, |view| {
         view.surface_config
@@ -132,7 +132,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             ToggleOption::curve("ease-out-sine", |x| (x * std::f64::consts::FRAC_PI_2).sin()),
         ],
         send.clone(),
-        |id, index| UiCommand::SetSurface(id, SurfaceProperty::AnimationEasing(ANIMATION_EASINGS[index as usize])),
+        |id, instance, index| UiCommand::SetSurface(id, instance, SurfaceProperty::AnimationEasing(ANIMATION_EASINGS[index as usize])),
     );
     populators.toggle(&surface_easing, |view| {
         view.surface_config

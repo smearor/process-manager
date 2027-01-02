@@ -156,7 +156,7 @@ impl RotationBackend for ReportRotationBackend {
         timeout_add_local_once(SEND_COALESCE, move || {
             flush_armed.set(false);
             if let Some(rotation) = pending.take() {
-                send(&move |id| UiCommand::SetRotation(id, RotationProperty::Rotation(rotation.to_degrees())));
+                send(&move |id, instance| UiCommand::SetRotation(id, instance, RotationProperty::Rotation(rotation.to_degrees())));
             }
         });
     }

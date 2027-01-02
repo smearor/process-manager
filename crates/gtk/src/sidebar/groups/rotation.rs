@@ -63,10 +63,12 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     rotation_dial.widget.set_size_request(160, 160);
     rotation_dial.widget.set_valign(Align::Center);
     dial.add_suffix(&rotation_dial.widget);
-    let fill = ToggleRow::boolean(&fl!(loader, "row-fill"), send.clone(), |id, value| UiCommand::SetRotation(id, RotationProperty::Fill(value)));
+    let fill = ToggleRow::boolean(&fl!(loader, "row-fill"), send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::Fill(value))
+    });
     populators.toggle(&fill, |view| view.rotation_config.and_then(|config| config.fill).unwrap_or(false) as u32);
-    let fill_strategy = ToggleRow::group(&fl!(loader, "row-fill-strategy"), &["fit", "cover", "clamp"], send.clone(), |id, index| {
-        UiCommand::SetRotation(id, RotationProperty::FillStrategy(FILL_STRATEGIES[index as usize]))
+    let fill_strategy = ToggleRow::group(&fl!(loader, "row-fill-strategy"), &["fit", "cover", "clamp"], send.clone(), |id, instance, index| {
+        UiCommand::SetRotation(id, instance, RotationProperty::FillStrategy(FILL_STRATEGIES[index as usize]))
     });
     populators.toggle(&fill_strategy, |view| {
         view.rotation_config
@@ -74,26 +76,26 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             .map(|strategy| FILL_STRATEGIES.iter().position(|entry| *entry == strategy).unwrap_or(0) as u32)
             .unwrap_or(0)
     });
-    let natural_child_size = ToggleRow::boolean(&fl!(loader, "row-natural-child-size"), send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::NaturalChildSize(value))
+    let natural_child_size = ToggleRow::boolean(&fl!(loader, "row-natural-child-size"), send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::NaturalChildSize(value))
     });
     populators.toggle(&natural_child_size, |view| {
         view.rotation_config.and_then(|config| config.natural_child_size).unwrap_or(false) as u32
     });
-    let measure_rotated_bounds = ToggleRow::boolean(&fl!(loader, "row-measure-rotated-bounds"), send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::MeasureRotatedBounds(value))
+    let measure_rotated_bounds = ToggleRow::boolean(&fl!(loader, "row-measure-rotated-bounds"), send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::MeasureRotatedBounds(value))
     });
     populators.toggle(&measure_rotated_bounds, |view| {
         view.rotation_config.and_then(|config| config.measure_rotated_bounds).unwrap_or(false) as u32
     });
-    let gesture_rotation = ToggleRow::boolean(&fl!(loader, "row-gesture-rotation"), send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::GestureRotation(value))
+    let gesture_rotation = ToggleRow::boolean(&fl!(loader, "row-gesture-rotation"), send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::GestureRotation(value))
     });
     populators.toggle(&gesture_rotation, |view| {
         view.rotation_config.and_then(|config| config.gesture_rotation).unwrap_or(false) as u32
     });
-    let animations = ToggleRow::boolean(&fl!(loader, "row-animations"), send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::Animations(value))
+    let animations = ToggleRow::boolean(&fl!(loader, "row-animations"), send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::Animations(value))
     });
     populators.toggle(&animations, |view| view.rotation_config.and_then(|config| config.animations).unwrap_or(false) as u32);
     let animation_speed = SliderRow::new(
@@ -111,8 +113,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             (5000.0, Some("5s")),
         ],
     );
-    animation_speed.connect(&updating, send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
+    animation_speed.connect(&updating, send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
     });
     populators.slider(&animation_speed, |view| {
         view.rotation_config
@@ -135,8 +137,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             (5.0, Some("5")),
         ],
     );
-    animation_overshoot.connect(&updating, send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationOvershoot(Factor::new(value)))
+    animation_overshoot.connect(&updating, send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::AnimationOvershoot(Factor::new(value)))
     });
     populators.slider(&animation_overshoot, |view| {
         view.rotation_config
@@ -152,8 +154,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         2,
         &[(0.0, Some("0")), (0.25, None), (0.5, Some("0.5")), (0.75, None), (1.0, Some("1"))],
     );
-    animation_zoom.connect(&updating, send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationZoom(ScaleFactor::new(value)))
+    animation_zoom.connect(&updating, send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::AnimationZoom(ScaleFactor::new(value)))
     });
     populators.slider(&animation_zoom, |view| {
         view.rotation_config
@@ -161,8 +163,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             .map(|factor| factor.as_f64())
             .unwrap_or(0.0)
     });
-    let animation_kind = ToggleRow::group(&fl!(loader, "row-animation-kind"), &["rotation", "rotation-zoom"], send.clone(), |id, index| {
-        UiCommand::SetRotation(id, RotationProperty::AnimationKind(ANIMATION_KINDS[index as usize]))
+    let animation_kind = ToggleRow::group(&fl!(loader, "row-animation-kind"), &["rotation", "rotation-zoom"], send.clone(), |id, instance, index| {
+        UiCommand::SetRotation(id, instance, RotationProperty::AnimationKind(ANIMATION_KINDS[index as usize]))
     });
     populators.toggle(&animation_kind, |view| {
         view.rotation_config
@@ -170,8 +172,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             .map(|kind| ANIMATION_KINDS.iter().position(|entry| *entry == kind).unwrap_or(0) as u32)
             .unwrap_or(0)
     });
-    let input_region = ToggleRow::boolean(&fl!(loader, "row-input-region"), send.clone(), |id, value| {
-        UiCommand::SetRotation(id, RotationProperty::InputRegion(value))
+    let input_region = ToggleRow::boolean(&fl!(loader, "row-input-region"), send.clone(), |id, instance, value| {
+        UiCommand::SetRotation(id, instance, RotationProperty::InputRegion(value))
     });
     populators.toggle(&input_region, |view| view.rotation_config.and_then(|config| config.input_region).unwrap_or(false) as u32);
     for row in [

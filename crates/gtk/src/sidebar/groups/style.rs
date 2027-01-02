@@ -56,7 +56,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             ToggleOption::icon("force-dark", "weather-clear-night-symbolic"),
         ],
         send.clone(),
-        |id, index| UiCommand::SetStyle(id, StyleProperty::ColorScheme(COLOR_SCHEMES[index as usize])),
+        |id, instance, index| UiCommand::SetStyle(id, instance, StyleProperty::ColorScheme(COLOR_SCHEMES[index as usize])),
     );
     populators.toggle(&color_scheme, |view| {
         view.style_config
@@ -64,8 +64,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             .map(|scheme| COLOR_SCHEMES.iter().position(|entry| *entry == scheme).unwrap_or(0) as u32)
             .unwrap_or(0)
     });
-    let theme_name = entry(&fl!(loader, "row-theme-name"), send.clone(), |id, text| {
-        UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::new(text)))
+    let theme_name = entry(&fl!(loader, "row-theme-name"), send.clone(), |id, instance, text| {
+        UiCommand::SetStyle(id, instance, StyleProperty::ThemeName(ThemeName::new(text)))
     });
     populators.push({
         let row = theme_name.clone();
@@ -97,7 +97,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         let name = themes[index].clone();
         button.connect_toggled(move |button| {
             if button.is_active() {
-                send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::new(name.clone()))));
+                send(&|id, instance| UiCommand::SetStyle(id, instance, StyleProperty::ThemeName(ThemeName::new(name.clone()))));
                 return;
             }
             // Deactivation only clears the name if no sibling ended
@@ -108,7 +108,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             let all = all.clone();
             idle_add_local_once(move || {
                 if !suppressed && !all.iter().any(|sibling| sibling.is_active()) {
-                    send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::default())));
+                    send(&|id, instance| UiCommand::SetStyle(id, instance, StyleProperty::ThemeName(ThemeName::default())));
                 }
             });
         });

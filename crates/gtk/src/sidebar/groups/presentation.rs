@@ -48,9 +48,12 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     let send = context.send.clone();
     let populators = &context.populators;
     let group = adw::PreferencesGroup::builder().title(fl!(loader, "group-presentation")).build();
-    let mode = ToggleRow::group(&fl!(loader, "row-presentation-mode"), &["windowed", "fullscreen", "layer"], send.clone(), |id, index| {
-        UiCommand::SetPresentation(id, PresentationProperty::Mode(DISPLAY_MODES[index as usize]))
-    });
+    let mode = ToggleRow::group(
+        &fl!(loader, "row-presentation-mode"),
+        &["windowed", "fullscreen", "layer"],
+        send.clone(),
+        |id, instance, index| UiCommand::SetPresentation(id, instance, PresentationProperty::Mode(DISPLAY_MODES[index as usize])),
+    );
     populators.toggle(&mode, |view| {
         view.presentation_config
             .and_then(|config| config.mode)
@@ -61,7 +64,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         &fl!(loader, "row-presentation-layer"),
         &["background", "bottom", "top", "overlay"],
         send.clone(),
-        |id, index| UiCommand::SetPresentation(id, PresentationProperty::Layer(SMEAROR_LAYERS[index as usize])),
+        |id, instance, index| UiCommand::SetPresentation(id, instance, PresentationProperty::Layer(SMEAROR_LAYERS[index as usize])),
     );
     populators.toggle(&layer, |view| {
         view.presentation_config
@@ -69,8 +72,12 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             .map(|layer| SMEAROR_LAYERS.iter().position(|entry| *entry == layer).unwrap_or(0) as u32)
             .unwrap_or(0)
     });
-    let exclusive_zone = ToggleRow::boolean(&fl!(loader, "row-exclusive-zone"), send.clone(), |id, value| {
-        UiCommand::SetPresentation(id, PresentationProperty::ExclusiveZone(if value { ExclusiveZone::None } else { ExclusiveZone::DontCare }))
+    let exclusive_zone = ToggleRow::boolean(&fl!(loader, "row-exclusive-zone"), send.clone(), |id, instance, value| {
+        UiCommand::SetPresentation(
+            id,
+            instance,
+            PresentationProperty::ExclusiveZone(if value { ExclusiveZone::None } else { ExclusiveZone::DontCare }),
+        )
     });
     populators.toggle(&exclusive_zone, |view| {
         view.presentation_config
@@ -113,7 +120,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
                     .filter(|(_, row)| row.is_active())
                     .map(|(edge, _)| *edge)
                     .collect();
-                send(&|id| UiCommand::SetPresentation(id, PresentationProperty::Anchors(anchors.clone())));
+                send(&|id, instance| UiCommand::SetPresentation(id, instance, PresentationProperty::Anchors(anchors.clone())));
             }
         });
     }
@@ -158,7 +165,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
                     .map(|(edge, row)| (*edge, Pixels(row.value() as i32)))
                     .collect::<BTreeMap<_, _>>()
                     .into();
-                send(&|id| UiCommand::SetPresentation(id, PresentationProperty::Margins(margins.clone())));
+                send(&|id, instance| UiCommand::SetPresentation(id, instance, PresentationProperty::Margins(margins.clone())));
             }
         });
     }
@@ -175,17 +182,20 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             }
         });
     }
-    let keyboard = ToggleRow::group(&fl!(loader, "row-presentation-keyboard"), &["none", "exclusive", "on-demand"], send.clone(), |id, index| {
-        UiCommand::SetPresentation(id, PresentationProperty::KeyboardInteractivity(KEYBOARD_INTERACTIVITIES[index as usize]))
-    });
+    let keyboard = ToggleRow::group(
+        &fl!(loader, "row-presentation-keyboard"),
+        &["none", "exclusive", "on-demand"],
+        send.clone(),
+        |id, instance, index| UiCommand::SetPresentation(id, instance, PresentationProperty::KeyboardInteractivity(KEYBOARD_INTERACTIVITIES[index as usize])),
+    );
     populators.toggle(&keyboard, |view| {
         view.presentation_config
             .and_then(|config| config.keyboard_interactivity)
             .map(|mode| KEYBOARD_INTERACTIVITIES.iter().position(|entry| *entry == mode).unwrap_or(0) as u32)
             .unwrap_or(0)
     });
-    let workspaces = ToggleRow::boolean(&fl!(loader, "row-presentation-workspaces"), send.clone(), |id, value| {
-        UiCommand::SetPresentation(id, PresentationProperty::OnAllWorkspaces(value))
+    let workspaces = ToggleRow::boolean(&fl!(loader, "row-presentation-workspaces"), send.clone(), |id, instance, value| {
+        UiCommand::SetPresentation(id, instance, PresentationProperty::OnAllWorkspaces(value))
     });
     workspaces.row().set_subtitle(&fl!(loader, "presentation-workspaces-desired"));
     populators.toggle(&workspaces, |view| {

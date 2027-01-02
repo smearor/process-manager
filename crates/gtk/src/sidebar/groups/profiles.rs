@@ -90,7 +90,7 @@ impl ProfilesGroup {
                 let Some(name) = names.borrow().get(dropdown.selected() as usize).cloned() else {
                     return;
                 };
-                send(&|_id| UiCommand::ApplyContractProfile {
+                send(&|_id, _| UiCommand::ApplyContractProfile {
                     label: label.clone(),
                     name: name.clone(),
                 });
@@ -106,7 +106,7 @@ impl ProfilesGroup {
                 let Some(name) = names.borrow().get(dropdown.selected() as usize).cloned() else {
                     return;
                 };
-                send(&|_id| UiCommand::DeleteContractProfile {
+                send(&|_id, _| UiCommand::DeleteContractProfile {
                     label: label.clone(),
                     name: name.clone(),
                 });
@@ -130,7 +130,7 @@ impl ProfilesGroup {
                     return;
                 };
                 row.remove_css_class("error");
-                send(&|id| UiCommand::SaveContractProfile { id, name: name.clone() });
+                send(&|id, _| UiCommand::SaveContractProfile { id, name: name.clone() });
             });
         }
         expander.add_row(&save_row);

@@ -155,7 +155,7 @@ impl NamedColorsEditor {
     /// Sends the current map through the `send` guard.
     fn fire(&self) {
         let map = self.colors.borrow().clone();
-        (self.send)(&|id| UiCommand::SetStyle(id, StyleProperty::NamedColors(NamedColors::from(map.clone()))));
+        (self.send)(&|id, instance| UiCommand::SetStyle(id, instance, StyleProperty::NamedColors(NamedColors::from(map.clone()))));
     }
 
     /// Drops and re-adds the per-color rows; the add row goes back in

@@ -3,6 +3,7 @@
 
 use adw::EntryRow;
 use adw::prelude::*;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 
 use crate::command::UiCommand;
@@ -13,9 +14,9 @@ fn entry_row(title: &str) -> EntryRow {
     EntryRow::builder().title(title).show_apply_button(true).build()
 }
 
-/// Wires an [`entry_row`] to `send(|id| command(id, text))` on apply.
-pub(crate) fn entry(title: &str, send: Send, command: impl Fn(ProcessId, String) -> UiCommand + 'static) -> EntryRow {
+/// Wires an [`entry_row`] to `send(|id, instance| command(id, instance, text))` on apply.
+pub(crate) fn entry(title: &str, send: Send, command: impl Fn(ProcessId, Option<InstanceId>, String) -> UiCommand + 'static) -> EntryRow {
     let row = entry_row(title);
-    row.connect_apply(move |row| send(&|id| command(id, row.text().to_string())));
+    row.connect_apply(move |row| send(&|id, instance| command(id, instance, row.text().to_string())));
     row
 }

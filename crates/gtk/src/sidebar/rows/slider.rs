@@ -10,6 +10,7 @@ use gtk4::Align;
 use gtk4::PositionType;
 use gtk4::Scale;
 use gtk4::glib::Propagation;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use std::cell::Cell;
 use std::cmp::Ordering;
@@ -80,16 +81,16 @@ impl SliderRow {
         &self.widget
     }
 
-    /// Wires the row to `send(|id| command(id, snapped))`; the
+    /// Wires the row to `send(|id, instance| command(id, instance, snapped))`; the
     /// `updating` check happens at signal time so a populate pass never
     /// schedules a send-back.
-    pub(crate) fn connect(&self, updating: &Rc<Cell<bool>>, send: Send, command: impl Fn(ProcessId, f64) -> UiCommand + 'static) {
+    pub(crate) fn connect(&self, updating: &Rc<Cell<bool>>, send: Send, command: impl Fn(ProcessId, Option<InstanceId>, f64) -> UiCommand + 'static) {
         let scale = self.scale.clone();
         let min = self.min;
         let step = self.step;
         let fire = debounce(400, move || {
             let value = snap(scale.value(), min, step);
-            send(&|id| command(id, value));
+            send(&|id, instance| command(id, instance, value));
         });
         let updating = updating.clone();
         self.scale.connect_value_changed(move |_| {

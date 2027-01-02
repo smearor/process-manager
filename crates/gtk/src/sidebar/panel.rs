@@ -7,9 +7,11 @@ use adw::prelude::*;
 use async_channel::Sender;
 use gtk4::PolicyType;
 use gtk4::ScrolledWindow;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -17,6 +19,7 @@ use crate::command::UiCommand;
 use crate::format;
 use crate::row::ProcessRow;
 use crate::sidebar::context::BuildContext;
+use crate::sidebar::context::PopulateHold;
 use crate::sidebar::context::sender;
 use crate::sidebar::contract_view::ContractView;
 use crate::sidebar::groups::actions::ActionsGroup;
@@ -52,12 +55,12 @@ pub struct Sidebar {
     /// Populates are skipped while this is in the future for that
     /// process - setters bump it so a fetch mid-animation cannot
     /// revert the user's just-entered value to the animating
-    /// intermediate state. Keyed on the `ProcessId` because a
+    /// intermediate state. Keyed on `(ProcessId, endpoint)` because a
     /// snapshot rebuild's transient deselect/reselect of the same
     /// process re-fires `set_process` + `FetchContract`, which may
-    /// still race the daemon's forward; a different process's fetch
-    /// is never held.
-    populate_hold: Rc<Cell<Option<(ProcessId, Instant)>>>,
+    /// still race the daemon's forward; a different process's or a
+    /// different endpoint's fetch is never held.
+    populate_hold: PopulateHold,
 }
 
 impl Sidebar {
@@ -66,12 +69,17 @@ impl Sidebar {
     pub fn new(commands: Sender<UiCommand>) -> Self {
         let selected = Rc::new(Cell::new(None::<ProcessId>));
         let updating = Rc::new(Cell::new(false));
-        let populate_hold = Rc::new(Cell::new(None::<(ProcessId, Instant)>));
+        let populate_hold = Rc::new(RefCell::new(None::<(ProcessId, Option<InstanceId>, Instant)>));
         let populators = Populators::new();
 
         let page = PreferencesPage::new();
-        let send = sender(&commands, &selected, &updating, &populate_hold);
-        let context = BuildContext { send, updating, populators };
+        let send = sender(&commands, &selected, &updating, &populate_hold, None);
+        let context = BuildContext {
+            send,
+            instance: None,
+            updating,
+            populators,
+        };
 
         // Process info - the selected row's data, for orientation before
         // acting on it.
@@ -183,7 +191,12 @@ impl Sidebar {
         if self.selected.get() != Some(id) {
             return;
         }
-        if self.populate_hold.get().is_some_and(|(held, until)| held == id && Instant::now() < until) {
+        if self
+            .populate_hold
+            .borrow()
+            .as_ref()
+            .is_some_and(|(held, endpoint, until)| *held == id && endpoint.is_none() && Instant::now() < *until)
+        {
             return;
         }
         self.updating.set(true);
@@ -385,10 +398,11 @@ mod tests {
             sidebar.set_process(Some(&row(3)));
             drain_profile_fetch(&rx);
             off.set_active(true);
-            let Ok(UiCommand::SetRotation(id, property)) = rx.try_recv() else {
+            let Ok(UiCommand::SetRotation(id, instance, property)) = rx.try_recv() else {
                 panic!("expected a SetRotation command");
             };
             assert_eq!(id, ProcessId::from(3));
+            assert_eq!(instance, None);
             assert!(matches!(property, RotationProperty::Fill(false)));
 
             // The populate pass must not echo widget writes back.
