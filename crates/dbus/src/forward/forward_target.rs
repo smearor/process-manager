@@ -67,3 +67,65 @@ pub(super) fn forward_target(event: &DomainEvent) -> Option<ForwardTarget> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use process_manager_model::Label;
+    use process_manager_model::ProcessEventData;
+    use process_manager_model::ProcessState;
+    use smearor_translucency_model::SurfaceProperty;
+    use smearor_translucency_model::SurfaceRegion;
+
+    fn data() -> ProcessEventData {
+        ProcessEventData {
+            id: ProcessId::new(7),
+            pid: 4242,
+            label: Label::new("app"),
+            program_name: "app".to_string(),
+            state: ProcessState::Running,
+            exit_code: None,
+            exit_signal: None,
+            signal: None,
+        }
+    }
+
+    #[test]
+    fn instance_event_targets_the_named_endpoint() {
+        let north = InstanceId::from_id("north").ok();
+        let event = DomainEvent::SurfaceChanged {
+            data: data(),
+            instance: north.clone(),
+            property: SurfaceProperty::Hidden(true),
+        };
+        let target = forward_target(&event).expect("writable property forwards");
+        assert_eq!(target.id, ProcessId::new(7));
+        assert_eq!(target.instance, north);
+        assert!(matches!(target.property, ContractProperty::Surface(SurfaceProperty::Hidden(true))));
+    }
+
+    #[test]
+    fn canonical_event_carries_no_instance() {
+        let event = DomainEvent::SurfaceChanged {
+            data: data(),
+            instance: None,
+            property: SurfaceProperty::Hidden(true),
+        };
+        assert!(forward_target(&event).expect("writable property forwards").instance.is_none());
+    }
+
+    #[test]
+    fn read_only_property_does_not_forward() {
+        let event = DomainEvent::SurfaceChanged {
+            data: data(),
+            instance: InstanceId::from_id("north").ok(),
+            property: SurfaceProperty::ClickThroughRegion(SurfaceRegion(vec![])),
+        };
+        assert!(forward_target(&event).is_none());
+    }
+
+    #[test]
+    fn non_contract_event_does_not_forward() {
+        assert!(forward_target(&DomainEvent::Spawned(data())).is_none());
+    }
+}

@@ -128,3 +128,14 @@ impl EventSink for SignalSink {
 fn instance_segment(instance: &Option<InstanceId>) -> &str {
     instance.as_ref().map(InstanceId::as_str).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn instance_segment_maps_none_to_the_empty_wire_value() {
+        assert_eq!(instance_segment(&None), "");
+        assert_eq!(instance_segment(&InstanceId::from_id("north").ok()), "north");
+    }
+}

@@ -193,3 +193,67 @@ fn color_arg(color: &str) -> fdo::Result<Option<Color<f64>>> {
     }
     Ok(Some(color.parse::<Color<f64>>().map_err(|error| DbusError::InvalidConfig(error.to_string()))?))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use process_manager_model::DomainEvent;
+    use process_manager_model::InstanceId;
+    use process_manager_model::ProcessId;
+    use process_manager_runtime::ControlCommand;
+    use process_manager_runtime::EngineSnapshot;
+    use smearor_commons_daemon::RuntimeHub;
+    use smearor_translucency_model::SurfaceProperty;
+
+    /// Pumps `call` until the service's command lands in the hub queue -
+    /// `dispatch` awaits the reply afterwards, so the caller answers the
+    /// captured oneshot before awaiting the returned handle.
+    async fn dispatch_one<F>(hub: &mut RuntimeHub<DomainEvent, EngineSnapshot, ControlCommand>, call: F) -> (ControlCommand, tokio::task::JoinHandle<F::Output>)
+    where
+        F: std::future::Future + Send + 'static,
+        F::Output: Send,
+    {
+        let call = tokio::spawn(call);
+        let command = loop {
+            match hub.try_recv_command() {
+                Ok(command) => break command,
+                Err(_) => tokio::task::yield_now().await,
+            }
+        };
+        (command, call)
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn instance_scoped_service_routes_the_segment() {
+        let (mut hub, handle) = RuntimeHub::with_state_capacities(4, 4, Vec::new());
+        let north = InstanceId::from_id("north").ok();
+        let service = SurfaceService::new_at(handle, north.clone());
+        let (command, call) = dispatch_one(&mut hub, async move { service.set_hidden(ProcessId::new(1), true).await }).await;
+        match command {
+            ControlCommand::SetSurfaceProperty { id, instance, property, reply } => {
+                assert_eq!(id, ProcessId::new(1));
+                assert_eq!(instance, north);
+                assert_eq!(property, SurfaceProperty::Hidden(true));
+                reply.send(Ok(())).unwrap();
+            }
+            other => panic!("unexpected command {other:?}"),
+        }
+        assert!(call.await.unwrap().is_ok());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn canonical_service_keeps_the_flat_addressing() {
+        let (mut hub, handle) = RuntimeHub::with_state_capacities(4, 4, Vec::new());
+        let service = SurfaceService::new(handle);
+        let (command, call) = dispatch_one(&mut hub, async move { service.set_hidden(ProcessId::new(2), false).await }).await;
+        match command {
+            ControlCommand::SetSurfaceProperty { instance, property, reply, .. } => {
+                assert_eq!(instance, None);
+                assert_eq!(property, SurfaceProperty::Hidden(false));
+                reply.send(Ok(())).unwrap();
+            }
+            other => panic!("unexpected command {other:?}"),
+        }
+        assert!(call.await.unwrap().is_ok());
+    }
+}

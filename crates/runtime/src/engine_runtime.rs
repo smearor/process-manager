@@ -586,6 +586,7 @@ mod tests {
     use smearor_commons_daemon::DaemonSnapshotRevision;
     use smearor_commons_daemon::RuntimeLoop;
     use smearor_presentation_model::PresentationProperty;
+    use smearor_translucency_model::SurfaceProperty;
     use std::thread;
     use std::time::Instant;
     use tokio::sync::broadcast;
@@ -797,5 +798,21 @@ mod tests {
         let info = runtime.manager().get_info(id).unwrap();
         assert_eq!(info.presentation_report.is_layer, Some(false));
         assert_eq!(info.instance(&north).unwrap().presentation_report.is_layer, Some(true));
+    }
+
+    #[test]
+    fn instance_set_command_event_carries_the_segment() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let id = runtime.manager().start("test", &sleep_config()).unwrap();
+        let mut receiver = handle.subscribe();
+        let north = InstanceId::from_id("north").unwrap();
+
+        let CommandReply { command, reply: _ } = ControlCommand::set_surface_property_at(id, Some(north.clone()), SurfaceProperty::Hidden(true));
+        handle.try_send_command(command).unwrap();
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::SurfaceChanged, Duration::from_secs(1));
+        match event {
+            DomainEvent::SurfaceChanged { instance, .. } => assert_eq!(instance, Some(north)),
+            other => panic!("expected SurfaceChanged, got {other:?}"),
+        }
     }
 }

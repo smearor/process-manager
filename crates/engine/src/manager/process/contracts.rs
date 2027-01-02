@@ -633,4 +633,38 @@ mod tests {
         assert!(info.rotation.is_none());
         manager.stop(id).unwrap();
     }
+
+    #[test]
+    fn set_instance_property_label_reaches_every_labelled_process() {
+        let manager = ProcessManager::new();
+        let config = ProcessConfig::builder()
+            .command("sleep".to_string())
+            .args(vec!["10".to_string()])
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .build();
+        let first = manager.start("group", &config).unwrap();
+        let second = manager.start("group", &config).unwrap();
+        let other = manager.start("elsewhere", &config).unwrap();
+        let north = InstanceId::from_id("north").unwrap();
+
+        let updated = manager.set_surface_property_label("group", Some(north.clone()), SurfaceProperty::Hidden(true));
+        assert_eq!(updated.len(), 2);
+
+        for id in [first, second] {
+            let info = manager.get_info(id).unwrap();
+            let entry = info.config.instances.iter().find(|entry| entry.id == north).expect("desired instance");
+            assert_eq!(entry.surface.as_ref().unwrap().hidden, Some(true));
+            assert!(info.instances.iter().any(|entry| entry.id == north));
+            // Canonical slots untouched.
+            assert!(info.config.surface.is_none());
+        }
+        // Processes outside the label stay untouched.
+        let info = manager.get_info(other).unwrap();
+        assert!(info.config.instances.is_empty());
+        assert!(info.instances.is_empty());
+        for id in [first, second, other] {
+            manager.stop(id).unwrap();
+        }
+    }
 }
