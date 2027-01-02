@@ -276,7 +276,13 @@ impl Sidebar {
 mod tests {
     use super::*;
     use process_manager_client::rotation_model::RotationProperty;
+    use process_manager_client::translucency_model::SurfaceConfig;
+    use process_manager_client::translucency_model::SurfaceProperty;
     use process_manager_client::translucency_model::SurfaceReport;
+    use process_manager_model::ContractInstance;
+    use process_manager_model::InstanceConfig;
+    use process_manager_model::Label;
+    use process_manager_model::ProcessConfig;
     use process_manager_model::ProcessState;
     use process_manager_model::Signal;
     use process_manager_model::SmearorInterface;
@@ -285,16 +291,22 @@ mod tests {
     use smearor_commons_i18n::fl;
     use smearor_commons_layer::DisplayMode;
     use smearor_commons_timing::Milliseconds;
-
+    use std::collections::BTreeMap;
+    use std::panic::{catch_unwind, AssertUnwindSafe, resume_unwind};
     use crate::i18n::language_loader;
     use crate::sidebar::populate::property_supported;
+    use adw::ActionRow;
+    use adw::PreferencesGroup;
     use gtk4::Button;
+    use gtk4::ToggleButton;
+    use gtk4::Widget;
     use gtk4::gdk::RGBA;
     use process_manager_client::theme_model::StyleReport;
     use smearor_dialog::SmearorColorDialogButton;
     use smearor_presentation_model::PresentationReport;
     use smearor_rotation_model::RotationConfig;
     use smearor_rotation_model::RotationReport;
+    use std::sync::Arc;
     use std::sync::OnceLock;
     use std::sync::mpsc::Sender;
     use std::sync::mpsc::channel;
@@ -308,7 +320,7 @@ mod tests {
             command: "/usr/bin/app".to_string(),
             program: "app".to_string(),
             working_dir: None,
-            env: std::collections::BTreeMap::new(),
+            env: BTreeMap::new(),
             state: "RUNNING".to_string(),
             spawned_at: None,
             restarts: 0,
@@ -340,18 +352,18 @@ mod tests {
         let (tx, rx) = channel();
         worker()
             .send(Box::new(move || {
-                let _ = tx.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)));
+                let _ = tx.send(catch_unwind(AssertUnwindSafe(body)));
             }))
             .expect("gtk worker died");
         match rx.recv() {
             Ok(Ok(())) => {}
-            Ok(Err(panic)) => std::panic::resume_unwind(panic),
+            Ok(Err(panic)) => resume_unwind(panic),
             Err(_) => panic!("gtk worker died"),
         }
     }
 
     /// Depth-first search collecting every widget of type `T`.
-    fn find_all<T: IsA<gtk4::Widget>>(widget: &gtk4::Widget) -> Vec<T> {
+    fn find_all<T: IsA<Widget>>(widget: &Widget) -> Vec<T> {
         let mut found = Vec::new();
         let mut child = widget.first_child();
         while let Some(widget) = child {
@@ -367,10 +379,10 @@ mod tests {
     /// Depth-first search for the first `ToggleButton` showing `text`.
     /// The actions group's signal toggles come first in the tree, so
     /// position alone no longer identifies a contract toggle.
-    fn find_toggle(widget: &gtk4::Widget, text: &str) -> Option<gtk4::ToggleButton> {
+    fn find_toggle(widget: &Widget, text: &str) -> Option<ToggleButton> {
         let mut child = widget.first_child();
         while let Some(widget) = child {
-            if let Some(button) = widget.downcast_ref::<gtk4::ToggleButton>()
+            if let Some(button) = widget.downcast_ref::<ToggleButton>()
                 && button.label().is_some_and(|label| label == text)
             {
                 return Some(button.clone());
@@ -384,10 +396,10 @@ mod tests {
     }
 
     /// Depth-first search for the `ActionRow` carrying `title`.
-    fn find_row(widget: &gtk4::Widget, title: &str) -> Option<adw::ActionRow> {
+    fn find_row(widget: &Widget, title: &str) -> Option<ActionRow> {
         let mut child = widget.first_child();
         while let Some(widget) = child {
-            if let Some(row) = widget.downcast_ref::<adw::ActionRow>()
+            if let Some(row) = widget.downcast_ref::<ActionRow>()
                 && row.title() == title
             {
                 return Some(row.clone());
@@ -407,12 +419,12 @@ mod tests {
             id: ProcessId::new(3),
             pid: 42,
             program_name: "app".to_string(),
-            label: process_manager_model::Label::new("test"),
+            label: Label::new("test"),
             terminate_on_exit: true,
-            config: std::sync::Arc::new(
-                process_manager_model::ProcessConfig::builder()
+            config: Arc::new(
+                ProcessConfig::builder()
                     .command("app")
-                    .rotation(Some(smearor_rotation_model::RotationConfig {
+                    .rotation(Some(RotationConfig {
                         rotation: Some(Rotation::from_degrees(180.0)),
                         fill: Some(true),
                         animation_speed_ms: Some(Milliseconds::new(800)),
@@ -421,8 +433,8 @@ mod tests {
                     .build(),
             ),
             rotation: None,
-            state: process_manager_model::ProcessState::Running,
-            spawn_sequence: process_manager_model::SpawnSequence::new(0),
+            state: ProcessState::Running,
+            spawn_sequence: SpawnSequence::new(0),
             spawned_at: None,
             restart_count: 0,
             // All four interfaces - the group-level gate stays open so
@@ -433,9 +445,9 @@ mod tests {
                 SmearorInterface::Surface,
                 SmearorInterface::Presentation,
             ],
-            rotation_report: smearor_rotation_model::RotationReport::default(),
-            presentation_report: smearor_presentation_model::PresentationReport::default(),
-            style_report: process_manager_client::theme_model::StyleReport::default(),
+            rotation_report: RotationReport::default(),
+            presentation_report: PresentationReport::default(),
+            style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             external: false,
             bus_name: None,
@@ -475,26 +487,26 @@ mod tests {
                 id: ProcessId::new(3),
                 pid: 42,
                 program_name: "app".to_string(),
-                label: process_manager_model::Label::new("test"),
+                label: Label::new("test"),
                 terminate_on_exit: true,
-                config: std::sync::Arc::new(
-                    process_manager_model::ProcessConfig::builder()
+                config: Arc::new(
+                    ProcessConfig::builder()
                         .command("app")
-                        .rotation(Some(smearor_rotation_model::RotationConfig {
+                        .rotation(Some(RotationConfig {
                             fill: Some(true),
                             ..Default::default()
                         }))
                         .build(),
                 ),
                 rotation: None,
-                state: process_manager_model::ProcessState::Running,
-                spawn_sequence: process_manager_model::SpawnSequence::new(0),
+                state: ProcessState::Running,
+                spawn_sequence: SpawnSequence::new(0),
                 spawned_at: None,
                 restart_count: 0,
                 capabilities: Vec::new(),
-                rotation_report: smearor_rotation_model::RotationReport::default(),
-                presentation_report: smearor_presentation_model::PresentationReport::default(),
-                style_report: process_manager_client::theme_model::StyleReport::default(),
+                rotation_report: RotationReport::default(),
+                presentation_report: PresentationReport::default(),
+                style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
                 external: false,
                 bus_name: None,
@@ -534,9 +546,9 @@ mod tests {
                 id: ProcessId::new(3),
                 pid: 42,
                 program_name: "app".to_string(),
-                label: process_manager_model::Label::new("test"),
+                label: Label::new("test"),
                 terminate_on_exit: true,
-                config: std::sync::Arc::new(
+                config: Arc::new(
                     process_manager_model::ProcessConfig::builder()
                         .command("app")
                         .rotation(Some(RotationConfig {
@@ -675,7 +687,7 @@ mod tests {
             sidebar.set_process(Some(&row(3)));
             let loader = language_loader();
             let group_titled = |title: String| {
-                find_all::<adw::PreferencesGroup>(&sidebar.widget.clone().upcast())
+                find_all::<PreferencesGroup>(&sidebar.widget.clone().upcast())
                     .into_iter()
                     .find(|group| group.title() == title)
                     .unwrap()
@@ -757,7 +769,7 @@ mod tests {
 
             let north = InstanceId::from_id("north").unwrap();
             let mut info = info();
-            info.instances = vec![process_manager_model::ContractInstance::new(north.clone())];
+            info.instances = vec![ContractInstance::new(north.clone())];
             sidebar.apply(ProcessId::from(3), Some(&info));
             assert!(sidebar.sections.borrow().contains_key(&north));
 
@@ -767,11 +779,143 @@ mod tests {
             assert!(sidebar.sections.borrow().is_empty());
 
             // Rebuild, then reselection clears wholesale.
-            info.instances = vec![process_manager_model::ContractInstance::new(north)];
+            info.instances = vec![ContractInstance::new(north)];
             sidebar.apply(ProcessId::from(3), Some(&info));
             assert_eq!(sidebar.sections.borrow().len(), 1);
             sidebar.set_process(Some(&row(4)));
             assert!(sidebar.sections.borrow().is_empty());
+        });
+    }
+
+    /// Two instances build two sections; each group still gates on
+    /// its own endpoint's capabilities - the canonical groups hide
+    /// on empty `info.capabilities`, `north` shows only Surface,
+    /// `south` only Rotation.
+    #[test]
+    fn apply_gates_sections_on_instance_capabilities() {
+        gtk_test(|| {
+            if !gtk4::is_initialized() && adw::init().is_err() {
+                return;
+            }
+            let (tx, _rx) = async_channel::unbounded();
+            let sidebar = Sidebar::new(tx);
+            sidebar.set_process(Some(&row(3)));
+
+            let north = InstanceId::from_id("north").unwrap();
+            let south = InstanceId::from_id("south").unwrap();
+            let mut info = info();
+            // Canonical serves nothing - its groups all hide.
+            info.capabilities = Vec::new();
+            info.instances = vec![
+                ContractInstance {
+                    capabilities: vec![SmearorInterface::Surface],
+                    ..ContractInstance::new(north.clone())
+                },
+                ContractInstance {
+                    capabilities: vec![SmearorInterface::Rotation],
+                    ..ContractInstance::new(south.clone())
+                },
+            ];
+            sidebar.apply(ProcessId::from(3), Some(&info));
+
+            let sections = sidebar.sections.borrow();
+            assert_eq!(sections.len(), 2);
+            // Canonical first in DFS order: the four groups hide
+            // (the de locale titles the canonical group "Oberflaeche").
+            let surfaces = find_all::<PreferencesGroup>(&sidebar.widget.clone().upcast());
+            let canonical_surface = surfaces.iter().find(|group| group.title() == "Oberflaeche").unwrap();
+            assert!(!canonical_surface.is_visible());
+            // groups[2] is the section's Surface group (rotation,
+            // style, surface, presentation build order).
+            let north_section = &sections[&north];
+            assert!(north_section.groups[2].is_visible());
+            assert!(!north_section.groups[0].is_visible());
+            let south_section = &sections[&south];
+            assert!(south_section.groups[0].is_visible());
+            assert!(!south_section.groups[2].is_visible());
+        });
+    }
+
+    /// A toggle in the `north` section stamps `Some(north)` into the
+    /// command, and the hold it opens suppresses `north`'s populate
+    /// only - `south`'s rows still take the next fetch.
+    #[test]
+    fn instance_send_stamps_and_holds_per_endpoint() {
+        gtk_test(|| {
+            if !gtk4::is_initialized() && adw::init().is_err() {
+                return;
+            }
+            let (tx, rx) = async_channel::unbounded();
+            let sidebar = Sidebar::new(tx);
+            sidebar.set_process(Some(&row(3)));
+            drain_profile_fetch(&rx);
+
+            let north = InstanceId::from_id("north").unwrap();
+            let south = InstanceId::from_id("south").unwrap();
+            let mut info = info();
+            info.capabilities = Vec::new();
+            info.instances = vec![
+                ContractInstance {
+                    capabilities: vec![SmearorInterface::Surface],
+                    ..ContractInstance::new(north.clone())
+                },
+                ContractInstance {
+                    capabilities: vec![SmearorInterface::Surface],
+                    ..ContractInstance::new(south.clone())
+                },
+            ];
+            let mut config = ProcessConfig::builder().command("app").build();
+            for id in [&north, &south] {
+                config.instances.push(InstanceConfig {
+                    surface: Some(SurfaceConfig {
+                        hidden: Some(false),
+                        ..Default::default()
+                    }),
+                    ..InstanceConfig::new(id.clone())
+                });
+            }
+            info.config = std::sync::Arc::new(config);
+            sidebar.apply(ProcessId::from(3), Some(&info));
+
+            // groups[2] = Surface; the Hidden row's "Ein" toggle
+            // (de locale: "Versteckt").
+            let sections = sidebar.sections.borrow();
+            let hidden_toggle = |id: &InstanceId| {
+                let row = find_row(&sections[id].groups[2].clone().upcast(), "Versteckt").unwrap();
+                find_toggle(&row.upcast(), "Ein").unwrap()
+            };
+            let north_on = hidden_toggle(&north);
+            let south_on = hidden_toggle(&south);
+            assert!(!north_on.is_active());
+            assert!(!south_on.is_active());
+            drop(sections);
+
+            // The write stamps the instance and opens the hold.
+            north_on.set_active(true);
+            let Ok(UiCommand::SetSurface(id, instance, property)) = rx.try_recv() else {
+                panic!("expected a SetSurface command");
+            };
+            assert_eq!(id, ProcessId::from(3));
+            assert_eq!(instance, Some(north.clone()));
+            assert!(matches!(property, SurfaceProperty::Hidden(true)));
+
+            // A fetch reporting `hidden = false` on both endpoints
+            // reverts `south` but not the held `north` - the user's
+            // just-set value survives the race.
+            let mut config = ProcessConfig::builder().command("app").build();
+            for id in [&north, &south] {
+                config.instances.push(InstanceConfig {
+                    surface: Some(SurfaceConfig {
+                        hidden: Some(false),
+                        ..Default::default()
+                    }),
+                    ..InstanceConfig::new(id.clone())
+                });
+            }
+            info.config = Arc::new(config);
+            sidebar.apply(ProcessId::from(3), Some(&info));
+            assert!(north_on.is_active());
+            assert!(!south_on.is_active());
         });
     }
 
