@@ -173,7 +173,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetRotationProperty { id, property, reply } => {
+            ControlCommand::SetRotationProperty {
+                id,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let result = self.manager.set_rotation_property(id, property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
@@ -185,7 +190,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetRotationPropertyLabel { label, property, reply } => {
+            ControlCommand::SetRotationPropertyLabel {
+                label,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let ids = self.manager.set_rotation_property_label(label, property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
@@ -197,7 +207,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(Ok(ids));
             }
-            ControlCommand::SetStyleProperty { id, property, reply } => {
+            ControlCommand::SetStyleProperty {
+                id,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let result = self.manager.set_style_property(id, property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
@@ -209,7 +224,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetStylePropertyLabel { label, property, reply } => {
+            ControlCommand::SetStylePropertyLabel {
+                label,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let ids = self.manager.set_style_property_label(label, property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
@@ -221,7 +241,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(Ok(ids));
             }
-            ControlCommand::SetSurfaceProperty { id, property, reply } => {
+            ControlCommand::SetSurfaceProperty {
+                id,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let result = self.manager.set_surface_property(id, property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
@@ -233,7 +258,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetSurfacePropertyLabel { label, property, reply } => {
+            ControlCommand::SetSurfacePropertyLabel {
+                label,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let ids = self.manager.set_surface_property_label(label, property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
@@ -245,7 +275,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(Ok(ids));
             }
-            ControlCommand::SetPresentationProperty { id, property, reply } => {
+            ControlCommand::SetPresentationProperty {
+                id,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let result = self.manager.set_presentation_property(id, property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
@@ -257,7 +292,12 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetPresentationPropertyLabel { label, property, reply } => {
+            ControlCommand::SetPresentationPropertyLabel {
+                label,
+                instance: _,
+                property,
+                reply,
+            } => {
                 let ids = self.manager.set_presentation_property_label(label, property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {

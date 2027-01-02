@@ -87,6 +87,9 @@ pub enum ControlCommand {
     SetRotationProperty {
         /// The process to update.
         id: ProcessId,
+        /// The named instance to write - `None` targets the canonical
+        /// contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Rotation1` property with its new value.
         property: RotationProperty,
         /// Receives the result.
@@ -99,6 +102,9 @@ pub enum ControlCommand {
     SetRotationPropertyLabel {
         /// The label whose processes are updated.
         label: Label,
+        /// The named instance to write on each labelled process -
+        /// `None` targets the canonical contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Rotation1` property with its new value.
         property: RotationProperty,
         /// Receives the affected `ProcessId`s.
@@ -109,6 +115,9 @@ pub enum ControlCommand {
     SetStyleProperty {
         /// The process to update.
         id: ProcessId,
+        /// The named instance to write - `None` targets the canonical
+        /// contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Style1` property with its new value.
         property: StyleProperty,
         /// Receives the outcome - `NotFound` when `id` is unmanaged.
@@ -120,6 +129,9 @@ pub enum ControlCommand {
     SetStylePropertyLabel {
         /// The label whose processes are updated.
         label: Label,
+        /// The named instance to write on each labelled process -
+        /// `None` targets the canonical contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Style1` property with its new value.
         property: StyleProperty,
         /// Receives the `ProcessId`s whose config changed.
@@ -130,6 +142,9 @@ pub enum ControlCommand {
     SetSurfaceProperty {
         /// The process to update.
         id: ProcessId,
+        /// The named instance to write - `None` targets the canonical
+        /// contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Surface1` property with its new value.
         property: SurfaceProperty,
         /// Receives the outcome - `NotFound` when `id` is unmanaged.
@@ -141,6 +156,9 @@ pub enum ControlCommand {
     SetSurfacePropertyLabel {
         /// The label whose processes are updated.
         label: Label,
+        /// The named instance to write on each labelled process -
+        /// `None` targets the canonical contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Surface1` property with its new value.
         property: SurfaceProperty,
         /// Receives the `ProcessId`s whose config changed.
@@ -152,6 +170,9 @@ pub enum ControlCommand {
     SetPresentationProperty {
         /// The process to update.
         id: ProcessId,
+        /// The named instance to write - `None` targets the canonical
+        /// contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Presentation1` property with its new value.
         property: PresentationProperty,
         /// Receives the outcome - `NotFound` when `id` is unmanaged.
@@ -163,6 +184,9 @@ pub enum ControlCommand {
     SetPresentationPropertyLabel {
         /// The label whose processes are updated.
         label: Label,
+        /// The named instance to write on each labelled process -
+        /// `None` targets the canonical contract surface.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Presentation1` property with its new value.
         property: PresentationProperty,
         /// Receives the `ProcessId`s whose config changed.
@@ -348,17 +372,37 @@ impl ControlCommand {
     /// Creates a [`ControlCommand::SetRotationProperty`] command and the
     /// receiving half of its reply channel.
     pub fn set_rotation_property(id: ProcessId, property: RotationProperty) -> (Self, ReplyReceiver<()>) {
+        Self::set_rotation_property_at(id, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetRotationProperty`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) and the receiving half of its reply channel.
+    pub fn set_rotation_property_at(id: ProcessId, instance: Option<InstanceId>, property: RotationProperty) -> (Self, ReplyReceiver<()>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetRotationProperty { id, property, reply }, receiver)
+        (Self::SetRotationProperty { id, instance, property, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::SetRotationPropertyLabel`] command
     /// and the receiving half of its reply channel.
     pub fn set_rotation_property_label<L: Into<Label>>(label: L, property: RotationProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        Self::set_rotation_property_label_at(label, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetRotationPropertyLabel`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) of every labelled process and the receiving half of
+    /// its reply channel.
+    pub fn set_rotation_property_label_at<L: Into<Label>>(
+        label: L,
+        instance: Option<InstanceId>,
+        property: RotationProperty,
+    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetRotationPropertyLabel {
                 label: label.into(),
+                instance,
                 property,
                 reply,
             },
@@ -383,17 +427,37 @@ impl ControlCommand {
     /// Creates a [`ControlCommand::SetStyleProperty`] command and the
     /// receiving half of its reply channel.
     pub fn set_style_property(id: ProcessId, property: StyleProperty) -> (Self, ReplyReceiver<()>) {
+        Self::set_style_property_at(id, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetStyleProperty`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) and the receiving half of its reply channel.
+    pub fn set_style_property_at(id: ProcessId, instance: Option<InstanceId>, property: StyleProperty) -> (Self, ReplyReceiver<()>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetStyleProperty { id, property, reply }, receiver)
+        (Self::SetStyleProperty { id, instance, property, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::SetStylePropertyLabel`] command and
     /// the receiving half of its reply channel.
     pub fn set_style_property_label<L: Into<Label>>(label: L, property: StyleProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        Self::set_style_property_label_at(label, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetStylePropertyLabel`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) of every labelled process and the receiving half of
+    /// its reply channel.
+    pub fn set_style_property_label_at<L: Into<Label>>(
+        label: L,
+        instance: Option<InstanceId>,
+        property: StyleProperty,
+    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetStylePropertyLabel {
                 label: label.into(),
+                instance,
                 property,
                 reply,
             },
@@ -404,17 +468,37 @@ impl ControlCommand {
     /// Creates a [`ControlCommand::SetSurfaceProperty`] command and the
     /// receiving half of its reply channel.
     pub fn set_surface_property(id: ProcessId, property: SurfaceProperty) -> (Self, ReplyReceiver<()>) {
+        Self::set_surface_property_at(id, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetSurfaceProperty`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) and the receiving half of its reply channel.
+    pub fn set_surface_property_at(id: ProcessId, instance: Option<InstanceId>, property: SurfaceProperty) -> (Self, ReplyReceiver<()>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetSurfaceProperty { id, property, reply }, receiver)
+        (Self::SetSurfaceProperty { id, instance, property, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::SetSurfacePropertyLabel`] command and
     /// the receiving half of its reply channel.
     pub fn set_surface_property_label<L: Into<Label>>(label: L, property: SurfaceProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        Self::set_surface_property_label_at(label, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetSurfacePropertyLabel`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) of every labelled process and the receiving half of
+    /// its reply channel.
+    pub fn set_surface_property_label_at<L: Into<Label>>(
+        label: L,
+        instance: Option<InstanceId>,
+        property: SurfaceProperty,
+    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetSurfacePropertyLabel {
                 label: label.into(),
+                instance,
                 property,
                 reply,
             },
@@ -425,17 +509,37 @@ impl ControlCommand {
     /// Creates a [`ControlCommand::SetPresentationProperty`] command and
     /// the receiving half of its reply channel.
     pub fn set_presentation_property(id: ProcessId, property: PresentationProperty) -> (Self, ReplyReceiver<()>) {
+        Self::set_presentation_property_at(id, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetPresentationProperty`] command
+    /// addressed at a named instance (`None` = canonical contract
+    /// surface) and the receiving half of its reply channel.
+    pub fn set_presentation_property_at(id: ProcessId, instance: Option<InstanceId>, property: PresentationProperty) -> (Self, ReplyReceiver<()>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        (Self::SetPresentationProperty { id, property, reply }, receiver)
+        (Self::SetPresentationProperty { id, instance, property, reply }, receiver)
     }
 
     /// Creates a [`ControlCommand::SetPresentationPropertyLabel`]
     /// command and the receiving half of its reply channel.
     pub fn set_presentation_property_label<L: Into<Label>>(label: L, property: PresentationProperty) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
+        Self::set_presentation_property_label_at(label, None, property)
+    }
+
+    /// Creates a [`ControlCommand::SetPresentationPropertyLabel`]
+    /// command addressed at a named instance (`None` = canonical
+    /// contract surface) of every labelled process and the receiving
+    /// half of its reply channel.
+    pub fn set_presentation_property_label_at<L: Into<Label>>(
+        label: L,
+        instance: Option<InstanceId>,
+        property: PresentationProperty,
+    ) -> (Self, ReplyReceiver<Vec<ProcessId>>) {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         (
             Self::SetPresentationPropertyLabel {
                 label: label.into(),
+                instance,
                 property,
                 reply,
             },
