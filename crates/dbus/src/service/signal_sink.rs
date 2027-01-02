@@ -1,0 +1,89 @@
+//! `SignalSink` - the [`EventSink`] for the process manager's
+//! broadcast domain events: `emit` maps one [`DomainEvent`] onto the
+//! matching service signal, then forwards `*Changed` events to the
+//! managed child's contract object.
+
+use crate::discovery::ServiceMap;
+use crate::forward::forward;
+use crate::service::PresentationService;
+use crate::service::ProcessManagerService;
+use crate::service::RotationService;
+use crate::service::StyleService;
+use crate::service::SurfaceService;
+use process_manager_model::DomainEvent;
+use smearor_commons_contract::DBusProperty;
+use smearor_commons_daemon::EventSink;
+use zbus::Connection;
+use zbus::object_server::SignalEmitter;
+
+/// The signal-emitting side of the D-Bus forwarder - carries the
+/// session connection and the service map that [`forward`] needs to
+/// route `*Changed` events to managed children.
+pub(crate) struct SignalSink {
+    /// The session connection `forward` issues `Properties.Set`
+    /// calls on.
+    connection: Connection,
+    /// Child-service discovery map - routes `*Changed` events to
+    /// the managed child's contract object.
+    services: ServiceMap,
+}
+
+impl SignalSink {
+    /// The sink over the session `connection` and the discovery
+    /// `services` map.
+    pub(crate) fn new(connection: Connection, services: ServiceMap) -> Self {
+        Self { connection, services }
+    }
+}
+
+impl EventSink for SignalSink {
+    type Error = zbus::Error;
+    type Event = DomainEvent;
+
+    /// Maps one domain event onto the matching D-Bus signal - one
+    /// signal per [`EventKind`](process_manager_model::EventKind),
+    /// each carrying the typed
+    /// [`ProcessEventData`](process_manager_model::ProcessEventData)
+    /// payload. Lifecycle signals go out on
+    /// `io.smearor.ProcessManager1`, the `*Changed` ones on their
+    /// contract sub-interface; [`forward`] then routes the event to
+    /// the managed child's object - best-effort, delivery gaps are
+    /// `warn!`ed inside it.
+    async fn emit(&self, emitter: &SignalEmitter<'_>, event: &DomainEvent) -> zbus::Result<()> {
+        let result = match event {
+            DomainEvent::Spawned(data) => ProcessManagerService::process_spawned(emitter, data).await,
+            DomainEvent::Running(data) => ProcessManagerService::process_running(emitter, data).await,
+            DomainEvent::Stopped(data) => ProcessManagerService::process_stopped(emitter, data).await,
+            DomainEvent::Crashed(data) => ProcessManagerService::process_crashed(emitter, data).await,
+            DomainEvent::Restarted(data) => ProcessManagerService::process_restarted(emitter, data).await,
+            DomainEvent::Failed(data) => ProcessManagerService::process_failed(emitter, data).await,
+            DomainEvent::SignalSent(data) => ProcessManagerService::process_signal_sent(emitter, data).await,
+            DomainEvent::RotationChanged { data, property } => {
+                RotationService::process_rotation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            }
+            DomainEvent::StyleChanged { data, property } => {
+                StyleService::process_style_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            }
+            DomainEvent::SurfaceChanged { data, property } => {
+                SurfaceService::process_surface_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            }
+            DomainEvent::PresentationChanged { data, property } => {
+                PresentationService::process_presentation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            }
+            DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
+            // Utilization stays off the bus - volatile metrics belong
+            // to the subscription stream, not the lifecycle signal
+            // surface.
+            DomainEvent::Metrics { .. } => Ok(()),
+        };
+        forward(&self.connection, &self.services, event).await;
+        result
+    }
+
+    /// Emits the synthetic `ProcessLagged` signal when the broadcast
+    /// channel dropped events faster than the forwarder consumed
+    /// them - subscribers should re-read `ListProcesses`.
+    async fn lagged(&self, emitter: &SignalEmitter<'_>, skipped: u64) -> zbus::Result<()> {
+        ProcessManagerService::process_lagged(emitter, skipped).await
+    }
+}
