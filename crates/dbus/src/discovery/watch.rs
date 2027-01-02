@@ -157,17 +157,17 @@ impl Discovery {
                 endpoints: endpoints.clone(),
             },
         );
-        // Report watchers stay on the canonical endpoints until the
-        // instance-aware `listen` lands (P3d).
+        // One `PropertiesChanged` listener per endpoint - canonical
+        // and named instances alike; `unwatch`/`unwatch_bus_name`
+        // stay process-wide.
         let watchers = endpoints
             .iter()
-            .filter(|endpoint| endpoint.instance.is_none())
             .map(|endpoint| {
                 let connection = self.connection.clone();
                 let handle = self.handle.clone();
                 let bus_name = well_known.to_owned();
-                let interface = endpoint.interface;
-                tokio::spawn(async move { listen(&connection, &handle, id, &bus_name, interface).await })
+                let endpoint = endpoint.clone();
+                tokio::spawn(async move { listen(&connection, &handle, id, &bus_name, endpoint).await })
             })
             .collect();
         self.watchers.insert(id, watchers);

@@ -5,6 +5,7 @@ use process_manager_engine::StopManyError;
 use process_manager_model::ApplicationKey;
 use process_manager_model::BusName;
 use process_manager_model::ContractProfile;
+use process_manager_model::InstanceId;
 use process_manager_model::Label;
 use process_manager_model::ProcessId;
 use process_manager_model::ProfileName;
@@ -175,6 +176,9 @@ pub enum ControlCommand {
     ApplyRotationReport {
         /// The process the report belongs to.
         id: ProcessId,
+        /// `None` = the canonical endpoint's report; `Some` = the
+        /// named instance the `PropertiesChanged` arrived on.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Rotation1` property the child reported.
         property: RotationProperty,
     },
@@ -184,6 +188,9 @@ pub enum ControlCommand {
     ApplyStyleReport {
         /// The process the report belongs to.
         id: ProcessId,
+        /// `None` = the canonical endpoint's report; `Some` = the
+        /// named instance the `PropertiesChanged` arrived on.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Style1` property the child reported.
         property: StyleProperty,
     },
@@ -193,6 +200,9 @@ pub enum ControlCommand {
     ApplySurfaceReport {
         /// The process the report belongs to.
         id: ProcessId,
+        /// `None` = the canonical endpoint's report; `Some` = the
+        /// named instance the `PropertiesChanged` arrived on.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Surface1` property the child reported.
         property: SurfaceProperty,
     },
@@ -202,6 +212,9 @@ pub enum ControlCommand {
     ApplyPresentationReport {
         /// The process the report belongs to.
         id: ProcessId,
+        /// `None` = the canonical endpoint's report; `Some` = the
+        /// named instance the `PropertiesChanged` arrived on.
+        instance: Option<InstanceId>,
         /// The `io.smearor.Presentation1` property the child reported.
         property: PresentationProperty,
     },
@@ -431,24 +444,26 @@ impl ControlCommand {
     }
 
     /// Creates a [`ControlCommand::ApplyRotationReport`] command - the
-    /// child's `PropertiesChanged` ingest carries no reply channel.
-    pub fn apply_rotation_report(id: ProcessId, property: RotationProperty) -> Self {
-        Self::ApplyRotationReport { id, property }
+    /// child's `PropertiesChanged` ingest carries no reply channel;
+    /// `instance` selects the named-instance mirror (`None` =
+    /// canonical).
+    pub fn apply_rotation_report(id: ProcessId, instance: Option<InstanceId>, property: RotationProperty) -> Self {
+        Self::ApplyRotationReport { id, instance, property }
     }
 
     /// Creates a [`ControlCommand::ApplyStyleReport`] command.
-    pub fn apply_style_report(id: ProcessId, property: StyleProperty) -> Self {
-        Self::ApplyStyleReport { id, property }
+    pub fn apply_style_report(id: ProcessId, instance: Option<InstanceId>, property: StyleProperty) -> Self {
+        Self::ApplyStyleReport { id, instance, property }
     }
 
     /// Creates a [`ControlCommand::ApplySurfaceReport`] command.
-    pub fn apply_surface_report(id: ProcessId, property: SurfaceProperty) -> Self {
-        Self::ApplySurfaceReport { id, property }
+    pub fn apply_surface_report(id: ProcessId, instance: Option<InstanceId>, property: SurfaceProperty) -> Self {
+        Self::ApplySurfaceReport { id, instance, property }
     }
 
     /// Creates a [`ControlCommand::ApplyPresentationReport`] command.
-    pub fn apply_presentation_report(id: ProcessId, property: PresentationProperty) -> Self {
-        Self::ApplyPresentationReport { id, property }
+    pub fn apply_presentation_report(id: ProcessId, instance: Option<InstanceId>, property: PresentationProperty) -> Self {
+        Self::ApplyPresentationReport { id, instance, property }
     }
 
     /// Creates a [`ControlCommand::AdoptExternal`] command and the

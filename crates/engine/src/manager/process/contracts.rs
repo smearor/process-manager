@@ -3,6 +3,8 @@
 
 use super::ProcessManager;
 use crate::manager::ProcessManagerError;
+use process_manager_model::ContractInstance;
+use process_manager_model::InstanceId;
 use process_manager_model::Label;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessId;
@@ -310,10 +312,19 @@ impl ProcessManager {
     /// the `set_*_property` path and full `GetAll` refreshes, so a
     /// transient (animated) reported value cannot bounce back as a
     /// `Properties.Set`.
-    pub fn apply_rotation_report(&self, id: ProcessId, property: RotationProperty) -> Result<(), ProcessManagerError> {
+    ///
+    /// `instance` selects the mirror: `None` = the canonical flat
+    /// fields, `Some` = that named instance's reports - an unknown id
+    /// grows `instances` observation-driven (the bus is
+    /// authoritative, not `config.instances`).
+    pub fn apply_rotation_report(&self, id: ProcessId, instance: Option<InstanceId>, property: RotationProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!("Report Rotation1.{} of process {} (label='{}') as '{}'", property.dbus_name(), id, process.label, property);
-            process.rotation_report.apply(property);
+            let report = match &instance {
+                Some(segment) => &mut ContractInstance::lookup_or_insert(&mut process.instances, segment).rotation_report,
+                None => &mut process.rotation_report,
+            };
+            report.apply(property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -324,17 +335,25 @@ impl ProcessManager {
             external.label,
             property
         );
-        external.rotation_report.apply(property);
+        let report = match &instance {
+            Some(segment) => &mut ContractInstance::lookup_or_insert(&mut external.instances, segment).rotation_report,
+            None => &mut external.rotation_report,
+        };
+        report.apply(property);
         Ok(())
     }
 
     /// Applies one reported `io.smearor.Style1` property to the
     /// process's live report mirror. Same semantics as
     /// [`Self::apply_rotation_report`].
-    pub fn apply_style_report(&self, id: ProcessId, property: StyleProperty) -> Result<(), ProcessManagerError> {
+    pub fn apply_style_report(&self, id: ProcessId, instance: Option<InstanceId>, property: StyleProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!("Report Style1.{} of process {} (label='{}') as '{}'", property.dbus_name(), id, process.label, property);
-            process.style_report.apply(property);
+            let report = match &instance {
+                Some(segment) => &mut ContractInstance::lookup_or_insert(&mut process.instances, segment).style_report,
+                None => &mut process.style_report,
+            };
+            report.apply(property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -345,17 +364,25 @@ impl ProcessManager {
             external.label,
             property
         );
-        external.style_report.apply(property);
+        let report = match &instance {
+            Some(segment) => &mut ContractInstance::lookup_or_insert(&mut external.instances, segment).style_report,
+            None => &mut external.style_report,
+        };
+        report.apply(property);
         Ok(())
     }
 
     /// Applies one reported `io.smearor.Surface1` property to the
     /// process's live report mirror. Same semantics as
     /// [`Self::apply_rotation_report`].
-    pub fn apply_surface_report(&self, id: ProcessId, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
+    pub fn apply_surface_report(&self, id: ProcessId, instance: Option<InstanceId>, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!("Report Surface1.{} of process {} (label='{}') as '{}'", property.dbus_name(), id, process.label, property);
-            process.surface_report.apply(property);
+            let report = match &instance {
+                Some(segment) => &mut ContractInstance::lookup_or_insert(&mut process.instances, segment).surface_report,
+                None => &mut process.surface_report,
+            };
+            report.apply(property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -366,14 +393,18 @@ impl ProcessManager {
             external.label,
             property
         );
-        external.surface_report.apply(property);
+        let report = match &instance {
+            Some(segment) => &mut ContractInstance::lookup_or_insert(&mut external.instances, segment).surface_report,
+            None => &mut external.surface_report,
+        };
+        report.apply(property);
         Ok(())
     }
 
     /// Applies one reported `io.smearor.Presentation1` property to the
     /// process's live report mirror. Same semantics as
     /// [`Self::apply_rotation_report`].
-    pub fn apply_presentation_report(&self, id: ProcessId, property: PresentationProperty) -> Result<(), ProcessManagerError> {
+    pub fn apply_presentation_report(&self, id: ProcessId, instance: Option<InstanceId>, property: PresentationProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!(
                 "Report Presentation1.{} of process {} (label='{}') as '{}'",
@@ -382,7 +413,11 @@ impl ProcessManager {
                 process.label,
                 property
             );
-            process.presentation_report.apply(property);
+            let report = match &instance {
+                Some(segment) => &mut ContractInstance::lookup_or_insert(&mut process.instances, segment).presentation_report,
+                None => &mut process.presentation_report,
+            };
+            report.apply(property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -393,7 +428,11 @@ impl ProcessManager {
             external.label,
             property
         );
-        external.presentation_report.apply(property);
+        let report = match &instance {
+            Some(segment) => &mut ContractInstance::lookup_or_insert(&mut external.instances, segment).presentation_report,
+            None => &mut external.presentation_report,
+        };
+        report.apply(property);
         Ok(())
     }
 }

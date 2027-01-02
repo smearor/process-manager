@@ -97,6 +97,7 @@ impl ProcessManager {
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
                 rotation_report: RotationReport::default(),
+                instances: Vec::new(),
             };
             self.processes.insert(id, process);
 
@@ -133,6 +134,7 @@ impl ProcessManager {
                 style_report: StyleReport::default(),
                 surface_report: SurfaceReport::default(),
                 rotation_report: RotationReport::default(),
+                instances: Vec::new(),
             };
             self.processes.insert(id, process);
             debug!(

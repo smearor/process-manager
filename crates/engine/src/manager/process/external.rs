@@ -121,7 +121,7 @@ mod tests {
 
         // Child-reported values mirror into the external's live report.
         manager
-            .apply_rotation_report(id, RotationProperty::SupportedProperties(SupportedProperties::from(vec!["Rotation".to_string()])))
+            .apply_rotation_report(id, None, RotationProperty::SupportedProperties(SupportedProperties::from(vec!["Rotation".to_string()])))
             .unwrap();
         assert_eq!(manager.get_info(id).unwrap().rotation_report.supported_properties, vec!["Rotation".to_string()]);
 

@@ -27,18 +27,23 @@ use smearor_translucency_model::SurfaceProperty;
 use tracing::debug;
 use zbus::Connection;
 use zbus::OwnedVariant;
+use zbus::fdo::PropertiesProxy;
 use zbus::names::WellKnownName;
 
+use crate::discovery::ContractEndpoint;
 use crate::properties::decode_variant;
 
-/// Follows `PropertiesChanged` on `interface`'s object path at
+/// Follows `PropertiesChanged` on `endpoint`'s object path at
 /// `bus_name` until the stream ends (child unregisters the object,
 /// drops the name or the connection dies) and folds every decoded
-/// property into the engine's desired state.
-pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: ProcessId, bus_name: &WellKnownName<'_>, interface: SmearorInterface) {
-    let proxy = zbus::fdo::PropertiesProxy::builder(connection)
+/// property into the engine's desired state - the canonical endpoint
+/// (`instance: None`) writes the flat `*_report` mirrors, a named
+/// instance endpoint its `info.instances[id]` slice.
+pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: ProcessId, bus_name: &WellKnownName<'_>, endpoint: ContractEndpoint) {
+    let interface = endpoint.interface;
+    let proxy = PropertiesProxy::builder(connection)
         .destination(bus_name.as_str())
-        .path(interface.object_path())
+        .path(endpoint.path())
         .build()
         .await;
     let Ok(proxy) = proxy else {
@@ -53,8 +58,8 @@ pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: P
             continue;
         };
         // The proxy watches the object path; `PropertiesChanged`
-        // names the interface - other contracts on the same path are
-        // filtered out.
+        // names the interface - other contracts on the same instance
+        // path are filtered out.
         if args.interface_name.as_str() != interface.dbus_name() {
             continue;
         }
@@ -62,7 +67,7 @@ pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: P
             let Ok(value) = OwnedVariant::try_from(value) else {
                 continue;
             };
-            let Some(command) = property_command(id, interface, name, &value) else {
+            let Some(command) = property_command(id, &endpoint, name, &value) else {
                 continue;
             };
             debug!(%id, interface = interface.dbus_name(), property = %name, "child-side contract change");
@@ -77,13 +82,18 @@ pub(crate) async fn listen(connection: &Connection, handle: &EngineHandle, id: P
 /// `ControlCommand::apply_*_report` command - the child's reported
 /// values mirror into the live reports, never into desired state;
 /// unknown names and undecodable values yield `None`.
-fn property_command(id: ProcessId, interface: SmearorInterface, name: &str, value: &OwnedVariant) -> Option<ControlCommand> {
-    match interface {
-        SmearorInterface::Rotation => decode_variant::<RotationProperty>(name, value).map(|property| ControlCommand::apply_rotation_report(id, property)),
-        SmearorInterface::Surface => decode_variant::<SurfaceProperty>(name, value).map(|property| ControlCommand::apply_surface_report(id, property)),
-        SmearorInterface::Style => decode_variant::<StyleProperty>(name, value).map(|property| ControlCommand::apply_style_report(id, property)),
+fn property_command(id: ProcessId, endpoint: &ContractEndpoint, name: &str, value: &OwnedVariant) -> Option<ControlCommand> {
+    let instance = endpoint.instance.clone();
+    match endpoint.interface {
+        SmearorInterface::Rotation => {
+            decode_variant::<RotationProperty>(name, value).map(|property| ControlCommand::apply_rotation_report(id, instance, property))
+        }
+        SmearorInterface::Surface => {
+            decode_variant::<SurfaceProperty>(name, value).map(|property| ControlCommand::apply_surface_report(id, instance, property))
+        }
+        SmearorInterface::Style => decode_variant::<StyleProperty>(name, value).map(|property| ControlCommand::apply_style_report(id, instance, property)),
         SmearorInterface::Presentation => {
-            decode_variant::<PresentationProperty>(name, value).map(|property| ControlCommand::apply_presentation_report(id, property))
+            decode_variant::<PresentationProperty>(name, value).map(|property| ControlCommand::apply_presentation_report(id, instance, property))
         }
     }
 }

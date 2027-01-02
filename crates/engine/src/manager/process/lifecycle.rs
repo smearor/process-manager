@@ -396,6 +396,7 @@ impl ProcessManager {
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
         };
 
         if is_restarting {

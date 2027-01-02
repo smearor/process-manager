@@ -278,8 +278,8 @@ impl RuntimeLoop for EngineRuntime {
             // of the reported value, which the child's setter no-ops
             // on (unchanged -> no notify -> no further
             // `PropertiesChanged`), keeping the loop closed.
-            ControlCommand::ApplyRotationReport { id, property } => {
-                if self.manager.apply_rotation_report(id, property.clone()).is_ok()
+            ControlCommand::ApplyRotationReport { id, instance, property } => {
+                if self.manager.apply_rotation_report(id, instance, property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::RotationChanged {
@@ -288,8 +288,8 @@ impl RuntimeLoop for EngineRuntime {
                     });
                 }
             }
-            ControlCommand::ApplyStyleReport { id, property } => {
-                if self.manager.apply_style_report(id, property.clone()).is_ok()
+            ControlCommand::ApplyStyleReport { id, instance, property } => {
+                if self.manager.apply_style_report(id, instance, property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::StyleChanged {
@@ -298,8 +298,8 @@ impl RuntimeLoop for EngineRuntime {
                     });
                 }
             }
-            ControlCommand::ApplySurfaceReport { id, property } => {
-                if self.manager.apply_surface_report(id, property.clone()).is_ok()
+            ControlCommand::ApplySurfaceReport { id, instance, property } => {
+                if self.manager.apply_surface_report(id, instance, property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::SurfaceChanged {
@@ -308,8 +308,8 @@ impl RuntimeLoop for EngineRuntime {
                     });
                 }
             }
-            ControlCommand::ApplyPresentationReport { id, property } => {
-                if self.manager.apply_presentation_report(id, property.clone()).is_ok()
+            ControlCommand::ApplyPresentationReport { id, instance, property } => {
+                if self.manager.apply_presentation_report(id, instance, property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::PresentationChanged {
@@ -545,6 +545,7 @@ mod tests {
     use process_manager_engine::StdioConfig;
     use process_manager_model::EventKind;
     use process_manager_model::ExitCode;
+    use process_manager_model::InstanceId;
     use smearor_commons_daemon::DaemonSnapshotRevision;
     use smearor_commons_daemon::RuntimeLoop;
     use smearor_presentation_model::PresentationProperty;
@@ -701,7 +702,7 @@ mod tests {
         // Writable report: desired stays empty, but the
         // `PresentationChanged` event still leaves the runtime.
         handle
-            .try_send_command(ControlCommand::apply_presentation_report(id, PresentationProperty::OnAllWorkspaces(true)))
+            .try_send_command(ControlCommand::apply_presentation_report(id, None, PresentationProperty::OnAllWorkspaces(true)))
             .unwrap();
         let event = wait_for_event(&mut runtime, &mut receiver, EventKind::PresentationChanged, Duration::from_secs(1));
         assert_eq!(event.data().id, id);
@@ -711,7 +712,7 @@ mod tests {
         // Read-only report: lands on the report mirror and still
         // emits `PresentationChanged` for live-state consumers.
         handle
-            .try_send_command(ControlCommand::apply_presentation_report(id, PresentationProperty::IsLayer(true)))
+            .try_send_command(ControlCommand::apply_presentation_report(id, None, PresentationProperty::IsLayer(true)))
             .unwrap();
         let event = wait_for_event(&mut runtime, &mut receiver, EventKind::PresentationChanged, Duration::from_secs(1));
         assert_eq!(event.data().id, id);
@@ -727,5 +728,37 @@ mod tests {
         reply.blocking_recv().unwrap().unwrap();
         let info = runtime.manager().get_info(id).unwrap();
         assert_eq!(info.config.presentation.as_ref().and_then(|config| config.on_all_workspaces), Some(true));
+    }
+
+    /// A report tagged with a named instance grows
+    /// `info.instances[segment]` on first observation and leaves the
+    /// canonical flat mirrors untouched - the bus is authoritative,
+    /// not `config.instances`.
+    #[test]
+    fn instance_report_grows_instances_and_leaves_flat_untouched() {
+        let (mut runtime, handle) = EngineRuntime::with_reaper(Duration::from_millis(10)).unwrap();
+        let id = runtime.manager().start("test", &sleep_config()).unwrap();
+        let mut receiver = handle.subscribe();
+
+        let north = InstanceId::from_id("north").unwrap();
+        handle
+            .try_send_command(ControlCommand::apply_presentation_report(id, Some(north.clone()), PresentationProperty::IsLayer(true)))
+            .unwrap();
+        let event = wait_for_event(&mut runtime, &mut receiver, EventKind::PresentationChanged, Duration::from_secs(1));
+        assert_eq!(event.data().id, id);
+
+        let info = runtime.manager().get_info(id).unwrap();
+        let instance = info.instance(&north).expect("first instance observation grows the entry");
+        assert_eq!(instance.presentation_report.is_layer, Some(true));
+        assert_eq!(info.presentation_report.is_layer, None);
+
+        // Canonical reports keep landing on the flat fields.
+        handle
+            .try_send_command(ControlCommand::apply_presentation_report(id, None, PresentationProperty::IsLayer(false)))
+            .unwrap();
+        let _ = wait_for_event(&mut runtime, &mut receiver, EventKind::PresentationChanged, Duration::from_secs(1));
+        let info = runtime.manager().get_info(id).unwrap();
+        assert_eq!(info.presentation_report.is_layer, Some(false));
+        assert_eq!(info.instance(&north).unwrap().presentation_report.is_layer, Some(true));
     }
 }

@@ -63,6 +63,20 @@ impl ContractInstance {
             surface_report: SurfaceReport::default(),
         }
     }
+
+    /// The mutable entry of `id` in `instances`, creating an empty
+    /// one for unknown ids - report ingest on an unseen instance
+    /// records the first observation rather than dropping it.
+    pub fn lookup_or_insert<'a>(instances: &'a mut Vec<Self>, id: &InstanceId) -> &'a mut Self {
+        let index = match instances.iter().position(|entry| &entry.id == id) {
+            Some(index) => index,
+            None => {
+                instances.push(Self::new(id.clone()));
+                instances.len() - 1
+            }
+        };
+        &mut instances[index]
+    }
 }
 
 #[cfg(test)]

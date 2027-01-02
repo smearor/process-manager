@@ -4,6 +4,7 @@
 use crate::process::procfs::ProcIdentity;
 use crate::process::procfs::ProcStats;
 use process_manager_model::BusName;
+use process_manager_model::ContractInstance;
 use process_manager_model::Label;
 use process_manager_model::ProcessConfig;
 use process_manager_model::ProcessId;
@@ -78,6 +79,11 @@ pub struct ExternalProcess {
 
     /// The mirrored `Presentation1` live report.
     pub presentation_report: PresentationReport,
+
+    /// Named contract instances discovered under
+    /// `/io/smearor/<Contract>/<segment>` - report ingest on an
+    /// unseen instance grows the entry, same as managed processes.
+    pub instances: Vec<ContractInstance>,
 }
 
 impl ExternalProcess {
@@ -109,6 +115,7 @@ impl ExternalProcess {
             spawned_at: identity.spawned_at_ms.map(SpawnedAt::new),
             cpu_sample: None,
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
             presentation_report: PresentationReport::default(),
@@ -147,7 +154,7 @@ impl From<&ExternalProcess> for ProcessInfo {
             surface_report: process.surface_report.clone(),
             external: true,
             bus_name: Some(process.bus_name.clone()),
-            instances: Vec::new(),
+            instances: process.instances.clone(),
         }
     }
 }

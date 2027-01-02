@@ -168,14 +168,7 @@ impl ProcessInfo {
     /// unknown ids - report ingest on an unseen instance records the
     /// first observation rather than dropping it.
     pub fn instance_or_insert(&mut self, id: &InstanceId) -> &mut ContractInstance {
-        let index = match self.instances.iter().position(|entry| &entry.id == id) {
-            Some(index) => index,
-            None => {
-                self.instances.push(ContractInstance::new(id.clone()));
-                self.instances.len() - 1
-            }
-        };
-        &mut self.instances[index]
+        ContractInstance::lookup_or_insert(&mut self.instances, id)
     }
 
     /// The field slice over the canonical desired/live slots - the

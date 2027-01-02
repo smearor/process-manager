@@ -2,6 +2,7 @@ use crate::process::RestartState;
 use crate::process::procfs::ProcStats;
 use nix::sys::signal::Signal;
 use nix::unistd::Pid;
+use process_manager_model::ContractInstance;
 use process_manager_model::KillSignal;
 use process_manager_model::Label;
 use process_manager_model::ProcessConfig;
@@ -67,6 +68,12 @@ pub struct Process {
     /// `ClickThroughRegion` - filled by `ReportSurface` and
     /// `PropertiesChanged` routing through `apply_surface_report`.
     pub surface_report: SurfaceReport,
+
+    /// Named contract instances discovered under
+    /// `/io/smearor/<Contract>/<segment>` - report ingest on an
+    /// unseen instance grows the entry (the bus is authoritative,
+    /// not `config.instances`).
+    pub instances: Vec<ContractInstance>,
 
     /// The child process handle. Always `Some` - forked processes are also
     /// tracked (with `setsid()` applied via `pre_exec`).
@@ -305,7 +312,7 @@ impl From<&Process> for ProcessInfo {
             surface_report: process.surface_report.clone(),
             external: false,
             bus_name: None,
-            instances: Vec::new(),
+            instances: process.instances.clone(),
         }
     }
 }
@@ -336,6 +343,7 @@ mod tests {
             resolved_deps: Vec::new(),
             waiting_since: None,
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -372,6 +380,7 @@ mod tests {
             resolved_deps: Vec::new(),
             waiting_since: None,
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -404,6 +413,7 @@ mod tests {
             resolved_deps: Vec::new(),
             waiting_since: None,
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -436,6 +446,7 @@ mod tests {
             resolved_deps: Vec::new(),
             waiting_since: None,
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
@@ -468,6 +479,7 @@ mod tests {
             resolved_deps: Vec::new(),
             waiting_since: None,
             rotation_report: RotationReport::default(),
+            instances: Vec::new(),
             presentation_report: PresentationReport::default(),
             style_report: StyleReport::default(),
             surface_report: SurfaceReport::default(),
