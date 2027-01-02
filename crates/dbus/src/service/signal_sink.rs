@@ -59,8 +59,8 @@ impl SignalSink {
 }
 
 impl EventSink for SignalSink {
-    type Error = zbus::Error;
     type Event = DomainEvent;
+    type Error = zbus::Error;
 
     /// Maps one domain event onto the matching D-Bus signal - one
     /// signal per [`EventKind`](process_manager_model::EventKind),
