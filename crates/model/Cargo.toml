@@ -21,7 +21,7 @@ async-graphql = { workspace = true, optional = true }
 cynic = { workspace = true, optional = true }
 nix = { workspace = true }
 process-manager-socket = { workspace = true }
-smearor-commons-contract = { workspace = true }
+smearor-commons-contract = { workspace = true, features = ["async-graphql"] }
 smearor-commons-geometry = { workspace = true }
 smearor-commons-layer = { workspace = true }
 smearor-presentation-model = { workspace = true }

@@ -478,6 +478,8 @@ enum FillStrategy {
 	CLAMP
 }
 
+scalar InstanceSegment
+
 """
 A scalar that can represent any JSON value.
 """
@@ -1071,159 +1073,159 @@ type ProcessMutation {
 	"""
 	`Rotation` - sets the view orientation in degrees.
 	"""
-	setRotation(rotation: Rotation!): Boolean!
+	setRotation(rotation: Rotation!, instance: InstanceSegment): Boolean!
 	"""
 	`Fill` - grow the child to fill the rotated allocation.
 	"""
-	setFill(fill: Boolean!): Boolean!
+	setFill(fill: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`FillStrategy` - how the child scales into the allocation.
 	"""
-	setFillStrategy(strategy: FillStrategy!): Boolean!
+	setFillStrategy(strategy: FillStrategy!, instance: InstanceSegment): Boolean!
 	"""
 	`NaturalChildSize` - measure the child at its natural size.
 	"""
-	setNaturalChildSize(enabled: Boolean!): Boolean!
+	setNaturalChildSize(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`MeasureRotatedBounds` - report rotated bounds to the layout.
 	"""
-	setMeasureRotatedBounds(enabled: Boolean!): Boolean!
+	setMeasureRotatedBounds(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`GestureRotation` - enable touch rotation gestures.
 	"""
-	setGestureRotation(enabled: Boolean!): Boolean!
+	setGestureRotation(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`Animations` (Rotation1) - animate rotation transitions.
 	"""
-	setAnimations(enabled: Boolean!): Boolean!
+	setAnimations(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`AnimationSpeedMs` (Rotation1) - transition duration in milliseconds.
 	"""
-	setAnimationSpeedMs(speedMs: Int!): Boolean!
+	setAnimationSpeedMs(speedMs: Int!, instance: InstanceSegment): Boolean!
 	"""
 	`AnimationOvershoot` (Rotation1) - overshoot factor of the rotation spring.
 	"""
-	setAnimationOvershoot(overshoot: Float!): Boolean!
+	setAnimationOvershoot(overshoot: Float!, instance: InstanceSegment): Boolean!
 	"""
 	`AnimationZoom` (Rotation1) - zoom-out scale during animated rotations.
 	"""
-	setAnimationZoom(zoom: Float!): Boolean!
+	setAnimationZoom(zoom: Float!, instance: InstanceSegment): Boolean!
 	"""
 	`AnimationKind` (Rotation1) - which transition animation runs.
 	"""
-	setAnimationKind(kind: AnimationKind!): Boolean!
+	setAnimationKind(kind: AnimationKind!, instance: InstanceSegment): Boolean!
 	"""
 	`InputRegion` (Rotation1) - rotate the input region along with the view.
 	"""
-	setInputRegion(enabled: Boolean!): Boolean!
+	setInputRegion(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	The process reports its own `io.smearor.Rotation1` properties -
 	same engine operation as the `set*` fields, but expresses
 	actual state instead of a requested target.
 	"""
-	reportRotation(properties: RotationReportInput!): Boolean!
+	reportRotation(properties: RotationReportInput!, instance: InstanceSegment): Boolean!
 	"""
 	`ColorScheme` - the requested color scheme.
 	"""
-	setColorScheme(scheme: ColorScheme!): Boolean!
+	setColorScheme(scheme: ColorScheme!, instance: InstanceSegment): Boolean!
 	"""
 	`ThemeName` - the requested `gtk-theme-name`.
 	"""
-	setThemeName(name: String!): Boolean!
+	setThemeName(name: String!, instance: InstanceSegment): Boolean!
 	"""
 	`NamedColors` - `name -> CSS color` overrides.
 	"""
-	setNamedColors(colors: JSON!): Boolean!
+	setNamedColors(colors: JSON!, instance: InstanceSegment): Boolean!
 	"""
 	`Stylesheet` - inline CSS for the child's dedicated provider;
 	`''` removes it.
 	"""
-	setStylesheet(css: String!): Boolean!
+	setStylesheet(css: String!, instance: InstanceSegment): Boolean!
 	"""
 	`StyleMode` - the declared rollout participation (meta-state;
 	the child holds and reports it, never branches on it).
 	"""
-	setStyleMode(mode: StyleMode!): Boolean!
+	setStyleMode(mode: StyleMode!, instance: InstanceSegment): Boolean!
 	"""
 	The process reports its own `io.smearor.Style1` properties.
 	"""
-	reportStyle(properties: StyleReportInput!): Boolean!
+	reportStyle(properties: StyleReportInput!, instance: InstanceSegment): Boolean!
 	"""
 	`BackgroundColor`+`BackgroundOpacity` - the surface backdrop
 	(the contract's `SetBackground` pair).
 	"""
-	setBackground(color: String!, opacity: Float!): Boolean!
+	setBackground(color: String!, opacity: Float!, instance: InstanceSegment): Boolean!
 	"""
 	`ChildBackgroundColor`+`ChildBackgroundOpacity` - the child
 	backdrop (the contract's `SetChildBackground` pair).
 	"""
-	setChildBackground(color: String!, opacity: Float!): Boolean!
+	setChildBackground(color: String!, opacity: Float!, instance: InstanceSegment): Boolean!
 	"""
 	`ClickThrough` - pass input through the surface to windows below.
 	"""
-	setClickThrough(enabled: Boolean!): Boolean!
+	setClickThrough(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`Hidden` - unmap the surface while the process keeps running.
 	"""
-	setHidden(enabled: Boolean!): Boolean!
+	setHidden(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`Animations` (Surface1) - animate opacity transitions
 	(`surface` prefix: the name collides with Rotation1's
 	`Animations` on the flat field set).
 	"""
-	setSurfaceAnimations(enabled: Boolean!): Boolean!
+	setSurfaceAnimations(enabled: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	`AnimationSpeedMs` (Surface1) - transition duration in
 	milliseconds.
 	"""
-	setSurfaceAnimationSpeedMs(speedMs: Int!): Boolean!
+	setSurfaceAnimationSpeedMs(speedMs: Int!, instance: InstanceSegment): Boolean!
 	"""
 	`AnimationEasing` (Surface1) - the transition timing curve.
 	"""
-	setSurfaceAnimationEasing(easing: AnimationEasing!): Boolean!
+	setSurfaceAnimationEasing(easing: AnimationEasing!, instance: InstanceSegment): Boolean!
 	"""
 	The process reports its own `io.smearor.Surface1` properties.
 	"""
-	reportSurface(properties: SurfaceReportInput!): Boolean!
+	reportSurface(properties: SurfaceReportInput!, instance: InstanceSegment): Boolean!
 	"""
 	`Mode` (Presentation1) - the desired surface mode.
 	"""
-	setMode(mode: DisplayMode!): Boolean!
+	setMode(mode: DisplayMode!, instance: InstanceSegment): Boolean!
 	"""
 	`Layer` (Presentation1) - the desired layer-shell level.
 	"""
-	setLayer(layer: SmearorLayer!): Boolean!
+	setLayer(layer: SmearorLayer!, instance: InstanceSegment): Boolean!
 	"""
 	`ExclusiveZone` (Presentation1) - pixels reserved along the
 	surface edges; `-2` asks for the automatic zone.
 	"""
-	setExclusiveZone(exclusiveZone: Int!): Boolean!
+	setExclusiveZone(exclusiveZone: Int!, instance: InstanceSegment): Boolean!
 	"""
 	`Anchors` (Presentation1) - the edges the layer surface docks
 	to (`["top","left"]` wire-name list).
 	"""
-	setAnchors(anchors: JSON!): Boolean!
+	setAnchors(anchors: JSON!, instance: InstanceSegment): Boolean!
 	"""
 	`Margins` (Presentation1) - per-edge pixel offsets
 	(`{"top": 12}` map over the anchor edges).
 	"""
-	setMargins(margins: JSON!): Boolean!
+	setMargins(margins: JSON!, instance: InstanceSegment): Boolean!
 	"""
 	`KeyboardInteractivity` (Presentation1) - the layer-shell
 	keyboard mode (`none`/`exclusive`/`on-demand`).
 	"""
-	setKeyboardInteractivity(keyboardInteractivity: KeyboardInteractivity!): Boolean!
+	setKeyboardInteractivity(keyboardInteractivity: KeyboardInteractivity!, instance: InstanceSegment): Boolean!
 	"""
 	`OnAllWorkspaces` (Presentation1) - the desired all-workspaces
 	pick; inherent on layer surfaces, desired-only on toplevels.
 	"""
-	setOnAllWorkspaces(onAllWorkspaces: Boolean!): Boolean!
+	setOnAllWorkspaces(onAllWorkspaces: Boolean!, instance: InstanceSegment): Boolean!
 	"""
 	The process reports its own `io.smearor.Presentation1`
 	properties (`isLayer`/`namespace` refresh the mirrored live
 	state only).
 	"""
-	reportPresentation(properties: PresentationReportInput!): Boolean!
+	reportPresentation(properties: PresentationReportInput!, instance: InstanceSegment): Boolean!
 }
 
 """
