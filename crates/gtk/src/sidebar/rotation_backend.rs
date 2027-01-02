@@ -5,9 +5,9 @@
 
 use crate::command::UiCommand;
 use crate::sidebar::context::Send;
+use crate::sidebar::contract_view::ContractView;
 use crate::sidebar::report_snapshot::ReportSnapshot;
 use gtk4::glib::timeout_add_local_once;
-use process_manager_model::ProcessInfo;
 use smearor_commons_geometry::RotationRad;
 use smearor_rotation_model::AllowedRotations;
 use smearor_rotation_model::RotationMode;
@@ -77,17 +77,16 @@ impl ReportRotationBackend {
         }
     }
 
-    /// Mirrors `info` into the snapshot and fires the armed `watch`
-    /// callbacks once per moved property - the populate pass runs
-    /// under the `updating` guard, so resyncs never echo as commands.
-    pub(crate) fn apply(&self, info: &ProcessInfo) {
-        let rotation = info
+    /// Mirrors the view's rotation slots into the snapshot and fires
+    /// the armed `watch` callbacks once per moved property - the
+    /// populate pass runs under the `updating` guard, so resyncs
+    /// never echo as commands.
+    pub(crate) fn apply(&self, view: &ContractView) {
+        let rotation = view
             .rotation
             .map(|rotation| RotationRad::from_degrees(rotation.degrees()))
             .or_else(|| {
-                info.config
-                    .rotation
-                    .as_ref()
+                view.rotation_config
                     .and_then(|config| config.rotation)
                     .map(|rotation| RotationRad::from_degrees(rotation.degrees()))
             })
@@ -109,17 +108,17 @@ impl ReportRotationBackend {
                 snapshot.rotation = rotation;
                 moved.push(property_name::ROTATION);
             }
-            let rotation_mode = info.rotation_report.rotation_mode.unwrap_or_default();
+            let rotation_mode = view.rotation_report.rotation_mode.unwrap_or_default();
             if snapshot.rotation_mode != rotation_mode {
                 snapshot.rotation_mode = rotation_mode;
                 moved.push(property_name::ROTATION_MODE);
             }
-            if snapshot.allowed_rotations != info.rotation_report.allowed_rotations {
-                snapshot.allowed_rotations = info.rotation_report.allowed_rotations.clone();
+            if snapshot.allowed_rotations != view.rotation_report.allowed_rotations {
+                snapshot.allowed_rotations = view.rotation_report.allowed_rotations.clone();
                 moved.push(property_name::ALLOWED_ROTATIONS);
             }
-            if snapshot.preferred_rotations != info.rotation_report.preferred_rotations {
-                snapshot.preferred_rotations = info.rotation_report.preferred_rotations.clone();
+            if snapshot.preferred_rotations != view.rotation_report.preferred_rotations {
+                snapshot.preferred_rotations = view.rotation_report.preferred_rotations.clone();
                 moved.push(property_name::PREFERRED_ROTATIONS);
             }
         }

@@ -4,6 +4,7 @@
 //! `ClickThroughRegion` shows as the group's subtitle.
 
 use adw::PreferencesGroup;
+use adw::PreferencesRow;
 use adw::prelude::*;
 use process_manager_client::translucency_model::AnimationEasing;
 use process_manager_client::translucency_model::SurfaceProperty;
@@ -16,10 +17,6 @@ use crate::command::UiCommand;
 use crate::i18n::language_loader;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::contract_report::ContractReport;
-use crate::sidebar::populate::populate_group_visibility;
-use crate::sidebar::populate::populate_slider;
-use crate::sidebar::populate::populate_supported;
-use crate::sidebar::populate::populate_toggle;
 use crate::sidebar::rows::color::ColorRow;
 use crate::sidebar::rows::option::ToggleOption;
 use crate::sidebar::rows::slider::SliderRow;
@@ -62,54 +59,44 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         &[(0.0, Some("0%")), (0.25, None), (0.5, Some("50%")), (0.75, None), (1.0, Some("100%"))],
     );
     child_background_color.connect_background(&child_background_opacity, &updating, send.clone(), true);
-    populators.borrow_mut().push(Box::new({
+    populators.push({
         let color = background_color.clone();
         let scale = background_opacity.scale.clone();
-        move |info| {
-            color.set_color(info.config.surface.as_ref().and_then(|config| config.background_color));
+        move |view| {
+            color.set_color(view.surface_config.and_then(|config| config.background_color));
             scale.set_value(
-                info.config
-                    .surface
-                    .as_ref()
+                view.surface_config
                     .and_then(|config| config.background_opacity)
                     .map(|alpha| alpha.as_f64())
                     .unwrap_or(0.0),
             );
         }
-    }));
-    populators.borrow_mut().push(Box::new({
+    });
+    populators.push({
         let color = child_background_color.clone();
         let scale = child_background_opacity.scale.clone();
-        move |info| {
-            color.set_color(info.config.surface.as_ref().and_then(|config| config.child_background_color));
+        move |view| {
+            color.set_color(view.surface_config.and_then(|config| config.child_background_color));
             scale.set_value(
-                info.config
-                    .surface
-                    .as_ref()
+                view.surface_config
                     .and_then(|config| config.child_background_opacity)
                     .map(|alpha| alpha.as_f64())
                     .unwrap_or(0.0),
             );
         }
-    }));
+    });
     let click_through = ToggleRow::boolean(&fl!(loader, "row-click-through"), send.clone(), |id, value| {
         UiCommand::SetSurface(id, SurfaceProperty::ClickThrough(value))
     });
-    populate_toggle(populators, &click_through, |info| {
-        info.config.surface.as_ref().and_then(|config| config.click_through).unwrap_or(false) as u32
-    });
+    populators.toggle(&click_through, |view| view.surface_config.and_then(|config| config.click_through).unwrap_or(false) as u32);
     let hidden = ToggleRow::boolean(&fl!(loader, "row-hidden"), send.clone(), |id, value| {
         UiCommand::SetSurface(id, SurfaceProperty::Hidden(value))
     });
-    populate_toggle(populators, &hidden, |info| {
-        info.config.surface.as_ref().and_then(|config| config.hidden).unwrap_or(false) as u32
-    });
+    populators.toggle(&hidden, |view| view.surface_config.and_then(|config| config.hidden).unwrap_or(false) as u32);
     let surface_animations = ToggleRow::boolean(&fl!(loader, "row-surface-animations"), send.clone(), |id, value| {
         UiCommand::SetSurface(id, SurfaceProperty::Animations(value))
     });
-    populate_toggle(populators, &surface_animations, |info| {
-        info.config.surface.as_ref().and_then(|config| config.animations).unwrap_or(false) as u32
-    });
+    populators.toggle(&surface_animations, |view| view.surface_config.and_then(|config| config.animations).unwrap_or(false) as u32);
     let surface_speed = SliderRow::new(
         &fl!(loader, "row-surface-animation-speed"),
         0.0,
@@ -128,10 +115,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     surface_speed.connect(&updating, send.clone(), |id, value| {
         UiCommand::SetSurface(id, SurfaceProperty::AnimationSpeedMs(Milliseconds::new(value as u64)))
     });
-    populate_slider(populators, &surface_speed, |info| {
-        info.config
-            .surface
-            .as_ref()
+    populators.slider(&surface_speed, |view| {
+        view.surface_config
             .and_then(|config| config.animation_speed_ms)
             .map(|ms| ms.as_u64() as f64)
             .unwrap_or(0.0)
@@ -149,16 +134,14 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         send.clone(),
         |id, index| UiCommand::SetSurface(id, SurfaceProperty::AnimationEasing(ANIMATION_EASINGS[index as usize])),
     );
-    populate_toggle(populators, &surface_easing, |info| {
-        info.config
-            .surface
-            .as_ref()
+    populators.toggle(&surface_easing, |view| {
+        view.surface_config
             .and_then(|config| config.animation_easing)
             .map(|easing| ANIMATION_EASINGS.iter().position(|entry| *entry == easing).unwrap_or(0) as u32)
             .unwrap_or(0)
     });
     for row in [
-        background_color.row().upcast_ref::<adw::PreferencesRow>(),
+        background_color.row().upcast_ref::<PreferencesRow>(),
         background_opacity.row().upcast_ref(),
         child_background_color.row().upcast_ref(),
         child_background_opacity.row().upcast_ref(),
@@ -171,7 +154,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         group.add(row);
     }
     for (widget, name) in [
-        (background_color.row().upcast_ref::<adw::PreferencesRow>(), surface_property::BACKGROUND_COLOR.as_str()),
+        (background_color.row().upcast_ref::<PreferencesRow>(), surface_property::BACKGROUND_COLOR.as_str()),
         (background_opacity.row().upcast_ref(), surface_property::BACKGROUND_OPACITY.as_str()),
         (child_background_color.row().upcast_ref(), surface_property::CHILD_BACKGROUND_COLOR.as_str()),
         (child_background_opacity.row().upcast_ref(), surface_property::CHILD_BACKGROUND_OPACITY.as_str()),
@@ -181,19 +164,19 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         (surface_speed.row().upcast_ref(), surface_property::ANIMATION_SPEED_MS.as_str()),
         (surface_easing.row().upcast_ref(), surface_property::ANIMATION_EASING.as_str()),
     ] {
-        populate_supported(populators, widget, name, ContractReport::Surface);
+        populators.supported(widget, name, ContractReport::Surface);
     }
-    populate_group_visibility(populators, &group, SmearorInterface::Surface);
+    populators.group_visibility(&group, SmearorInterface::Surface);
     // The read-only `ClickThroughRegion` shows as the group's
     // subtitle - the same live-state spot `presentation-live-*`
     // uses on the Presentation group. Cairo decomposes a shaped
     // region into hundreds of scanline slices, so the subtitle only
     // carries the rect count plus the bounding box; the raw list
     // sits on the tooltip.
-    populators.borrow_mut().push(Box::new({
+    populators.push({
         let group = group.clone();
-        move |info| {
-            let region = info.surface_report.click_through_region.as_ref().filter(|region| !region.is_empty());
+        move |view| {
+            let region = view.surface_report.click_through_region.as_ref().filter(|region| !region.is_empty());
             let description = region
                 .map(|region| {
                     let rects = region.rects();
@@ -222,6 +205,6 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             });
             group.set_tooltip_text(tooltip.as_deref());
         }
-    }));
+    });
     group
 }

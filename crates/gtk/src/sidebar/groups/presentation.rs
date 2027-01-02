@@ -29,12 +29,7 @@ use crate::command::UiCommand;
 use crate::i18n::language_loader;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::contract_report::ContractReport;
-use crate::sidebar::populate::populate_domain;
-use crate::sidebar::populate::populate_group_visibility;
-use crate::sidebar::populate::populate_supported;
-use crate::sidebar::populate::populate_toggle;
-use crate::sidebar::populate::supported_layers;
-use crate::sidebar::populate::supported_modes;
+use crate::sidebar::contract_view::ContractView;
 use crate::sidebar::rows::toggle::ToggleRow;
 
 /// `DisplayMode` combo order (Presentation1 `Mode`).
@@ -56,10 +51,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     let mode = ToggleRow::group(&fl!(loader, "row-presentation-mode"), &["windowed", "fullscreen", "layer"], send.clone(), |id, index| {
         UiCommand::SetPresentation(id, PresentationProperty::Mode(DISPLAY_MODES[index as usize]))
     });
-    populate_toggle(populators, &mode, |info| {
-        info.config
-            .presentation
-            .as_ref()
+    populators.toggle(&mode, |view| {
+        view.presentation_config
             .and_then(|config| config.mode)
             .map(|mode| DISPLAY_MODES.iter().position(|entry| *entry == mode).unwrap_or(0) as u32)
             .unwrap_or(0)
@@ -70,10 +63,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         send.clone(),
         |id, index| UiCommand::SetPresentation(id, PresentationProperty::Layer(SMEAROR_LAYERS[index as usize])),
     );
-    populate_toggle(populators, &layer, |info| {
-        info.config
-            .presentation
-            .as_ref()
+    populators.toggle(&layer, |view| {
+        view.presentation_config
             .and_then(|config| config.layer)
             .map(|layer| SMEAROR_LAYERS.iter().position(|entry| *entry == layer).unwrap_or(0) as u32)
             .unwrap_or(0)
@@ -81,10 +72,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     let exclusive_zone = ToggleRow::boolean(&fl!(loader, "row-exclusive-zone"), send.clone(), |id, value| {
         UiCommand::SetPresentation(id, PresentationProperty::ExclusiveZone(if value { ExclusiveZone::None } else { ExclusiveZone::DontCare }))
     });
-    populate_toggle(populators, &exclusive_zone, |info| {
-        info.config
-            .presentation
-            .as_ref()
+    populators.toggle(&exclusive_zone, |view| {
+        view.presentation_config
             .and_then(|config| config.exclusive_zone)
             .map(|zone| zone.as_i32() >= 0)
             .unwrap_or(false) as u32
@@ -130,17 +119,15 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     }
     {
         let switches = anchor_switches.clone();
-        populators.borrow_mut().push(Box::new(move |info| {
+        populators.push(move |view| {
             for (edge, switch) in ANCHOR_EDGES.iter().zip(&switches) {
-                let active = info
-                    .config
-                    .presentation
-                    .as_ref()
+                let active = view
+                    .presentation_config
                     .and_then(|config| config.anchors.as_ref())
                     .is_some_and(|anchors| anchors.contains(*edge));
                 switch.set_active(active);
             }
-        }));
+        });
     }
     // `Margins` - one `SpinRow` per edge; zero-margin edges stay out
     // of the map (`set_margin` gets 0 for absent edges anyway).
@@ -177,26 +164,22 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     }
     {
         let spins = margin_spins.clone();
-        populators.borrow_mut().push(Box::new(move |info| {
+        populators.push(move |view| {
             for (edge, spin) in ANCHOR_EDGES.iter().zip(&spins) {
-                let pixels = info
-                    .config
-                    .presentation
-                    .as_ref()
+                let pixels = view
+                    .presentation_config
                     .and_then(|config| config.margins.as_ref())
                     .map(|margins| margins.margin(*edge).0)
                     .unwrap_or(0);
                 spin.set_value(pixels as f64);
             }
-        }));
+        });
     }
     let keyboard = ToggleRow::group(&fl!(loader, "row-presentation-keyboard"), &["none", "exclusive", "on-demand"], send.clone(), |id, index| {
         UiCommand::SetPresentation(id, PresentationProperty::KeyboardInteractivity(KEYBOARD_INTERACTIVITIES[index as usize]))
     });
-    populate_toggle(populators, &keyboard, |info| {
-        info.config
-            .presentation
-            .as_ref()
+    populators.toggle(&keyboard, |view| {
+        view.presentation_config
             .and_then(|config| config.keyboard_interactivity)
             .map(|mode| KEYBOARD_INTERACTIVITIES.iter().position(|entry| *entry == mode).unwrap_or(0) as u32)
             .unwrap_or(0)
@@ -205,14 +188,14 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         UiCommand::SetPresentation(id, PresentationProperty::OnAllWorkspaces(value))
     });
     workspaces.row().set_subtitle(&fl!(loader, "presentation-workspaces-desired"));
-    populate_toggle(populators, &workspaces, |info| {
-        info.config.presentation.as_ref().and_then(|config| config.on_all_workspaces).unwrap_or(false) as u32
+    populators.toggle(&workspaces, |view| {
+        view.presentation_config.and_then(|config| config.on_all_workspaces).unwrap_or(false) as u32
     });
     // The read-only live state (`IsLayer`/`Namespace`) shows as the
     // group's subtitle and gates the layer-only rows: on a toplevel
     // surface `Layer`/`ExclusiveZone` only apply after a `layer` mode
     // pick took effect.
-    populators.borrow_mut().push(Box::new({
+    populators.push({
         let group = group.clone();
         let layer = layer.clone();
         let exclusive = exclusive_zone.clone();
@@ -220,11 +203,11 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         let margins = margins_expander.clone();
         let keyboard = keyboard.clone();
         let workspaces = workspaces.clone();
-        move |info| {
-            let presentation = info.config.presentation.as_ref();
-            let is_layer = info.presentation_report.is_layer.unwrap_or(false);
+        move |view| {
+            let presentation = view.presentation_config;
+            let is_layer = view.presentation_report.is_layer.unwrap_or(false);
             let wants_layer = presentation.and_then(|config| config.mode) == Some(DisplayMode::Layer);
-            let namespace = info.presentation_report.namespace.as_deref().unwrap_or("-");
+            let namespace = view.presentation_report.namespace.as_deref().unwrap_or("-");
             group.set_description(Some(&if is_layer {
                 format!("{} {}", fl!(language_loader(), "presentation-live-layer"), namespace)
             } else {
@@ -238,7 +221,7 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
             keyboard.row().set_sensitive(layer_active);
             workspaces.row().set_sensitive(layer_active);
         }
-    }));
+    });
     for row in [
         mode.row().upcast_ref::<adw::PreferencesRow>(),
         layer.row().upcast_ref(),
@@ -250,8 +233,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     ] {
         group.add(row);
     }
-    populate_domain(populators, &mode, DISPLAY_MODES, presentation_property::MODE.as_str(), supported_modes);
-    populate_domain(populators, &layer, SMEAROR_LAYERS, presentation_property::LAYER.as_str(), supported_layers);
+    populators.domain(&mode, DISPLAY_MODES, presentation_property::MODE.as_str(), |view: &ContractView| view.supported_modes());
+    populators.domain(&layer, SMEAROR_LAYERS, presentation_property::LAYER.as_str(), |view: &ContractView| view.supported_layers());
     for (widget, name) in [
         (exclusive_zone.row().upcast_ref::<adw::PreferencesRow>(), presentation_property::EXCLUSIVE_ZONE.as_str()),
         (anchors_expander.upcast_ref(), presentation_property::ANCHORS.as_str()),
@@ -259,8 +242,8 @@ pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
         (keyboard.row().upcast_ref(), presentation_property::KEYBOARD_INTERACTIVITY.as_str()),
         (workspaces.row().upcast_ref(), presentation_property::ON_ALL_WORKSPACES.as_str()),
     ] {
-        populate_supported(populators, widget, name, ContractReport::Presentation);
+        populators.supported(widget, name, ContractReport::Presentation);
     }
-    populate_group_visibility(populators, &group, SmearorInterface::Presentation);
+    populators.group_visibility(&group, SmearorInterface::Presentation);
     group
 }

@@ -3,24 +3,28 @@
 //! `NamedColors` map editor, gated on the child serving the
 //! interface.
 
-use std::collections::BTreeMap;
-use std::rc::Rc;
-
+use adw::ExpanderRow;
+use adw::PreferencesGroup;
+use adw::PreferencesRow;
 use adw::prelude::*;
+use gtk4::FlowBox;
+use gtk4::SelectionMode;
+use gtk4::ToggleButton;
+use gtk4::glib::idle_add_local_once;
 use process_manager_client::theme_model::ColorScheme;
 use process_manager_client::theme_model::StyleProperty;
 use process_manager_client::theme_model::ThemeName;
 use process_manager_client::theme_model::property as theme_property;
 use process_manager_model::SmearorInterface;
 use smearor_commons_i18n::fl;
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use crate::command::UiCommand;
 use crate::i18n::language_loader;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::contract_report::ContractReport;
-use crate::sidebar::populate::populate_group_visibility;
-use crate::sidebar::populate::populate_supported;
-use crate::sidebar::populate::populate_toggle;
 use crate::sidebar::rows::entry::entry;
 use crate::sidebar::rows::named_colors::NamedColorsEditor;
 use crate::sidebar::rows::option::ToggleOption;
@@ -36,12 +40,12 @@ const COLOR_SCHEMES: &[ColorScheme] = &[
 ];
 
 /// Builds the `io.smearor.Style1` contract group.
-pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
+pub(crate) fn build(context: &BuildContext) -> PreferencesGroup {
     let loader = language_loader();
     let send = context.send.clone();
     let updating = context.updating.clone();
     let populators = &context.populators;
-    let group = adw::PreferencesGroup::builder().title(fl!(loader, "group-style")).build();
+    let group = PreferencesGroup::builder().title(fl!(loader, "group-style")).build();
     let color_scheme = ToggleRow::group_visual(
         &fl!(loader, "row-color-scheme"),
         &[
@@ -54,10 +58,8 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
         send.clone(),
         |id, index| UiCommand::SetStyle(id, StyleProperty::ColorScheme(COLOR_SCHEMES[index as usize])),
     );
-    populate_toggle(populators, &color_scheme, |info| {
-        info.config
-            .style
-            .as_ref()
+    populators.toggle(&color_scheme, |view| {
+        view.style_config
             .and_then(|config| config.color_scheme)
             .map(|scheme| COLOR_SCHEMES.iter().position(|entry| *entry == scheme).unwrap_or(0) as u32)
             .unwrap_or(0)
@@ -65,28 +67,26 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
     let theme_name = entry(&fl!(loader, "row-theme-name"), send.clone(), |id, text| {
         UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::new(text)))
     });
-    populators.borrow_mut().push(Box::new({
+    populators.push({
         let row = theme_name.clone();
-        move |info| {
+        move |view| {
             row.set_text(
-                info.config
-                    .style
-                    .as_ref()
+                view.style_config
                     .and_then(|config| config.theme_name.as_ref().map(|name| name.as_str()))
                     .unwrap_or(""),
             );
         }
-    }));
+    });
     // Installed GTK4 themes as one optional toggle group - themes are
     // discovered by scanning the dirs `gtk-theme-name` resolves
     // through. No active button means the current name came from the
     // entry above (or is unset).
     let themes = installed_gtk_themes();
-    let theme_expander = adw::ExpanderRow::builder()
+    let theme_expander = ExpanderRow::builder()
         .title(fl!(loader, "row-themes-installed"))
         .show_enable_switch(false)
         .build();
-    let theme_buttons: Rc<Vec<gtk4::ToggleButton>> = Rc::new(themes.iter().map(|name| gtk4::ToggleButton::with_label(name)).collect());
+    let theme_buttons: Rc<Vec<ToggleButton>> = Rc::new(themes.iter().map(|name| ToggleButton::with_label(name)).collect());
     for (index, button) in theme_buttons.iter().enumerate() {
         if index > 0 {
             button.set_group(theme_buttons.first());
@@ -106,7 +106,7 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
             let suppressed = updating.get();
             let send = send.clone();
             let all = all.clone();
-            gtk4::glib::idle_add_local_once(move || {
+            idle_add_local_once(move || {
                 if !suppressed && !all.iter().any(|sibling| sibling.is_active()) {
                     send(&|id| UiCommand::SetStyle(id, StyleProperty::ThemeName(ThemeName::default())));
                 }
@@ -114,8 +114,8 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
         });
     }
     if !themes.is_empty() {
-        let theme_flow = gtk4::FlowBox::builder()
-            .selection_mode(gtk4::SelectionMode::None)
+        let theme_flow = FlowBox::builder()
+            .selection_mode(SelectionMode::None)
             .column_spacing(6)
             .row_spacing(6)
             .margin_top(4)
@@ -128,52 +128,46 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
         }
         theme_expander.add_row(&theme_flow);
         group.add(&theme_expander);
-        populators.borrow_mut().push(Box::new({
+        populators.push({
             let names = themes.clone();
             let buttons = theme_buttons.clone();
-            move |info| {
-                let current = info
-                    .config
-                    .style
-                    .as_ref()
-                    .and_then(|config| config.theme_name.as_ref().map(|name| name.as_str()));
+            move |view| {
+                let current = view.style_config.and_then(|config| config.theme_name.as_ref().map(|name| name.as_str()));
                 for (button, name) in buttons.iter().zip(names.iter()) {
                     button.set_active(current == Some(name.as_str()));
                 }
             }
-        }));
+        });
     }
     let named_colors = NamedColorsEditor::new(&fl!(loader, "row-named-colors"), send.clone());
-    populators.borrow_mut().push(Box::new({
+    populators.push({
         let editor = named_colors.clone();
-        move |info| {
+        move |view| {
             editor.set_map(
-                info.config
-                    .style
-                    .as_ref()
+                view.style_config
                     .and_then(|config| config.named_colors.as_ref())
                     .map(|colors| BTreeMap::<String, String>::from(colors.clone()))
                     .unwrap_or_default(),
             );
-            editor.set_known_names(info.style_report.known_color_names.iter().map(|name| name.as_str().to_string()).collect());
+            editor.set_known_names(view.style_report.known_color_names.iter().map(|name| name.as_str().to_string()).collect());
         }
-    }));
+    });
     for row in [
-        color_scheme.row().upcast_ref::<adw::PreferencesRow>(),
+        color_scheme.row().upcast_ref::<PreferencesRow>(),
         theme_name.upcast_ref(),
         named_colors.widget.upcast_ref(),
     ] {
         group.add(row);
     }
     for (widget, name) in [
-        (color_scheme.row().upcast_ref::<adw::PreferencesRow>(), theme_property::COLOR_SCHEME.as_str()),
+        (color_scheme.row().upcast_ref::<PreferencesRow>(), theme_property::COLOR_SCHEME.as_str()),
         (theme_name.upcast_ref(), theme_property::THEME_NAME.as_str()),
         (theme_expander.upcast_ref(), theme_property::THEME_NAME.as_str()),
         (named_colors.widget.upcast_ref(), theme_property::NAMED_COLORS.as_str()),
     ] {
-        populate_supported(populators, widget, name, ContractReport::Style);
+        populators.supported(widget, name, ContractReport::Style);
     }
-    populate_group_visibility(populators, &group, SmearorInterface::Style);
+    populators.group_visibility(&group, SmearorInterface::Style);
     group
 }
 
@@ -183,7 +177,7 @@ pub(crate) fn build(context: &BuildContext) -> adw::PreferencesGroup {
 fn installed_gtk_themes() -> Vec<String> {
     let mut roots = vec![gtk4::glib::home_dir().join(".themes"), gtk4::glib::user_data_dir().join("themes")];
     roots.extend(gtk4::glib::system_data_dirs().iter().map(|dir| dir.join("themes")));
-    let mut names = std::collections::BTreeSet::new();
+    let mut names = BTreeSet::new();
     for root in roots {
         let Ok(entries) = std::fs::read_dir(root) else { continue };
         for entry in entries.flatten() {

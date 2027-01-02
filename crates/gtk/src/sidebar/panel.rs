@@ -10,7 +10,6 @@ use gtk4::ScrolledWindow;
 use process_manager_model::ProcessId;
 use process_manager_model::ProcessInfo;
 use std::cell::Cell;
-use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -19,6 +18,7 @@ use crate::format;
 use crate::row::ProcessRow;
 use crate::sidebar::context::BuildContext;
 use crate::sidebar::context::sender;
+use crate::sidebar::contract_view::ContractView;
 use crate::sidebar::groups::actions::ActionsGroup;
 use crate::sidebar::groups::environment::EnvironmentGroup;
 use crate::sidebar::groups::info::InfoGroup;
@@ -67,7 +67,7 @@ impl Sidebar {
         let selected = Rc::new(Cell::new(None::<ProcessId>));
         let updating = Rc::new(Cell::new(false));
         let populate_hold = Rc::new(Cell::new(None::<(ProcessId, Instant)>));
-        let populators = RefCell::new(Vec::<Box<dyn Fn(&ProcessInfo)>>::new());
+        let populators = Populators::new();
 
         let page = PreferencesPage::new();
         let send = sender(&commands, &selected, &updating, &populate_hold);
@@ -188,9 +188,7 @@ impl Sidebar {
         }
         self.updating.set(true);
         if let Some(info) = info {
-            for populate in self.populators.borrow().iter() {
-                populate(info);
-            }
+            self.populators.apply(&ContractView::canonical(info));
         }
         self.updating.set(false);
     }
