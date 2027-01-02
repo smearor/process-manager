@@ -1,6 +1,6 @@
 use async_graphql::Error;
-use async_graphql::ErrorExtensions;
 use process_manager_runtime::PolicyError;
+use smearor_commons_daemon::graphql_error;
 
 /// Failure modes of the GraphQL interface.
 ///
@@ -85,6 +85,6 @@ impl GraphqlError {
     /// through it.
     pub fn into_error(self) -> Error {
         let code = self.code();
-        Error::new(self.to_string()).extend_with(move |_, extensions| extensions.set("code", code))
+        graphql_error(code, self)
     }
 }

@@ -29,7 +29,7 @@ smearor-rotation-model = { workspace = true }
 smearor-theme-model = { workspace = true }
 smearor-translucency-model = { workspace = true }
 serde_json.workspace = true
-smearor-commons-daemon.workspace = true
+smearor-commons-daemon = { workspace = true, features = ["async-graphql"] }
 tokio.workspace = true
 thiserror.workspace = true
 tokio-stream.workspace = true
