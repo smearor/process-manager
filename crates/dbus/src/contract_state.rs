@@ -19,17 +19,23 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use process_manager_model::ContractInstance;
+use process_manager_model::InstanceId;
 use process_manager_model::ProcessInfo;
 use process_manager_model::SmearorInterface;
 use smearor_commons_geometry::Rotation;
 use smearor_presentation_model::PresentationConfig;
 use smearor_presentation_model::PresentationProperty;
+use smearor_presentation_model::PresentationReport;
 use smearor_rotation_model::RotationConfig;
 use smearor_rotation_model::RotationProperty;
+use smearor_rotation_model::RotationReport;
 use smearor_theme_model::StyleConfig;
 use smearor_theme_model::StyleProperty;
+use smearor_theme_model::StyleReport;
 use smearor_translucency_model::SurfaceConfig;
 use smearor_translucency_model::SurfaceProperty;
+use smearor_translucency_model::SurfaceReport;
 use tracing::debug;
 use zbus::Connection;
 use zbus::OwnedVariant;
@@ -62,109 +68,154 @@ impl ContractStateSource {
         // overlay the discovery result here so GraphQL matches the
         // D-Bus ListProcesses overlay. Canonical endpoints only - a
         // process serving exclusively named instances owns no
-        // canonical contract group.
+        // canonical contract group; each named instance collects its
+        // own interfaces in the same pass.
+        info.capabilities = child
+            .endpoints
+            .iter()
+            .filter(|endpoint| endpoint.instance.is_none())
+            .map(|endpoint| endpoint.interface)
+            .collect();
         for endpoint in &child.endpoints {
-            // Instance endpoints get their `GetAll` in P3e.
-            if endpoint.instance.is_some() {
-                continue;
-            }
-            info.capabilities.push(endpoint.interface);
-            match self.get_all(child.bus_name.as_str(), endpoint.interface).await {
-                Ok(properties) => apply_properties(info, endpoint.interface, &properties),
-                Err(error) => {
-                    debug!("GetAll on {}.{} failed ({}): keeping desired state", child.bus_name, endpoint.interface.dbus_name(), error)
+            if let Some(segment) = &endpoint.instance {
+                let capabilities = &mut ContractInstance::lookup_or_insert(&mut info.instances, segment).capabilities;
+                if !capabilities.contains(&endpoint.interface) {
+                    capabilities.push(endpoint.interface);
                 }
+            }
+            match self.get_all(child.bus_name.as_str(), &endpoint.path(), endpoint.interface).await {
+                Ok(properties) => match &endpoint.instance {
+                    None => apply_properties(info, endpoint.interface, &properties),
+                    Some(segment) => apply_instance_properties(info, segment, endpoint.interface, &properties),
+                },
+                Err(error) => debug!(
+                    "GetAll on {}.{} ({}) failed ({}): keeping desired state",
+                    child.bus_name,
+                    endpoint.interface.dbus_name(),
+                    endpoint.path(),
+                    error
+                ),
             }
         }
     }
 
     /// `org.freedesktop.DBus.Properties.GetAll` on one contract
-    /// interface - the `a{sv}` payload the child currently serves.
-    async fn get_all(&self, bus_name: &str, interface: SmearorInterface) -> zbus::Result<HashMap<String, OwnedVariant>> {
+    /// interface at `path` - the `a{sv}` payload the child currently
+    /// serves (canonical base path or `/io/smearor/<Contract>/<segment>`).
+    async fn get_all(&self, bus_name: &str, path: &str, interface: SmearorInterface) -> zbus::Result<HashMap<String, OwnedVariant>> {
         let reply = self
             .connection
-            .call_method(
-                Some(bus_name),
-                interface.object_path(),
-                Some("org.freedesktop.DBus.Properties"),
-                "GetAll",
-                &interface.dbus_name(),
-            )
+            .call_method(Some(bus_name), path, Some("org.freedesktop.DBus.Properties"), "GetAll", &interface.dbus_name())
             .await?;
         reply.body().deserialize()
     }
 }
 
-/// Applies a `GetAll` payload to the matching `info.config` section -
-/// unknown property names and undecodable values are ignored.
+/// Applies a `GetAll` payload to the canonical slots -
+/// `info.config.*` sections, the flat `*_report` mirrors and
+/// `info.rotation`. Unknown property names and undecodable values
+/// are ignored.
 fn apply_properties(info: &mut ProcessInfo, interface: SmearorInterface, properties: &HashMap<String, OwnedVariant>) {
     let config = Arc::make_mut(&mut info.config);
     match interface {
-        SmearorInterface::Rotation => {
-            let section = config.rotation.get_or_insert_with(RotationConfig::default);
-            for (name, value) in properties {
-                if let Some(property) = decode_variant::<RotationProperty>(name, value) {
-                    // Writable properties are desired state and merge
-                    // into `config.rotation`; the read-only
-                    // `SupportedProperties` mirror lives on
-                    // `info.rotation_report`.
-                    if property.is_writable() {
-                        section.apply(property);
-                    } else {
-                        info.rotation_report.apply(property);
-                    }
-                }
-            }
-            // `info.rotation` is the live-angle field the snapshot
-            // tracks separately from `config` - the `Rotation`
-            // property is the child's current angle.
-            if let Some(degrees) = section.rotation.map(|rotation| rotation.degrees()) {
-                info.rotation = Some(Rotation::from_degrees(degrees));
-            }
-        }
-        SmearorInterface::Style => {
-            for (name, value) in properties {
-                if let Some(property) = decode_variant::<StyleProperty>(name, value) {
-                    // Writable properties are desired state and merge
-                    // into `config.style`; the read-only
-                    // `KnownColorNames` mirror lives on
-                    // `info.style_report`.
-                    if property.is_writable() {
-                        config.style.get_or_insert_with(StyleConfig::default).apply(property);
-                    } else {
-                        info.style_report.apply(property);
-                    }
-                }
-            }
-        }
-        SmearorInterface::Surface => {
-            for (name, value) in properties {
-                if let Some(property) = decode_variant::<SurfaceProperty>(name, value) {
-                    // Writable properties are desired state and merge
-                    // into `config.surface`; the read-only
-                    // `ClickThroughRegion` mirror lives on
-                    // `info.surface_report`.
-                    if property.is_writable() {
-                        config.surface.get_or_insert_with(SurfaceConfig::default).apply(property);
-                    } else {
-                        info.surface_report.apply(property);
-                    }
-                }
+        SmearorInterface::Rotation => apply_rotation_properties(&mut config.rotation, &mut info.rotation_report, &mut info.rotation, properties),
+        SmearorInterface::Style => apply_style_properties(&mut config.style, &mut info.style_report, properties),
+        SmearorInterface::Surface => apply_surface_properties(&mut config.surface, &mut info.surface_report, properties),
+        SmearorInterface::Presentation => apply_presentation_properties(&mut config.presentation, &mut info.presentation_report, properties),
+    }
+}
+
+/// Applies a `GetAll` payload to instance `segment`'s slots -
+/// `config.instances[segment].*` for writable properties,
+/// `info.instances[segment].*_report` for read-only ones, its
+/// `rotation` for the live-angle mirror. An unknown segment grows
+/// both entries observation-driven (the bus is authoritative).
+fn apply_instance_properties(info: &mut ProcessInfo, segment: &InstanceId, interface: SmearorInterface, properties: &HashMap<String, OwnedVariant>) {
+    let live = ContractInstance::lookup_or_insert(&mut info.instances, segment);
+    let desired = Arc::make_mut(&mut info.config).instance_or_insert(segment);
+    match interface {
+        SmearorInterface::Rotation => apply_rotation_properties(&mut desired.rotation, &mut live.rotation_report, &mut live.rotation, properties),
+        SmearorInterface::Style => apply_style_properties(&mut desired.style, &mut live.style_report, properties),
+        SmearorInterface::Surface => apply_surface_properties(&mut desired.surface, &mut live.surface_report, properties),
+        SmearorInterface::Presentation => apply_presentation_properties(&mut desired.presentation, &mut live.presentation_report, properties),
+    }
+}
+
+/// The `io.smearor.Rotation1` apply shared by the canonical slot
+/// (`config.rotation`, `info.rotation_report`, `info.rotation`) and
+/// an instance's slots - the decode/write-back rules exist once.
+fn apply_rotation_properties(
+    config_slot: &mut Option<RotationConfig>,
+    report: &mut RotationReport,
+    mirror: &mut Option<Rotation>,
+    properties: &HashMap<String, OwnedVariant>,
+) {
+    let section = config_slot.get_or_insert_with(RotationConfig::default);
+    for (name, value) in properties {
+        if let Some(property) = decode_variant::<RotationProperty>(name, value) {
+            // Writable properties are desired state and merge into
+            // the config section; the read-only `SupportedProperties`
+            // mirror lives on the report.
+            if property.is_writable() {
+                section.apply(property);
+            } else {
+                report.apply(property);
             }
         }
-        SmearorInterface::Presentation => {
-            for (name, value) in properties {
-                if let Some(property) = decode_variant::<PresentationProperty>(name, value) {
-                    // Writable properties are desired state and merge
-                    // into `config.presentation`; the read-only
-                    // `IsLayer`/`Namespace` mirror lives on
-                    // `info.presentation_report`.
-                    if property.is_writable() {
-                        config.presentation.get_or_insert_with(PresentationConfig::default).apply(property);
-                    } else {
-                        info.presentation_report.apply(property);
-                    }
-                }
+    }
+    // The live-angle mirror tracks the child's current `Rotation`
+    // separately from desired state.
+    if let Some(degrees) = section.rotation.map(|rotation| rotation.degrees()) {
+        *mirror = Some(Rotation::from_degrees(degrees));
+    }
+}
+
+/// The `io.smearor.Style1` apply shared by the canonical and
+/// instance slots.
+fn apply_style_properties(config_slot: &mut Option<StyleConfig>, report: &mut StyleReport, properties: &HashMap<String, OwnedVariant>) {
+    for (name, value) in properties {
+        if let Some(property) = decode_variant::<StyleProperty>(name, value) {
+            // Writable properties are desired state and merge into
+            // the config section; the read-only `KnownColorNames`
+            // mirror lives on the report.
+            if property.is_writable() {
+                config_slot.get_or_insert_with(StyleConfig::default).apply(property);
+            } else {
+                report.apply(property);
+            }
+        }
+    }
+}
+
+/// The `io.smearor.Surface1` apply shared by the canonical and
+/// instance slots.
+fn apply_surface_properties(config_slot: &mut Option<SurfaceConfig>, report: &mut SurfaceReport, properties: &HashMap<String, OwnedVariant>) {
+    for (name, value) in properties {
+        if let Some(property) = decode_variant::<SurfaceProperty>(name, value) {
+            // Writable properties are desired state and merge into
+            // the config section; the read-only `ClickThroughRegion`
+            // mirror lives on the report.
+            if property.is_writable() {
+                config_slot.get_or_insert_with(SurfaceConfig::default).apply(property);
+            } else {
+                report.apply(property);
+            }
+        }
+    }
+}
+
+/// The `io.smearor.Presentation1` apply shared by the canonical and
+/// instance slots.
+fn apply_presentation_properties(config_slot: &mut Option<PresentationConfig>, report: &mut PresentationReport, properties: &HashMap<String, OwnedVariant>) {
+    for (name, value) in properties {
+        if let Some(property) = decode_variant::<PresentationProperty>(name, value) {
+            // Writable properties are desired state and merge into
+            // the config section; the read-only `IsLayer`/`Namespace`
+            // mirror lives on the report.
+            if property.is_writable() {
+                config_slot.get_or_insert_with(PresentationConfig::default).apply(property);
+            } else {
+                report.apply(property);
             }
         }
     }
@@ -281,14 +332,10 @@ mod tests {
         assert!(decode_variant::<RotationProperty>("Fill", &owned(1.0)).is_none());
     }
 
-    /// A `GetAll` `a{sv}` payload merges writable properties into
-    /// `config.*` and read-only reports into `info.*_report` - the
-    /// `SupportedProperties` mirror lands on the report, not the
-    /// desired state.
-    #[test]
-    fn get_all_reports_merge_into_reports_not_desired() {
-        let mut info = ProcessInfo {
-            id: ProcessId::new(7),
+    /// A bare `ProcessInfo` shell the apply tests write into.
+    fn info(id: u64) -> ProcessInfo {
+        ProcessInfo {
+            id: ProcessId::new(id),
             pid: 42,
             program_name: "app".to_string(),
             label: Label::new("test"),
@@ -307,7 +354,16 @@ mod tests {
             external: false,
             bus_name: None,
             instances: Vec::new(),
-        };
+        }
+    }
+
+    /// A `GetAll` `a{sv}` payload merges writable properties into
+    /// `config.*` and read-only reports into `info.*_report` - the
+    /// `SupportedProperties` mirror lands on the report, not the
+    /// desired state.
+    #[test]
+    fn get_all_reports_merge_into_reports_not_desired() {
+        let mut info = info(7);
 
         let properties = HashMap::from([
             ("BackgroundColor".to_string(), owned("#102030")),
@@ -322,5 +378,55 @@ mod tests {
         assert_eq!(info.surface_report.supported_properties, ["ClickThrough", "ClickThroughRegion"]);
         assert!(info.surface_report.click_through_region.is_some());
         assert!(info.config.surface.as_ref().is_some_and(|section| section.click_through.is_none()));
+    }
+
+    /// Instance `GetAll` payloads target the instance's slots:
+    /// writable properties land in `config.instances[i]`, read-only
+    /// ones in `info.instances[i].*_report` - the canonical flat
+    /// fields stay untouched.
+    #[test]
+    fn instance_get_all_targets_instance_slots_not_flat() {
+        let mut info = info(7);
+        let north = InstanceId::from_id("north").unwrap();
+
+        let properties = HashMap::from([
+            ("BackgroundColor".to_string(), owned("#102030")),
+            ("ClickThroughRegion".to_string(), owned(vec![(1_i32, 2_i32, 3_i32, 4_i32)])),
+        ]);
+        apply_instance_properties(&mut info, &north, SmearorInterface::Surface, &properties);
+
+        // Writable -> `config.instances[north].surface`.
+        let desired = info.config.instance(&north).expect("instance desired state grows");
+        assert!(desired.surface.as_ref().is_some_and(|section| section.background_color.is_some()));
+        assert!(info.config.surface.is_none());
+
+        // Read-only -> `info.instances[north].surface_report`.
+        let live = info.instance(&north).expect("instance live state grows");
+        assert!(live.surface_report.click_through_region.is_some());
+        assert!(info.surface_report.click_through_region.is_none());
+    }
+
+    /// The rotation contract additionally mirrors the live angle
+    /// onto `instance.rotation` - same slot role as `info.rotation`.
+    #[test]
+    fn instance_rotation_mirrors_the_live_angle() {
+        let mut info = info(7);
+        let east = InstanceId::from_id("east").unwrap();
+
+        let properties = HashMap::from([("Rotation".to_string(), owned(90.0))]);
+        apply_instance_properties(&mut info, &east, SmearorInterface::Rotation, &properties);
+
+        let live = info.instance(&east).expect("instance live state grows");
+        assert_eq!(live.rotation, Some(Rotation::from_degrees(90.0)));
+        assert_eq!(info.rotation, None);
+        assert!(
+            info.config
+                .instance(&east)
+                .unwrap()
+                .rotation
+                .as_ref()
+                .is_some_and(|section| section.rotation.is_some())
+        );
+        assert!(info.config.rotation.is_none());
     }
 }
