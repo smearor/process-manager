@@ -152,9 +152,15 @@ impl Sidebar {
     /// `ProcessId`, so a snapshot rebuild's transient deselect/reselect
     /// of the same process cannot reopen the post-set fetch window it
     /// guards, and a different process's fetch skips it anyway.
+    /// Sections are dropped only when the process actually changes -
+    /// the metrics tick re-fires `set_process` for the same process to
+    /// refresh the info rows, and would otherwise wipe them every tick.
     pub fn set_process(&self, process: Option<&ProcessRow>) {
-        self.clear_sections();
-        self.selected.set(process.map(|row| ProcessId::from(row.id)));
+        let next = process.map(|row| ProcessId::from(row.id));
+        if next != self.selected.get() {
+            self.clear_sections();
+        }
+        self.selected.set(next);
         self.actions.group.set_sensitive(process.is_some());
         // Externals have no spawn config - nothing to respawn from.
         self.actions.restart.set_sensitive(process.is_some_and(|row| !row.external));
@@ -275,7 +281,16 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n::language_loader;
+    use crate::sidebar::populate::property_supported;
+    use adw::ActionRow;
+    use adw::PreferencesGroup;
+    use gtk4::Button;
+    use gtk4::ToggleButton;
+    use gtk4::Widget;
+    use gtk4::gdk::RGBA;
     use process_manager_client::rotation_model::RotationProperty;
+    use process_manager_client::theme_model::StyleReport;
     use process_manager_client::translucency_model::SurfaceConfig;
     use process_manager_client::translucency_model::SurfaceProperty;
     use process_manager_client::translucency_model::SurfaceReport;
@@ -291,21 +306,12 @@ mod tests {
     use smearor_commons_i18n::fl;
     use smearor_commons_layer::DisplayMode;
     use smearor_commons_timing::Milliseconds;
-    use std::collections::BTreeMap;
-    use std::panic::{catch_unwind, AssertUnwindSafe, resume_unwind};
-    use crate::i18n::language_loader;
-    use crate::sidebar::populate::property_supported;
-    use adw::ActionRow;
-    use adw::PreferencesGroup;
-    use gtk4::Button;
-    use gtk4::ToggleButton;
-    use gtk4::Widget;
-    use gtk4::gdk::RGBA;
-    use process_manager_client::theme_model::StyleReport;
     use smearor_dialog::SmearorColorDialogButton;
     use smearor_presentation_model::PresentationReport;
     use smearor_rotation_model::RotationConfig;
     use smearor_rotation_model::RotationReport;
+    use std::collections::BTreeMap;
+    use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
     use std::sync::Arc;
     use std::sync::OnceLock;
     use std::sync::mpsc::Sender;
@@ -778,10 +784,14 @@ mod tests {
             sidebar.apply(ProcessId::from(3), Some(&info));
             assert!(sidebar.sections.borrow().is_empty());
 
-            // Rebuild, then reselection clears wholesale.
-            info.instances = vec![ContractInstance::new(north)];
+            // Rebuild, then a same-id re-set (the metrics tick's info
+            // refresh) keeps the sections - the metrics regression.
+            info.instances = vec![ContractInstance::new(north.clone())];
             sidebar.apply(ProcessId::from(3), Some(&info));
+            sidebar.set_process(Some(&row(3)));
             assert_eq!(sidebar.sections.borrow().len(), 1);
+
+            // A real reselection clears wholesale.
             sidebar.set_process(Some(&row(4)));
             assert!(sidebar.sections.borrow().is_empty());
         });
