@@ -1,6 +1,7 @@
 use crate::process::EventKind;
 use crate::process::ExitCode;
 use crate::process::ExitSignal;
+use crate::process::InstanceId;
 use crate::process::ProcessEventData;
 use crate::process::ProcessExitEvent;
 use crate::process::ProcessMetrics;
@@ -56,6 +57,10 @@ pub enum DomainEvent {
     RotationChanged {
         /// The process context.
         data: ProcessEventData,
+        /// The named instance the change applies to - `None` addresses
+        /// the canonical contract surface.
+        #[serde(default)]
+        instance: Option<InstanceId>,
         /// The changed `io.smearor.Rotation1` property with its new value.
         property: RotationProperty,
     },
@@ -69,6 +74,10 @@ pub enum DomainEvent {
     StyleChanged {
         /// The process context.
         data: ProcessEventData,
+        /// The named instance the change applies to - `None` addresses
+        /// the canonical contract surface.
+        #[serde(default)]
+        instance: Option<InstanceId>,
         /// The changed `io.smearor.Style1` property with its new value.
         property: StyleProperty,
     },
@@ -80,6 +89,10 @@ pub enum DomainEvent {
     SurfaceChanged {
         /// The process context.
         data: ProcessEventData,
+        /// The named instance the change applies to - `None` addresses
+        /// the canonical contract surface.
+        #[serde(default)]
+        instance: Option<InstanceId>,
         /// The changed `io.smearor.Surface1` property with its new value.
         property: SurfaceProperty,
     },
@@ -93,6 +106,10 @@ pub enum DomainEvent {
     PresentationChanged {
         /// The process context.
         data: ProcessEventData,
+        /// The named instance the change applies to - `None` addresses
+        /// the canonical contract surface.
+        #[serde(default)]
+        instance: Option<InstanceId>,
         /// The changed `io.smearor.Presentation1` property with its new value.
         property: PresentationProperty,
     },

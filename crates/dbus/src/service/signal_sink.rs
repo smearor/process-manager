@@ -11,6 +11,7 @@ use crate::service::RotationService;
 use crate::service::StyleService;
 use crate::service::SurfaceService;
 use process_manager_model::DomainEvent;
+use process_manager_model::InstanceId;
 use smearor_commons_contract::DBusProperty;
 use smearor_commons_daemon::EventSink;
 use zbus::Connection;
@@ -58,17 +59,24 @@ impl EventSink for SignalSink {
             DomainEvent::Restarted(data) => ProcessManagerService::process_restarted(emitter, data).await,
             DomainEvent::Failed(data) => ProcessManagerService::process_failed(emitter, data).await,
             DomainEvent::SignalSent(data) => ProcessManagerService::process_signal_sent(emitter, data).await,
-            DomainEvent::RotationChanged { data, property } => {
-                RotationService::process_rotation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            DomainEvent::RotationChanged { data, instance, property } => {
+                RotationService::process_rotation_changed(emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
             }
-            DomainEvent::StyleChanged { data, property } => {
-                StyleService::process_style_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            DomainEvent::StyleChanged { data, instance, property } => {
+                StyleService::process_style_changed(emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
             }
-            DomainEvent::SurfaceChanged { data, property } => {
-                SurfaceService::process_surface_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            DomainEvent::SurfaceChanged { data, instance, property } => {
+                SurfaceService::process_surface_changed(emitter, data, instance_segment(instance), property.dbus_name().as_str(), &property.to_string()).await
             }
-            DomainEvent::PresentationChanged { data, property } => {
-                PresentationService::process_presentation_changed(emitter, data, property.dbus_name().as_str(), &property.to_string()).await
+            DomainEvent::PresentationChanged { data, instance, property } => {
+                PresentationService::process_presentation_changed(
+                    emitter,
+                    data,
+                    instance_segment(instance),
+                    property.dbus_name().as_str(),
+                    &property.to_string(),
+                )
+                .await
             }
             DomainEvent::HealthCheckFailed(data) => ProcessManagerService::process_health_check_failed(emitter, data).await,
             // Utilization stays off the bus - volatile metrics belong
@@ -86,4 +94,11 @@ impl EventSink for SignalSink {
     async fn lagged(&self, emitter: &SignalEmitter<'_>, skipped: u64) -> zbus::Result<()> {
         ProcessManagerService::process_lagged(emitter, skipped).await
     }
+}
+
+/// The `instance` argument of the `Process*Changed` signals - the
+/// segment for named instances, the empty string for the canonical
+/// contract surface.
+fn instance_segment(instance: &Option<InstanceId>) -> &str {
+    instance.as_ref().map(InstanceId::as_str).unwrap_or_default()
 }

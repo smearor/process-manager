@@ -162,10 +162,13 @@ impl SurfaceService {
     }
 
     /// An `io.smearor.Surface1` property of a process changed via a
-    /// `Set*`/`ReportSurface` call - `property` is the interface's
+    /// `Set*`/`ReportSurface` call - `instance` names the instance
+    /// segment the change applies to (the empty string addresses the
+    /// canonical contract surface), `property` is the interface's
     /// D-Bus name, `value` its wire-string form.
     #[zbus(signal)]
-    pub async fn process_surface_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, property: &str, value: &str) -> zbus::Result<()>;
+    pub async fn process_surface_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, instance: &str, property: &str, value: &str)
+    -> zbus::Result<()>;
 }
 
 /// Decodes a `Set*Background` color argument - the empty wire string

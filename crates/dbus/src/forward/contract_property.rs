@@ -1,17 +1,7 @@
-//! Property forwarding - routes `*Changed` domain events to the
-//! managed child's `io.smearor.*` object via
-//! `org.freedesktop.DBus.Properties.Set`.
-//!
-//! The domain-event stream is the single funnel every interface
-//! (D-Bus, GraphQL, MCP) feeds into, so forwarding at this level
-//! covers all callers. Delivery is best-effort: a child that does not
-//! serve the contract keeps only the stored desired state (re-injected
-//! at the next spawn), and `ServiceUnknown`/`UnknownObject` downgrade
-//! to `warn!` - never an error back at the caller.
+//! `ContractProperty` - a typed `io.smearor.*` contract property routed
+//! to a running child - `dbus_name()`/`to_variant()` derive the
+//! `Properties.Set` arguments.
 
-use crate::discovery::ServiceMap;
-use process_manager_model::DomainEvent;
-use process_manager_model::ProcessId;
 use process_manager_model::SmearorInterface;
 use smearor_commons_contract::DBusProperty;
 use smearor_commons_contract::DBusPropertyName;
@@ -22,109 +12,11 @@ use smearor_translucency_model::SurfaceProperty;
 use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::fmt::Formatter;
-use tracing::debug;
-use tracing::warn;
-use zbus::Connection;
 use zbus::Variant;
-
-/// One resolved forwarding target: the managed process and the typed
-/// contract property (name + value) to deliver.
-struct ForwardTarget {
-    /// The managed process the event belongs to.
-    id: ProcessId,
-    /// The contract property with its new value.
-    property: ContractProperty,
-}
-
-/// Forwards `event` to the child serving the matching contract - a
-/// no-op for events that carry no contract property, for unmanaged or
-/// non-integrating children, and for children that lack the interface.
-pub(crate) async fn forward(connection: &Connection, services: &ServiceMap, event: &DomainEvent) {
-    let Some(target) = forward_target(event) else { return };
-    let Some(child) = services.get(target.id) else { return };
-    let interface = target.property.interface();
-    let canonical = child
-        .endpoints
-        .iter()
-        .any(|endpoint| endpoint.instance.is_none() && endpoint.interface == interface);
-    if !canonical {
-        debug!(
-            "not forwarding {}.{} to {} - child serves no {:?}",
-            interface.dbus_name(),
-            target.property.dbus_name(),
-            child.bus_name,
-            interface
-        );
-        return;
-    }
-    let result = connection
-        .call_method(
-            Some(child.bus_name.as_str()),
-            interface.object_path(),
-            Some("org.freedesktop.DBus.Properties"),
-            "Set",
-            &(interface.dbus_name(), target.property.dbus_name().as_str(), target.property.to_variant()),
-        )
-        .await;
-    match result {
-        Ok(_) => {
-            debug!(
-                "forwarded {}.{} = '{}' to {}",
-                interface.dbus_name(),
-                target.property.dbus_name(),
-                target.property,
-                child.bus_name
-            )
-        }
-        Err(error) => warn!("forward of {}.{} to {} failed: {}", interface.dbus_name(), target.property.dbus_name(), child.bus_name, error),
-    }
-}
-
-/// Maps a domain event onto its forwarding target, if the event kind
-/// carries a contract property at all.
-fn forward_target(event: &DomainEvent) -> Option<ForwardTarget> {
-    match event {
-        DomainEvent::RotationChanged { data, property } => {
-            // Read-only `SupportedProperties` updates only refresh the
-            // mirrored live state - `Properties.Set` would reject them.
-            property.is_writable().then_some(ForwardTarget {
-                id: data.id,
-                property: ContractProperty::Rotation(property.clone()),
-            })
-        }
-        DomainEvent::StyleChanged { data, property } => {
-            // Read-only `KnownColorNames`/`SupportedProperties` updates
-            // only refresh the mirrored live state - `Properties.Set`
-            // would reject them.
-            property.is_writable().then_some(ForwardTarget {
-                id: data.id,
-                property: ContractProperty::Style(property.clone()),
-            })
-        }
-        DomainEvent::SurfaceChanged { data, property } => {
-            // Read-only `ClickThroughRegion` updates only refresh the
-            // mirrored live state - `Properties.Set` would reject
-            // them.
-            property.is_writable().then_some(ForwardTarget {
-                id: data.id,
-                property: ContractProperty::Surface(property.clone()),
-            })
-        }
-        DomainEvent::PresentationChanged { data, property } => {
-            // Read-only `IsLayer`/`Namespace` updates only refresh the
-            // mirrored live state - `Properties.Set` would reject them.
-            property.is_writable().then_some(ForwardTarget {
-                id: data.id,
-                property: ContractProperty::Presentation(property.clone()),
-            })
-        }
-        _ => None,
-    }
-}
 
 /// A typed `io.smearor.*` contract property routed to a running child -
 /// `dbus_name()`/`to_variant()` derive the `Properties.Set` arguments.
-enum ContractProperty {
+pub(super) enum ContractProperty {
     /// An `io.smearor.Rotation1` property.
     Rotation(RotationProperty),
     /// An `io.smearor.Surface1` property.
@@ -137,7 +29,7 @@ enum ContractProperty {
 
 impl ContractProperty {
     /// The contract interface carrying this property.
-    fn interface(&self) -> SmearorInterface {
+    pub(super) fn interface(&self) -> SmearorInterface {
         match self {
             Self::Rotation(_) => SmearorInterface::Rotation,
             Self::Surface(_) => SmearorInterface::Surface,
@@ -147,7 +39,7 @@ impl ContractProperty {
     }
 
     /// The property's D-Bus name on its contract.
-    fn dbus_name(&self) -> DBusPropertyName<'static> {
+    pub(super) fn dbus_name(&self) -> DBusPropertyName<'static> {
         match self {
             Self::Rotation(property) => property.dbus_name(),
             Self::Surface(property) => property.dbus_name(),
@@ -159,7 +51,7 @@ impl ContractProperty {
     /// The value as the `Variant` `Properties.Set` expects - the
     /// signatures come from each contract's interface XML
     /// (`b`/`d`/`t`/`s`/`a{ss}`).
-    fn to_variant(&self) -> Variant<'static> {
+    pub(super) fn to_variant(&self) -> Variant<'static> {
         match self {
             Self::Rotation(property) => match property {
                 RotationProperty::Rotation(degrees) => Variant::new(*degrees),

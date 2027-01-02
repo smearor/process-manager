@@ -1,4 +1,5 @@
 use crate::process::RestartState;
+use crate::process::impl_contract_slots;
 use crate::process::procfs::ProcStats;
 use nix::sys::signal::Signal;
 use nix::unistd::Pid;
@@ -163,6 +164,8 @@ pub struct Process {
     /// the pid stops answering (respawn starts a clean window).
     pub cpu_sample: Option<(u64, Instant)>,
 }
+
+impl_contract_slots!(Process);
 
 impl Process {
     /// The current lifecycle state of this process.

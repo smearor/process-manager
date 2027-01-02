@@ -1,6 +1,7 @@
 //! `ExternalProcess` - a smearor process adopted via D-Bus service
 //! discovery instead of spawned by the manager.
 
+use crate::process::impl_contract_slots;
 use crate::process::procfs::ProcIdentity;
 use crate::process::procfs::ProcStats;
 use process_manager_model::BusName;
@@ -129,6 +130,8 @@ impl ExternalProcess {
         ProcStats::sample_metrics(self.pid, &mut self.cpu_sample)
     }
 }
+
+impl_contract_slots!(ExternalProcess);
 
 impl From<&ExternalProcess> for ProcessInfo {
     /// Adopted externals are `Running` while their bus name is held -

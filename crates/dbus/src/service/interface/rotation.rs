@@ -255,8 +255,16 @@ impl RotationService {
     }
 
     /// An `io.smearor.Rotation1` property of a process changed via a
-    /// `Set*`/`ReportRotation` call - `property` is the interface's
+    /// `Set*`/`ReportRotation` call - `instance` names the instance
+    /// segment the change applies to (the empty string addresses the
+    /// canonical contract surface), `property` is the interface's
     /// D-Bus name (usually `Rotation`), `value` its wire-string form.
     #[zbus(signal)]
-    pub async fn process_rotation_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, property: &str, value: &str) -> zbus::Result<()>;
+    pub async fn process_rotation_changed(
+        emitter: &SignalEmitter<'_>,
+        data: &ProcessEventData,
+        instance: &str,
+        property: &str,
+        value: &str,
+    ) -> zbus::Result<()>;
 }

@@ -3,6 +3,7 @@
 
 use super::ProcessManager;
 use crate::manager::ProcessManagerError;
+use crate::process::ContractSlots;
 use process_manager_model::ContractInstance;
 use process_manager_model::InstanceId;
 use process_manager_model::Label;
@@ -42,6 +43,42 @@ impl ProcessManager {
         }
     }
 
+    /// Merges `property` into the named instance's desired
+    /// `RotationConfig` (`config.instances[segment]`), or - for
+    /// read-only properties - into that instance's report mirror
+    /// (`instances[segment].rotation_report`). The optimistic write:
+    /// an unknown segment grows both entries - the desired state
+    /// outlives the endpoint and forwards no-op until it appears.
+    fn apply_rotation_desired_instance(
+        config: &mut Arc<ProcessConfig>,
+        instances: &mut Vec<ContractInstance>,
+        segment: &InstanceId,
+        property: RotationProperty,
+    ) {
+        ContractInstance::lookup_or_insert(instances, segment);
+        if property.is_writable() {
+            let mut desired = (**config).clone();
+            desired
+                .instance_or_insert(segment)
+                .rotation
+                .get_or_insert_with(RotationConfig::default)
+                .apply(property);
+            *config = Arc::new(desired);
+        } else {
+            ContractInstance::lookup_or_insert(instances, segment).rotation_report.apply(property);
+        }
+    }
+
+    /// Selects the target slots for a `set_rotation_property` write:
+    /// `None` merges into the canonical desired config/report,
+    /// `Some` into that named instance's slots.
+    fn apply_rotation_desired_at(slots: ContractSlots<'_>, instance: &Option<InstanceId>, property: RotationProperty) {
+        match instance {
+            None => Self::apply_rotation_desired(slots.config, slots.rotation_report, property),
+            Some(segment) => Self::apply_rotation_desired_instance(slots.config, slots.instances, segment, property),
+        }
+    }
+
     /// Applies `property` to the desired [`crate::ProcessConfig::rotation`]
     /// of process `id` - mutates the stored [`ProcessConfig`] so the
     /// property carries into the next incarnation on restart (the
@@ -50,51 +87,49 @@ impl ProcessManager {
     /// externals the merge feeds the event the same way (the
     /// synthesized config never respawns).
     /// [`RotationProperty::Rotation`] covers the `SetRotation` case.
-    pub fn set_rotation_property(&self, id: ProcessId, property: RotationProperty) -> Result<(), ProcessManagerError> {
+    /// `instance` selects the target: `None` = canonical slots,
+    /// `Some` = that named instance's `config.instances[i]` desired
+    /// state and `info.instances[i]` live mirror.
+    pub fn set_rotation_property(&self, id: ProcessId, instance: Option<InstanceId>, property: RotationProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
-            debug!("Set Rotation1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-            let target = process.value_mut();
-            Self::apply_rotation_desired(&mut target.config, &mut target.rotation_report, property);
+            debug!(
+                "Set Rotation1.{} of process {} (label='{}', instance={:?}) to '{}'",
+                property.dbus_name(),
+                id,
+                process.label,
+                instance,
+                property
+            );
+            Self::apply_rotation_desired_at(process.value_mut().slots(), &instance, property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
         debug!(
-            "Set Rotation1.{} of external process {} (label='{}') to '{}'",
+            "Set Rotation1.{} of external process {} (label='{}', instance={:?}) to '{}'",
             property.dbus_name(),
             id,
             external.label,
+            instance,
             property
         );
-        let target = external.value_mut();
-        Self::apply_rotation_desired(&mut target.config, &mut target.rotation_report, property);
+        Self::apply_rotation_desired_at(external.value_mut().slots(), &instance, property);
         Ok(())
     }
 
     /// Applies `property` to the desired `RotationConfig` of every
-    /// process under `label`. Returns the `ProcessId`s the property
-    /// merged into - empty when the label matches nothing.
-    pub fn set_rotation_property_label<L: Into<Label>>(&self, label: L, property: RotationProperty) -> Vec<ProcessId> {
+    /// process under `label` - `Some(i)` targets instance `i` of each
+    /// labelled process, `None` their canonical slots. Returns the
+    /// `ProcessId`s the property merged into - empty when the label
+    /// matches nothing.
+    pub fn set_rotation_property_label<L: Into<Label>>(&self, label: L, instance: Option<InstanceId>, property: RotationProperty) -> Vec<ProcessId> {
         let label = label.into();
-        let mut updated = Vec::new();
-        for mut entry in self.processes.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_rotation_desired(&mut target.config, &mut target.rotation_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
-        for mut entry in self.externals.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_rotation_desired(&mut target.config, &mut target.rotation_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
+        let updated = self.for_each_labelled(&label, |slots| Self::apply_rotation_desired_at(slots, &instance, property.clone()));
         debug!(
-            "Set Rotation1.{} of {} process(es) under label '{}' to '{}'",
+            "Set Rotation1.{} of {} process(es) under label '{}' (instance={:?}) to '{}'",
             property.dbus_name(),
             updated.len(),
             label,
+            instance,
             property
         );
         updated
@@ -121,14 +156,44 @@ impl ProcessManager {
         }
     }
 
+    /// Merges `property` into the named instance's desired
+    /// `StyleConfig` (`config.instances[segment]`), or - for read-only
+    /// properties - into that instance's report mirror
+    /// (`instances[segment].style_report`). The optimistic write: an
+    /// unknown segment grows both entries - the desired state
+    /// outlives the endpoint and forwards no-op until it appears.
+    fn apply_style_desired_instance(config: &mut Arc<ProcessConfig>, instances: &mut Vec<ContractInstance>, segment: &InstanceId, property: StyleProperty) {
+        ContractInstance::lookup_or_insert(instances, segment);
+        if property.is_writable() {
+            let mut desired = (**config).clone();
+            desired
+                .instance_or_insert(segment)
+                .style
+                .get_or_insert_with(StyleConfig::default)
+                .apply(property);
+            *config = Arc::new(desired);
+        } else {
+            ContractInstance::lookup_or_insert(instances, segment).style_report.apply(property);
+        }
+    }
+
+    /// Selects the target slots for a `set_style_property` write:
+    /// `None` merges into the canonical desired config/report,
+    /// `Some` into that named instance's slots.
+    fn apply_style_desired_at(slots: ContractSlots<'_>, instance: &Option<InstanceId>, property: StyleProperty) {
+        match instance {
+            None => Self::apply_style_desired(slots.config, slots.style_report, property),
+            Some(segment) => Self::apply_style_desired_instance(slots.config, slots.instances, segment, property),
+        }
+    }
+
     /// Applies `property` to the desired [`crate::ProcessConfig::style`]
     /// of process `id` - the typed `io.smearor.Style1` property carries
     /// its value; the merge is infallible once constructed.
-    pub fn set_style_property(&self, id: ProcessId, property: StyleProperty) -> Result<(), ProcessManagerError> {
+    pub fn set_style_property(&self, id: ProcessId, instance: Option<InstanceId>, property: StyleProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!("Set Style1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-            let target = process.value_mut();
-            Self::apply_style_desired(&mut target.config, &mut target.style_report, property);
+            Self::apply_style_desired_at(process.value_mut().slots(), &instance, property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -139,30 +204,15 @@ impl ProcessManager {
             external.label,
             property
         );
-        let target = external.value_mut();
-        Self::apply_style_desired(&mut target.config, &mut target.style_report, property);
+        Self::apply_style_desired_at(external.value_mut().slots(), &instance, property);
         Ok(())
     }
 
     /// Applies `property` to the desired `StyleConfig` of every process
     /// under `label`. Returns the `ProcessId`s the property merged into.
-    pub fn set_style_property_label<L: Into<Label>>(&self, label: L, property: StyleProperty) -> Vec<ProcessId> {
+    pub fn set_style_property_label<L: Into<Label>>(&self, label: L, instance: Option<InstanceId>, property: StyleProperty) -> Vec<ProcessId> {
         let label = label.into();
-        let mut updated = Vec::new();
-        for mut entry in self.processes.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_style_desired(&mut target.config, &mut target.style_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
-        for mut entry in self.externals.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_style_desired(&mut target.config, &mut target.style_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
+        let updated = self.for_each_labelled(&label, |slots| Self::apply_style_desired_at(slots, &instance, property.clone()));
         debug!(
             "Set Style1.{} of {} process(es) under label '{}' to '{}'",
             property.dbus_name(),
@@ -188,14 +238,44 @@ impl ProcessManager {
         }
     }
 
+    /// Merges `property` into the named instance's desired
+    /// `SurfaceConfig` (`config.instances[segment]`), or - for read-only
+    /// properties - into that instance's report mirror
+    /// (`instances[segment].surface_report`). The optimistic write: an
+    /// unknown segment grows both entries - the desired state
+    /// outlives the endpoint and forwards no-op until it appears.
+    fn apply_surface_desired_instance(config: &mut Arc<ProcessConfig>, instances: &mut Vec<ContractInstance>, segment: &InstanceId, property: SurfaceProperty) {
+        ContractInstance::lookup_or_insert(instances, segment);
+        if property.is_writable() {
+            let mut desired = (**config).clone();
+            desired
+                .instance_or_insert(segment)
+                .surface
+                .get_or_insert_with(SurfaceConfig::default)
+                .apply(property);
+            *config = Arc::new(desired);
+        } else {
+            ContractInstance::lookup_or_insert(instances, segment).surface_report.apply(property);
+        }
+    }
+
+    /// Selects the target slots for a `set_surface_property` write:
+    /// `None` merges into the canonical desired config/report,
+    /// `Some` into that named instance's slots.
+    fn apply_surface_desired_at(slots: ContractSlots<'_>, instance: &Option<InstanceId>, property: SurfaceProperty) {
+        match instance {
+            None => Self::apply_surface_desired(slots.config, slots.surface_report, property),
+            Some(segment) => Self::apply_surface_desired_instance(slots.config, slots.instances, segment, property),
+        }
+    }
+
     /// Applies `property` to the desired [`crate::ProcessConfig::surface`]
     /// of process `id`. Same semantics as
     /// [`Self::set_style_property`].
-    pub fn set_surface_property(&self, id: ProcessId, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
+    pub fn set_surface_property(&self, id: ProcessId, instance: Option<InstanceId>, property: SurfaceProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!("Set Surface1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-            let target = process.value_mut();
-            Self::apply_surface_desired(&mut target.config, &mut target.surface_report, property);
+            Self::apply_surface_desired_at(process.value_mut().slots(), &instance, property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -206,30 +286,15 @@ impl ProcessManager {
             external.label,
             property
         );
-        let target = external.value_mut();
-        Self::apply_surface_desired(&mut target.config, &mut target.surface_report, property);
+        Self::apply_surface_desired_at(external.value_mut().slots(), &instance, property);
         Ok(())
     }
 
     /// Applies `property` to the desired `SurfaceConfig` of every process
     /// under `label`. Returns the `ProcessId`s the property merged into.
-    pub fn set_surface_property_label<L: Into<Label>>(&self, label: L, property: SurfaceProperty) -> Vec<ProcessId> {
+    pub fn set_surface_property_label<L: Into<Label>>(&self, label: L, instance: Option<InstanceId>, property: SurfaceProperty) -> Vec<ProcessId> {
         let label = label.into();
-        let mut updated = Vec::new();
-        for mut entry in self.processes.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_surface_desired(&mut target.config, &mut target.surface_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
-        for mut entry in self.externals.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_surface_desired(&mut target.config, &mut target.surface_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
+        let updated = self.for_each_labelled(&label, |slots| Self::apply_surface_desired_at(slots, &instance, property.clone()));
         debug!(
             "Set Surface1.{} of {} process(es) under label '{}' to '{}'",
             property.dbus_name(),
@@ -252,14 +317,49 @@ impl ProcessManager {
         }
     }
 
+    /// Merges `property` into the named instance's desired
+    /// `PresentationConfig` (`config.instances[segment]`), or - for read-only
+    /// properties - into that instance's report mirror
+    /// (`instances[segment].presentation_report`). The optimistic write: an
+    /// unknown segment grows both entries - the desired state
+    /// outlives the endpoint and forwards no-op until it appears.
+    fn apply_presentation_desired_instance(
+        config: &mut Arc<ProcessConfig>,
+        instances: &mut Vec<ContractInstance>,
+        segment: &InstanceId,
+        property: PresentationProperty,
+    ) {
+        ContractInstance::lookup_or_insert(instances, segment);
+        if property.is_writable() {
+            let mut desired = (**config).clone();
+            desired
+                .instance_or_insert(segment)
+                .presentation
+                .get_or_insert_with(PresentationConfig::default)
+                .apply(property);
+            *config = Arc::new(desired);
+        } else {
+            ContractInstance::lookup_or_insert(instances, segment).presentation_report.apply(property);
+        }
+    }
+
+    /// Selects the target slots for a `set_presentation_property` write:
+    /// `None` merges into the canonical desired config/report,
+    /// `Some` into that named instance's slots.
+    fn apply_presentation_desired_at(slots: ContractSlots<'_>, instance: &Option<InstanceId>, property: PresentationProperty) {
+        match instance {
+            None => Self::apply_presentation_desired(slots.config, slots.presentation_report, property),
+            Some(segment) => Self::apply_presentation_desired_instance(slots.config, slots.instances, segment, property),
+        }
+    }
+
     /// Applies `property` to the desired [`crate::ProcessConfig::presentation`]
     /// of process `id`. Same semantics as
     /// [`Self::set_surface_property`].
-    pub fn set_presentation_property(&self, id: ProcessId, property: PresentationProperty) -> Result<(), ProcessManagerError> {
+    pub fn set_presentation_property(&self, id: ProcessId, instance: Option<InstanceId>, property: PresentationProperty) -> Result<(), ProcessManagerError> {
         if let Some(mut process) = self.processes.get_mut(&id) {
             debug!("Set Presentation1.{} of process {} (label='{}') to '{}'", property.dbus_name(), id, process.label, property);
-            let target = process.value_mut();
-            Self::apply_presentation_desired(&mut target.config, &mut target.presentation_report, property);
+            Self::apply_presentation_desired_at(process.value_mut().slots(), &instance, property);
             return Ok(());
         }
         let mut external = self.externals.get_mut(&id).ok_or(ProcessManagerError::NotFound(id))?;
@@ -270,31 +370,16 @@ impl ProcessManager {
             external.label,
             property
         );
-        let target = external.value_mut();
-        Self::apply_presentation_desired(&mut target.config, &mut target.presentation_report, property);
+        Self::apply_presentation_desired_at(external.value_mut().slots(), &instance, property);
         Ok(())
     }
 
     /// Applies `property` to the desired `PresentationConfig` of every
     /// process under `label`. Returns the `ProcessId`s the property
     /// merged into.
-    pub fn set_presentation_property_label<L: Into<Label>>(&self, label: L, property: PresentationProperty) -> Vec<ProcessId> {
+    pub fn set_presentation_property_label<L: Into<Label>>(&self, label: L, instance: Option<InstanceId>, property: PresentationProperty) -> Vec<ProcessId> {
         let label = label.into();
-        let mut updated = Vec::new();
-        for mut entry in self.processes.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_presentation_desired(&mut target.config, &mut target.presentation_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
-        for mut entry in self.externals.iter_mut() {
-            if entry.label == label {
-                let target = entry.value_mut();
-                Self::apply_presentation_desired(&mut target.config, &mut target.presentation_report, property.clone());
-                updated.push(entry.id);
-            }
-        }
+        let updated = self.for_each_labelled(&label, |slots| Self::apply_presentation_desired_at(slots, &instance, property.clone()));
         debug!(
             "Set Presentation1.{} of {} process(es) under label '{}' to '{}'",
             property.dbus_name(),
@@ -302,6 +387,30 @@ impl ProcessManager {
             label,
             property
         );
+        updated
+    }
+
+    /// Runs `apply` on the [`ContractSlots`] of every process and
+    /// external under `label` - the shared iteration behind
+    /// `set_*_property_label` so the managed/external loops and the
+    /// canonical/instance routing exist once, not twice per contract.
+    /// Returns the `ProcessId`s whose slots were written.
+    fn for_each_labelled(&self, label: &Label, mut apply: impl FnMut(ContractSlots<'_>)) -> Vec<ProcessId> {
+        let mut updated = Vec::new();
+        for mut entry in self.processes.iter_mut() {
+            let slots = entry.value_mut().slots();
+            if *slots.label == *label {
+                apply(slots);
+                updated.push(entry.id);
+            }
+        }
+        for mut entry in self.externals.iter_mut() {
+            let slots = entry.value_mut().slots();
+            if *slots.label == *label {
+                apply(slots);
+                updated.push(entry.id);
+            }
+        }
         updated
     }
 
@@ -462,7 +571,7 @@ mod tests {
 
         // SetRotationProperty mutates the stored config - the new
         // incarnation inherits the updated value.
-        manager.set_rotation_property(id, RotationProperty::Rotation(180.0)).unwrap();
+        manager.set_rotation_property(id, None, RotationProperty::Rotation(180.0)).unwrap();
         let new_id = manager.restart(id).unwrap();
         assert_eq!(manager.get_rotation(new_id), Some(Rotation::from_degrees(180.0)));
         manager.stop(new_id).unwrap();
@@ -481,14 +590,47 @@ mod tests {
         assert!(manager.get_rotation(id).is_none());
 
         assert!(matches!(
-            manager.set_rotation_property(ProcessId::new(999), RotationProperty::Rotation(45.0)),
+            manager.set_rotation_property(ProcessId::new(999), None, RotationProperty::Rotation(45.0)),
             Err(ProcessManagerError::NotFound(_))
         ));
-        assert!(manager.set_rotation_property_label("missing", RotationProperty::Rotation(45.0)).is_empty());
+        assert!(
+            manager
+                .set_rotation_property_label("missing", None, RotationProperty::Rotation(45.0))
+                .is_empty()
+        );
 
-        let updated = manager.set_rotation_property_label("group", RotationProperty::Rotation(45.0));
+        let updated = manager.set_rotation_property_label("group", None, RotationProperty::Rotation(45.0));
         assert_eq!(updated, vec![id]);
         assert_eq!(manager.get_rotation(id), Some(Rotation::from_degrees(45.0)));
+        manager.stop(id).unwrap();
+    }
+
+    /// The optimistic write: `set_*_property` on an unseen instance
+    /// grows `config.instances[i]` (desired state) and
+    /// `info.instances[i]` (live view) and still replies `Ok` - the
+    /// canonical slots stay untouched.
+    #[test]
+    fn set_instance_property_grows_config_and_live_instances() {
+        let manager = ProcessManager::new();
+        let config = ProcessConfig::builder()
+            .command("sleep".to_string())
+            .args(vec!["10".to_string()])
+            .stdout(StdioConfig::Null)
+            .stderr(StdioConfig::Null)
+            .build();
+        let id = manager.start("inst-label", &config).unwrap();
+        let north = InstanceId::from_id("north").unwrap();
+
+        manager
+            .set_rotation_property(id, Some(north.clone()), RotationProperty::Rotation(90.0))
+            .unwrap();
+        let info = manager.get_info(id).unwrap();
+        let north_config = info.config.instances.iter().find(|entry| entry.id == north).expect("desired instance");
+        assert_eq!(north_config.rotation.as_ref().unwrap().rotation, Some(Rotation::from_degrees(90.0)));
+        assert!(info.instances.iter().any(|entry| entry.id == north));
+        // Canonical slots untouched.
+        assert!(info.config.rotation.is_none());
+        assert!(info.rotation.is_none());
         manager.stop(id).unwrap();
     }
 }

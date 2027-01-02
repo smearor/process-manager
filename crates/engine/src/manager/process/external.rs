@@ -115,7 +115,7 @@ mod tests {
         // `set_*_property` covers externals: the desired merge feeds
         // the `RotationChanged` event the forwarder answers with a
         // `Properties.Set` on the recorded bus name.
-        manager.set_rotation_property(id, RotationProperty::Rotation(90.0)).unwrap();
+        manager.set_rotation_property(id, None, RotationProperty::Rotation(90.0)).unwrap();
         assert_eq!(manager.get_rotation(id), Some(Rotation::from_degrees(90.0)));
         assert_eq!(manager.get_info(id).unwrap().config.rotation.as_ref().unwrap().rotation, Some(Rotation::from_degrees(90.0)));
 

@@ -136,8 +136,10 @@ impl StyleService {
     }
 
     /// An `io.smearor.Style1` property of a process changed via a
-    /// `Set*`/`ReportStyle` call - `property` is the interface's D-Bus
-    /// name, `value` its wire-string form.
+    /// `Set*`/`ReportStyle` call - `instance` names the instance
+    /// segment the change applies to (the empty string addresses the
+    /// canonical contract surface), `property` is the interface's
+    /// D-Bus name, `value` its wire-string form.
     #[zbus(signal)]
-    pub async fn process_style_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, property: &str, value: &str) -> zbus::Result<()>;
+    pub async fn process_style_changed(emitter: &SignalEmitter<'_>, data: &ProcessEventData, instance: &str, property: &str, value: &str) -> zbus::Result<()>;
 }

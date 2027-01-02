@@ -23,7 +23,6 @@ use process_manager_mcp::McpInterface;
 use process_manager_runtime::ControlCommand;
 use process_manager_runtime::EngineRuntime;
 use process_manager_runtime::RuntimeLoop;
-use smearor_commons_daemon::AuthToken;
 use smearor_commons_daemon::ServiceUnit;
 use smearor_commons_daemon::init_tracing;
 use smearor_commons_daemon::init_tracing_to;
@@ -75,16 +74,11 @@ async fn main() -> miette::Result<()> {
         config.interfaces.graphql_listen, config.interfaces.mcp_listen, config.security.remote_mutation, config.limits.max_processes
     );
 
-    let auth_token = if config.security.auth.enabled {
-        let token = AuthToken::generate().into_diagnostic()?;
-        match AuthToken::path(&dirs) {
-            Some(path) => token.write(&path).into_diagnostic()?,
-            None => warn!("$XDG_RUNTIME_DIR is not set - no auth token written; interface clients cannot read the credential"),
-        }
-        Some(token)
+    let interface_auth = if config.security.auth.enabled {
+        InterfaceAuth::issue_with(&dirs, config.security.remote_mutation, config.security.allowed_commands.clone()).into_diagnostic()?
     } else {
         info!("interface auth disabled (security.auth.enabled = false)");
-        None
+        InterfaceAuth::open()
     };
 
     let (mut runtime, handle) = EngineRuntime::with_reaper(REAPER_INTERVAL).into_diagnostic()?;
@@ -102,11 +96,6 @@ async fn main() -> miette::Result<()> {
     });
     info!("engine runtime started");
 
-    let interface_auth = InterfaceAuth {
-        token: auth_token,
-        remote_mutation: Some(config.security.remote_mutation),
-        allowed_commands: config.security.allowed_commands,
-    };
     // Wakes this task when an interface served a remote `Shutdown` - the
     // daemon then runs the same stop-all path a signal would trigger.
     let remote_shutdown = Arc::new(Notify::new());

@@ -173,18 +173,14 @@ impl RuntimeLoop for EngineRuntime {
                 }
                 let _ = reply.send(result);
             }
-            ControlCommand::SetRotationProperty {
-                id,
-                instance: _,
-                property,
-                reply,
-            } => {
-                let result = self.manager.set_rotation_property(id, property.clone());
+            ControlCommand::SetRotationProperty { id, instance, property, reply } => {
+                let result = self.manager.set_rotation_property(id, instance.clone(), property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::RotationChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
@@ -192,33 +188,30 @@ impl RuntimeLoop for EngineRuntime {
             }
             ControlCommand::SetRotationPropertyLabel {
                 label,
-                instance: _,
+                instance,
                 property,
                 reply,
             } => {
-                let ids = self.manager.set_rotation_property_label(label, property.clone());
+                let ids = self.manager.set_rotation_property_label(label, instance.clone(), property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
                         self.hub.publish_event(DomainEvent::RotationChanged {
                             data: ProcessEventData::from(&info),
+                            instance: instance.clone(),
                             property: property.clone(),
                         });
                     }
                 }
                 let _ = reply.send(Ok(ids));
             }
-            ControlCommand::SetStyleProperty {
-                id,
-                instance: _,
-                property,
-                reply,
-            } => {
-                let result = self.manager.set_style_property(id, property.clone());
+            ControlCommand::SetStyleProperty { id, instance, property, reply } => {
+                let result = self.manager.set_style_property(id, instance.clone(), property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::StyleChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
@@ -226,33 +219,30 @@ impl RuntimeLoop for EngineRuntime {
             }
             ControlCommand::SetStylePropertyLabel {
                 label,
-                instance: _,
+                instance,
                 property,
                 reply,
             } => {
-                let ids = self.manager.set_style_property_label(label, property.clone());
+                let ids = self.manager.set_style_property_label(label, instance.clone(), property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
                         self.hub.publish_event(DomainEvent::StyleChanged {
                             data: ProcessEventData::from(&info),
+                            instance: instance.clone(),
                             property: property.clone(),
                         });
                     }
                 }
                 let _ = reply.send(Ok(ids));
             }
-            ControlCommand::SetSurfaceProperty {
-                id,
-                instance: _,
-                property,
-                reply,
-            } => {
-                let result = self.manager.set_surface_property(id, property.clone());
+            ControlCommand::SetSurfaceProperty { id, instance, property, reply } => {
+                let result = self.manager.set_surface_property(id, instance.clone(), property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::SurfaceChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
@@ -260,33 +250,30 @@ impl RuntimeLoop for EngineRuntime {
             }
             ControlCommand::SetSurfacePropertyLabel {
                 label,
-                instance: _,
+                instance,
                 property,
                 reply,
             } => {
-                let ids = self.manager.set_surface_property_label(label, property.clone());
+                let ids = self.manager.set_surface_property_label(label, instance.clone(), property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
                         self.hub.publish_event(DomainEvent::SurfaceChanged {
                             data: ProcessEventData::from(&info),
+                            instance: instance.clone(),
                             property: property.clone(),
                         });
                     }
                 }
                 let _ = reply.send(Ok(ids));
             }
-            ControlCommand::SetPresentationProperty {
-                id,
-                instance: _,
-                property,
-                reply,
-            } => {
-                let result = self.manager.set_presentation_property(id, property.clone());
+            ControlCommand::SetPresentationProperty { id, instance, property, reply } => {
+                let result = self.manager.set_presentation_property(id, instance.clone(), property.clone());
                 if result.is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::PresentationChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
@@ -294,15 +281,16 @@ impl RuntimeLoop for EngineRuntime {
             }
             ControlCommand::SetPresentationPropertyLabel {
                 label,
-                instance: _,
+                instance,
                 property,
                 reply,
             } => {
-                let ids = self.manager.set_presentation_property_label(label, property.clone());
+                let ids = self.manager.set_presentation_property_label(label, instance.clone(), property.clone());
                 for id in &ids {
                     if let Some(info) = self.manager.get_info(*id) {
                         self.hub.publish_event(DomainEvent::PresentationChanged {
                             data: ProcessEventData::from(&info),
+                            instance: instance.clone(),
                             property: property.clone(),
                         });
                     }
@@ -319,41 +307,45 @@ impl RuntimeLoop for EngineRuntime {
             // on (unchanged -> no notify -> no further
             // `PropertiesChanged`), keeping the loop closed.
             ControlCommand::ApplyRotationReport { id, instance, property } => {
-                if self.manager.apply_rotation_report(id, instance, property.clone()).is_ok()
+                if self.manager.apply_rotation_report(id, instance.clone(), property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::RotationChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
             }
             ControlCommand::ApplyStyleReport { id, instance, property } => {
-                if self.manager.apply_style_report(id, instance, property.clone()).is_ok()
+                if self.manager.apply_style_report(id, instance.clone(), property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::StyleChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
             }
             ControlCommand::ApplySurfaceReport { id, instance, property } => {
-                if self.manager.apply_surface_report(id, instance, property.clone()).is_ok()
+                if self.manager.apply_surface_report(id, instance.clone(), property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::SurfaceChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
             }
             ControlCommand::ApplyPresentationReport { id, instance, property } => {
-                if self.manager.apply_presentation_report(id, instance, property.clone()).is_ok()
+                if self.manager.apply_presentation_report(id, instance.clone(), property.clone()).is_ok()
                     && let Some(info) = self.manager.get_info(id)
                 {
                     self.hub.publish_event(DomainEvent::PresentationChanged {
                         data: ProcessEventData::from(&info),
+                        instance: instance.clone(),
                         property,
                     });
                 }
@@ -476,24 +468,28 @@ impl EngineRuntime {
             ContractProperty::Rotation(property) => {
                 self.hub.publish_event(DomainEvent::RotationChanged {
                     data,
+                    instance: None,
                     property: property.clone(),
                 });
             }
             ContractProperty::Style(property) => {
                 self.hub.publish_event(DomainEvent::StyleChanged {
                     data,
+                    instance: None,
                     property: property.clone(),
                 });
             }
             ContractProperty::Surface(property) => {
                 self.hub.publish_event(DomainEvent::SurfaceChanged {
                     data,
+                    instance: None,
                     property: property.clone(),
                 });
             }
             ContractProperty::Presentation(property) => {
                 self.hub.publish_event(DomainEvent::PresentationChanged {
                     data,
+                    instance: None,
                     property: property.clone(),
                 });
             }

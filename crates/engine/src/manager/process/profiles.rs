@@ -60,10 +60,10 @@ impl ProcessManager {
         let mut applied = Vec::new();
         for property in profile.properties() {
             let result = match &property {
-                ContractProperty::Rotation(property) => self.set_rotation_property(id, property.clone()),
-                ContractProperty::Surface(property) => self.set_surface_property(id, property.clone()),
-                ContractProperty::Style(property) => self.set_style_property(id, property.clone()),
-                ContractProperty::Presentation(property) => self.set_presentation_property(id, property.clone()),
+                ContractProperty::Rotation(property) => self.set_rotation_property(id, None, property.clone()),
+                ContractProperty::Surface(property) => self.set_surface_property(id, None, property.clone()),
+                ContractProperty::Style(property) => self.set_style_property(id, None, property.clone()),
+                ContractProperty::Presentation(property) => self.set_presentation_property(id, None, property.clone()),
             };
             if result.is_ok() {
                 applied.push(property);
